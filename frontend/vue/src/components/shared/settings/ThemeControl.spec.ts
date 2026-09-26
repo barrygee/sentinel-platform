@@ -36,6 +36,18 @@ describe('ThemeControl', () => {
     expect(wrapper.find('[role="switch"]').attributes('aria-checked')).toBe('false')
   })
 
+  it('leaves the basemap alone — the map has its own control', async () => {
+    const wrapper = mount(ThemeControl)
+    await flushPromises()
+    await wrapper.find('[role="switch"]').trigger('click')
+
+    // The two palettes are independent: turning the interface light must not
+    // drag the basemap with it (`MapThemeControl` owns that).
+    expect(useThemeStore().theme).toBe('light')
+    expect(useThemeStore().mapTheme).toBe('dark')
+    expect(document.documentElement.dataset.mapTheme).toBe('dark')
+  })
+
   it('switches the app to light at once and stages the DB write', async () => {
     const wrapper = mount(ThemeControl)
     await flushPromises()
@@ -87,7 +99,7 @@ describe('ThemeControl', () => {
     const wrapper = mount(ThemeControl)
     await flushPromises()
     expect(wrapper.find('[role="switch"]').attributes('aria-label')).toBe(
-      'Use the light theme for the maps and the interface',
+      'Use the light palette for the interface',
     )
   })
 
