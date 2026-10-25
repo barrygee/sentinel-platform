@@ -11,17 +11,17 @@ import {
 import { setMarkerAccessibleName } from '@sentinel/map-kit/map-label/mapMarkerAria'
 import { formatLatitude, formatLongitude } from '@sentinel/map-kit/utils/locationUtils'
 import type { RadioSite } from '@sentinel/shell-api/shell/radioSitesCapability'
-import { siteLabel } from '@sentinel/map-kit/utils/sentrySiteLabel'
-import type { useSentrySitesStore } from '@sentinel/shell-api/stores/sentrySites'
+import { siteLabel } from '@sentinel/map-kit/utils/sdrManagerSiteLabel'
+import type { useSdrManagerSitesStore } from '@sentinel/shell-api/stores/sdrManagerSites'
 import type { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 
-type SentrySitesStore = ReturnType<typeof useSentrySitesStore>
+type SdrManagerSitesStore = ReturnType<typeof useSdrManagerSitesStore>
 type SettingsStore = ReturnType<typeof useSettingsStore>
 
 /**
- * Plots every connected Sentry at the position it reports, on every domain map.
+ * Plots every connected SDR host at the position it reports, on every domain map.
  *
- * A Sentry is a fixed installation — the receiver the domain data is coming
+ * An SDR host is a fixed installation — the receiver the domain data is coming
  * from — so where it sits is context for every map, not a Land or SDR concern:
  * this control is added to Air, Space, Sea and Land alike, which is why it
  * lives under `shared/controls/` rather than in one domain's folder.
@@ -34,20 +34,20 @@ type SettingsStore = ReturnType<typeof useSettingsStore>
  * APRS stations get on the Land map, from the same shared clustering module.
  * A count holds until the marks it stands for genuinely clear each other, at
  * whatever zoom that happens. The operator's own position is counted alongside
- * the sites, so a Sentry standing where the operator is standing collapses into
+ * the sites, so an SDR host standing where the operator is standing collapses into
  * a count rather than the two marks smearing into one.
  * Hovering a site (or giving it keyboard focus) shows its details alongside the
  * mark — name, reachability dot, address and position — drawn as the same pill
  * the map's right-click menu uses, so the two read as one piece of map
  * furniture. The marker as a whole is the button: clicking the mark or its
- * details opens that host's own row in Settings → SDR.
+ * details opens that host's own row in Settings → SDR Manager.
  *
  * The map canvas is opaque to assistive tech, so the control also maintains a
  * visually-hidden table of the sites as the accessible equivalent, per
  * accessibility-standards.
  */
-export class SentrySitesControl extends SentinelControlBase {
-  private readonly _sitesStore: SentrySitesStore
+export class SdrManagerSitesControl extends SentinelControlBase {
+  private readonly _sitesStore: SdrManagerSitesStore
   private readonly _settingsStore: SettingsStore
   private _markers = new Map<number, maplibregl.Marker>()
   private _clusterMarkers = new Map<string, maplibregl.Marker>()
@@ -64,13 +64,13 @@ export class SentrySitesControl extends SentinelControlBase {
   /**
    * @param options.getUserLocation Where the operator's own ⊙ marker is, if the
    *   view draws one. Its position joins the sites in the grouping pass, so a
-   *   Sentry sitting on top of the operator's own position collapses into a
+   *   SDR host sitting on top of the operator's own position collapses into a
    *   count rather than the two marks smearing into one unreadable blob.
    * @param options.userMarker That marker, so it can be hidden while a count
    *   stands for it. Views without one (Sea) pass neither.
    */
   constructor(
-    sitesStore: SentrySitesStore,
+    sitesStore: SdrManagerSitesStore,
     settingsStore: SettingsStore,
     options: {
       getUserLocation?: () => [number, number] | null
@@ -94,7 +94,7 @@ export class SentrySitesControl extends SentinelControlBase {
   }
 
   get buttonTitle(): string {
-    return 'Toggle Sentry sites'
+    return 'Toggle SDR host sites'
   }
 
   protected onInit(): void {
@@ -109,7 +109,7 @@ export class SentrySitesControl extends SentinelControlBase {
     this._onMapMoveEnd = () => this._render()
     this.map.on('moveend', this._onMapMoveEnd)
     // Re-group on either input: a new fleet snapshot, or the operator's own
-    // position moving — a fix that lands on top of a Sentry has to collapse the
+    // position moving — a fix that lands on top of an SDR host has to collapse the
     // two into a count just as two Sentries would.
     this._stopWatch = watch(
       () => [this._sitesStore.sites, this._getUserLocation()] as const,
@@ -122,7 +122,7 @@ export class SentrySitesControl extends SentinelControlBase {
     this.setVisible(!this._visible)
   }
 
-  /** Show or hide the Sentry sites. */
+  /** Show or hide the SDR host sites. */
   setVisible(visible: boolean): void {
     if (this._visible === visible) return
     this._visible = visible
@@ -199,7 +199,7 @@ export class SentrySitesControl extends SentinelControlBase {
    * (This is deliberately stricter than the Land map's APRS counts, which give
    * way to their labels at a set zoom whether they overlap or not.)
    *
-   * The operator's own position takes part as an ordinary point — a Sentry
+   * The operator's own position takes part as an ordinary point — an SDR host
    * standing where the operator is standing is exactly the overlap that needs
    * collapsing — but it is not a site, so it is reported back separately rather
    * than plotted by this control.
@@ -217,7 +217,7 @@ export class SentrySitesControl extends SentinelControlBase {
     }
 
     const plotted: RadioSite[] = []
-    const clusters: SentryCluster[] = []
+    const clusters: SdrManagerCluster[] = []
     let userLocationCounted = false
     for (const group of groupByProximity(points, positions, SITE_GROUP_RADIUS_PX)) {
       const groupSites = group.members.map((point) => point.site).filter(isSite)
@@ -279,7 +279,7 @@ export class SentrySitesControl extends SentinelControlBase {
   private _buildSiteElement(site: RadioSite): HTMLElement {
     const element = document.createElement('button')
     element.type = 'button'
-    element.className = 'sentry-map-marker'
+    element.className = 'sdr-manager-map-marker'
     element.setAttribute('aria-label', siteMarkerLabel(site))
     element.appendChild(this._buildMark())
     element.appendChild(this._buildDetails(site))
@@ -293,8 +293,8 @@ export class SentrySitesControl extends SentinelControlBase {
   /** The ⊙ itself. */
   private _buildMark(): HTMLElement {
     const mark = document.createElement('span')
-    mark.className = 'sentry-map-marker-mark'
-    mark.innerHTML = buildLocationMarkerSvg(SENTRY_MARKER_DOT_COLOR)
+    mark.className = 'sdr-manager-map-marker-mark'
+    mark.innerHTML = buildLocationMarkerSvg(SDR_MANAGER_MARKER_DOT_COLOR)
     return mark
   }
 
@@ -313,15 +313,15 @@ export class SentrySitesControl extends SentinelControlBase {
    */
   private _buildDetails(site: RadioSite): HTMLElement {
     const details = document.createElement('span')
-    details.className = 'sentry-map-marker-info'
+    details.className = 'sdr-manager-map-marker-info'
     details.setAttribute('aria-hidden', 'true')
 
     // The status dot leads the name, so whether a host is up is the first thing
     // read rather than something noticed halfway down the panel.
     const name = document.createElement('span')
-    name.className = 'sentry-map-marker-name'
+    name.className = 'sdr-manager-map-marker-name'
     const statusDot = document.createElement('span')
-    statusDot.className = `sentry-map-marker-status sentry-map-marker-status--${
+    statusDot.className = `sdr-manager-map-marker-status sdr-manager-map-marker-status--${
       site.reachable ? 'online' : 'offair'
     }`
     name.appendChild(statusDot)
@@ -331,12 +331,12 @@ export class SentrySitesControl extends SentinelControlBase {
     // Position before address: where a site is says more about the mark the
     // operator is looking at than how Sentinel reaches it.
     const coordinates = document.createElement('span')
-    coordinates.className = 'sentry-map-marker-coords'
+    coordinates.className = 'sdr-manager-map-marker-coords'
     coordinates.textContent = `${formatLatitude(site.latitude)}  ${formatLongitude(site.longitude)}`
     details.appendChild(coordinates)
 
     const meta = document.createElement('span')
-    meta.className = 'sentry-map-marker-meta'
+    meta.className = 'sdr-manager-map-marker-meta'
     meta.textContent = `${site.address}:${site.port}`
     details.appendChild(meta)
 
@@ -345,7 +345,7 @@ export class SentrySitesControl extends SentinelControlBase {
 
   /** Place (or move) the count standing for a group of sites, and zoom in on
    *  the group when it is clicked. */
-  private _syncClusterMarker(cluster: SentryCluster): void {
+  private _syncClusterMarker(cluster: SdrManagerCluster): void {
     const coords: [number, number] = [cluster.longitude, cluster.latitude]
     const existing = this._clusterMarkers.get(cluster.key)
     if (existing && this._clusterCounts.get(cluster.key) === cluster.memberCount) {
@@ -357,11 +357,11 @@ export class SentrySitesControl extends SentinelControlBase {
     const element = buildCountMarker({
       count: cluster.memberCount,
       ariaLabel: countLabel,
-      className: 'sentry-cluster-marker',
-      countClassName: 'sentry-cluster-count',
+      className: 'sdr-manager-cluster-marker',
+      countClassName: 'sdr-manager-cluster-count',
       ringColor: DARK_COUNT_RING,
-      fillColor: SENTRY_COUNT_FILL,
-      textColor: SENTRY_COUNT_TEXT,
+      fillColor: SDR_MANAGER_COUNT_FILL,
+      textColor: SDR_MANAGER_COUNT_TEXT,
     })
     element.addEventListener('click', (domEvent: Event) => {
       domEvent.stopPropagation()
@@ -390,7 +390,7 @@ export class SentrySitesControl extends SentinelControlBase {
     /* v8 ignore stop */
     const region = document.createElement('div')
     region.setAttribute('role', 'region')
-    region.setAttribute('aria-label', 'Sentry sites')
+    region.setAttribute('aria-label', 'SDR host sites')
     // Visually hidden but available to assistive tech (the map canvas itself is
     // opaque to screen readers, so this table is the accessible equivalent).
     region.style.cssText =
@@ -406,7 +406,7 @@ export class SentrySitesControl extends SentinelControlBase {
     if (!this._a11yRegion) return
     /* v8 ignore stop */
     if (sites.length === 0) {
-      this._a11yRegion.innerHTML = '<p>No Sentry sites reporting a position.</p>'
+      this._a11yRegion.innerHTML = '<p>No SDR host sites reporting a position.</p>'
       return
     }
     const rows = sites
@@ -419,7 +419,7 @@ export class SentrySitesControl extends SentinelControlBase {
       )
       .join('')
     this._a11yRegion.innerHTML =
-      '<table><caption>Sentry sites on this map</caption><thead><tr>' +
+      '<table><caption>SDR host sites on this map</caption><thead><tr>' +
       '<th scope="col">Name</th><th scope="col">Address</th><th scope="col">Status</th>' +
       '<th scope="col">Latitude</th><th scope="col">Longitude</th></tr></thead>' +
       `<tbody>${rows}</tbody></table>`
@@ -451,7 +451,7 @@ interface ClusterPoint {
 }
 
 /** A group of marks too close together to tell apart at this zoom. */
-interface SentryCluster {
+interface SdrManagerCluster {
   key: string
   /** The sites in the group — everything but the operator's own position. */
   sites: RadioSite[]
@@ -467,7 +467,7 @@ interface SentryCluster {
 /** How the marks in view are split between drawn and counted. */
 interface MarkerPlan {
   plotted: RadioSite[]
-  clusters: SentryCluster[]
+  clusters: SdrManagerCluster[]
   /** Whether a count now stands for the operator's own position, so the view's
    *  marker for it must be hidden. */
   userLocationCounted: boolean
@@ -489,10 +489,10 @@ const USER_LOCATION_KEY = 'user-location'
  * otherwise the number would be one higher than the sites it appears to
  * summarise, which reads as a miscount.
  */
-function clusterLabel(cluster: SentryCluster): string {
+function clusterLabel(cluster: SdrManagerCluster): string {
   const subject = cluster.holdsUserLocation
     ? `${cluster.memberCount} markers here, including your location,`
-    : `${cluster.memberCount} Sentry sites here`
+    : `${cluster.memberCount} SDR host sites here`
   return `${subject} — zoom in to see them`
 }
 
@@ -501,7 +501,7 @@ function clusterLabel(cluster: SentryCluster): string {
 function siteMarkerLabel(site: RadioSite): string {
   const status = site.reachable ? 'online' : 'off air'
   const position = `${formatLatitude(site.latitude)} ${formatLongitude(site.longitude)}`
-  return `Sentry ${siteLabel(site)}, ${site.address}:${site.port}, ${status}, at ${position} — open in Settings`
+  return `SDR host ${siteLabel(site)}, ${site.address}:${site.port}, ${status}, at ${position} — open in Settings`
 }
 
 /** Identity of a site for clustering — its host id, which is stable across polls. */
@@ -509,7 +509,7 @@ function siteKey(site: RadioSite): string {
   return String(site.id)
 }
 
-/** Escape text bound for the a11y table's markup — a Sentry's name is set on
+/** Escape text bound for the a11y table's markup — an SDR host's name is set on
  *  the Pi, so it is remote input and never goes into HTML unescaped. */
 function escapeHtml(value: string): string {
   return value
@@ -520,8 +520,8 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * The dot at the centre of a Sentry's ⊙ mark: the map palette's
- * `--map-sentry-dot` (template.css).
+ * The dot at the centre of an SDR host's ⊙ mark: the map palette's
+ * `--map-sdr-manager-dot` (template.css).
  *
  * On the dark map it is the off-white the settings panel is built on, against
  * the lime dot of the operator's own location marker; on the light map both
@@ -531,7 +531,7 @@ function escapeHtml(value: string): string {
  * map follows a palette switch. The ring is shared with the location marker —
  * the mark is the same mark; only whose place it is changes.
  */
-const SENTRY_MARKER_DOT_COLOR = 'var(--map-sentry-dot)'
+const SDR_MANAGER_MARKER_DOT_COLOR = 'var(--map-sdr-manager-dot)'
 
 /** How close two sites must be to share a count, in pixels — the ⊙ mark's own
  *  ring diameter, so sites are grouped exactly when their marks would overlap. */
@@ -552,13 +552,13 @@ const CLUSTER_ZOOM_STEP = 3
  */
 const CLUSTER_ZOOM_MAX = 17
 
-/** Fill of a Sentry count marker's centre. */
-const SENTRY_COUNT_FILL = '#000000'
+/** Fill of an SDR Manager count marker's centre. */
+const SDR_MANAGER_COUNT_FILL = '#000000'
 
 /** Colour of the count itself — the dark map's site dot colour, which reads
  *  clearly on the count's black centre on either map (so it does not follow
- *  `--map-sentry-dot`, which goes black on the light map). */
-const SENTRY_COUNT_TEXT = '#f6f6f4'
+ *  `--map-sdr-manager-dot`, which goes black on the light map). */
+const SDR_MANAGER_COUNT_TEXT = '#f6f6f4'
 
 // Re-exported from its shared home so the map-marker module stays the one
 // place that names a site for callers already importing it from here.
