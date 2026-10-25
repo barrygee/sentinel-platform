@@ -6,24 +6,24 @@ import type { RadioSite } from '@sentinel/shell-api/shell/radioSitesCapability'
 /**
  * How often the site list is refreshed while a map is open, in ms.
  *
- * Slow on purpose: a Sentry is a fixed installation, so this poll is watching
+ * Slow on purpose: an SDR host is a fixed installation, so this poll is watching
  * for hosts being added, removed or going off the air, not for movement. The
  * backend serves the list from its poller cache, so a tick costs no round trip
  * to any Pi.
  */
-const SENTRY_SITE_POLL_INTERVAL_MS = 15_000
+const SDR_MANAGER_SITE_POLL_INTERVAL_MS = 15_000
 
 /**
- * The Sentry hosts that report where they are — the cross-cutting state behind
- * the Sentry markers on every domain map (`SentrySitesControl`).
+ * The SDR hosts that report where they are — the cross-cutting state behind
+ * the SDR Manager markers on every domain map (`SdrManagerSitesControl`).
  *
  * A store rather than per-map component state because all four domain maps plot
  * the same fleet: an operator switching from AIR to LAND should find the sites
  * already there, not wait out another fetch. Polling is ref-counted so the last
  * map to unmount stops it.
  */
-export const useSentrySitesStore = defineStore('sentrySites', () => {
-  /** Every enabled Sentry host with a known position, newest snapshot wins. */
+export const useSdrManagerSitesStore = defineStore('sdrManagerSites', () => {
+  /** Every enabled SDR host with a known position, newest snapshot wins. */
   const sites = ref<RadioSite[]>([])
   /**
    * True once a list has been fetched successfully at least once.
@@ -59,7 +59,7 @@ export const useSentrySitesStore = defineStore('sentrySites', () => {
     pollers += 1
     if (pollTimer !== null) return
     void fetchSites()
-    pollTimer = setInterval(() => void fetchSites(), SENTRY_SITE_POLL_INTERVAL_MS)
+    pollTimer = setInterval(() => void fetchSites(), SDR_MANAGER_SITE_POLL_INTERVAL_MS)
   }
 
   /** Stop polling when the last consumer leaves (ref-counted). */

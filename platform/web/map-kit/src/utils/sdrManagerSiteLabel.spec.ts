@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { siteLabel } from './sentrySiteLabel'
+import { siteLabel } from './sdrManagerSiteLabel'
 import type { RadioSite } from '@sentinel/shell-api/shell/radioSitesCapability'
 
 function site(overrides: Partial<RadioSite> = {}): RadioSite {
@@ -26,7 +26,7 @@ describe('siteLabel', () => {
   })
 
   it('treats a whitespace-only name as no name at all', () => {
-    // A host registered but never named can carry '   ' from the Sentry's own
+    // A host registered but never named can carry '   ' from the SDR host's own
     // form; rendering that would give the marker a blank label.
     expect(siteLabel(site({ name: '   ' }))).toBe('192.168.1.60:8000')
   })

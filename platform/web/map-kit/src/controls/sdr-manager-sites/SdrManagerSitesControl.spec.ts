@@ -50,9 +50,9 @@ const created = mocks.created
 
 vi.mock('maplibre-gl', () => ({ Marker: mocks.MockMarker }))
 
-import { SentrySitesControl, siteLabel } from './SentrySitesControl'
+import { SdrManagerSitesControl, siteLabel } from './SdrManagerSitesControl'
 import { DARK_COUNT_RING } from '@sentinel/map-kit/map-cluster/mapCluster'
-import { useSentrySitesStore } from '@sentinel/shell-api/stores/sentrySites'
+import { useSdrManagerSitesStore } from '@sentinel/shell-api/stores/sdrManagerSites'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import type { RadioSite } from '@sentinel/shell-api/shell/radioSitesCapability'
 
@@ -108,21 +108,23 @@ function liveMarkers(): RecordedMarker[] {
 
 /** The site markers among them — the ⊙ marks, as opposed to the counts. */
 function siteMarkers(): RecordedMarker[] {
-  return liveMarkers().filter((marker) => marker.element.className.startsWith('sentry-map-marker'))
+  return liveMarkers().filter((marker) =>
+    marker.element.className.startsWith('sdr-manager-map-marker'),
+  )
 }
 
 /** One site marker's details panel — revealed by CSS on hover/focus, which
  *  jsdom has no layout to exercise; its content is asserted directly. */
 function details(marker: RecordedMarker): HTMLElement {
-  return marker.element.querySelector<HTMLElement>('.sentry-map-marker-info')!
+  return marker.element.querySelector<HTMLElement>('.sdr-manager-map-marker-info')!
 }
 
 function clusterMarkers(): RecordedMarker[] {
-  return liveMarkers().filter((marker) => marker.element.className === 'sentry-cluster-marker')
+  return liveMarkers().filter((marker) => marker.element.className === 'sdr-manager-cluster-marker')
 }
 
-describe('SentrySitesControl', () => {
-  let sitesStore: ReturnType<typeof useSentrySitesStore>
+describe('SdrManagerSitesControl', () => {
+  let sitesStore: ReturnType<typeof useSdrManagerSitesStore>
   let settingsStore: ReturnType<typeof useSettingsStore>
 
   beforeEach(() => {
@@ -131,7 +133,7 @@ describe('SentrySitesControl', () => {
     // The control starts the store polling on init; stub fetch so it never hits
     // the network.
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => [] }))
-    sitesStore = useSentrySitesStore()
+    sitesStore = useSdrManagerSitesStore()
     settingsStore = useSettingsStore()
   })
   afterEach(() => {
@@ -159,7 +161,7 @@ describe('SentrySitesControl', () => {
     } = {},
   ) {
     const userMarker = options.userMarker === undefined ? fakeUserMarker() : options.userMarker
-    const control = new SentrySitesControl(sitesStore, settingsStore, {
+    const control = new SdrManagerSitesControl(sitesStore, settingsStore, {
       getUserLocation: () => options.userLocation ?? null,
       userMarker,
     })
@@ -181,7 +183,7 @@ describe('SentrySitesControl', () => {
 
     it('works without an operator position or marker (a map that has neither)', () => {
       sitesStore.sites = [site()]
-      const control = new SentrySitesControl(sitesStore, settingsStore)
+      const control = new SdrManagerSitesControl(sitesStore, settingsStore)
       control.onAdd(makeFakeMap() as never)
       expect(siteMarkers()).toHaveLength(1)
     })
@@ -221,20 +223,20 @@ describe('SentrySitesControl', () => {
 
     it('exposes a descriptive accessible name on its button', () => {
       const { control } = addControl()
-      expect(control.buttonTitle).toBe('Toggle Sentry sites')
-      expect(control.button.getAttribute('aria-label')).toBe('Toggle Sentry sites')
+      expect(control.buttonTitle).toBe('Toggle SDR host sites')
+      expect(control.button.getAttribute('aria-label')).toBe('Toggle SDR host sites')
       expect(control.buttonLabel).toContain('<svg')
     })
   })
 
   describe('plotting sites', () => {
-    it('draws each site with the ⊙ mark, its centre dot in the map palette’s Sentry dot colour', () => {
+    it('draws each site with the ⊙ mark, its centre dot in the map palette’s SDR host dot colour', () => {
       sitesStore.sites = [site()]
       addControl()
       const mark = siteMarkers()[0]!.element
       expect(mark.tagName).toBe('BUTTON')
-      // --map-sentry-dot: the settings off-white on the dark map, black on the light one.
-      expect(mark.innerHTML).toContain('r="5.2" style="fill: var(--map-sentry-dot)"')
+      // --map-sdr-manager-dot: the settings off-white on the dark map, black on the light one.
+      expect(mark.innerHTML).toContain('r="5.2" style="fill: var(--map-sdr-manager-dot)"')
       // The shared ring, in the map's overlay ink.
       expect(mark.innerHTML).toContain('stroke: var(--map-overlay-ink)')
       // Never the operator's own location dot — that is what tells the two apart.
@@ -246,7 +248,7 @@ describe('SentrySitesControl', () => {
       addControl()
       // MapLibre stamps its own generic "Map marker" on as it adds one.
       expect(siteMarkers()[0]!.element.getAttribute('aria-label')).toBe(
-        'Sentry Roof Pi, 192.168.1.60:8000, online, at 51.50000° N 0.10000° W — open in Settings',
+        'SDR host Roof Pi, 192.168.1.60:8000, online, at 51.50000° N 0.10000° W — open in Settings',
       )
     })
 
@@ -254,7 +256,7 @@ describe('SentrySitesControl', () => {
       sitesStore.sites = [site({ name: null })]
       addControl()
       expect(siteMarkers()[0]!.element.getAttribute('aria-label')).toContain(
-        'Sentry 192.168.1.60:8000,',
+        'SDR host 192.168.1.60:8000,',
       )
     })
 
@@ -305,8 +307,8 @@ describe('SentrySitesControl', () => {
       expect(clusterMarkers()).toHaveLength(1)
       expect(siteMarkers()).toHaveLength(1) // the one clear of the others
       const count = clusterMarkers()[0]!.element
-      expect(count.querySelector('.sentry-cluster-count')!.textContent).toBe('2')
-      expect(count.getAttribute('aria-label')).toBe('2 Sentry sites here — zoom in to see them')
+      expect(count.querySelector('.sdr-manager-cluster-count')!.textContent).toBe('2')
+      expect(count.getAttribute('aria-label')).toBe('2 SDR host sites here — zoom in to see them')
     })
 
     it('rings the count in the shared dark ring', () => {
@@ -390,9 +392,9 @@ describe('SentrySitesControl', () => {
       ]
       await nextTick()
       expect(firstCount.removed).toBe(true)
-      expect(clusterMarkers()[0]!.element.querySelector('.sentry-cluster-count')!.textContent).toBe(
-        '3',
-      )
+      expect(
+        clusterMarkers()[0]!.element.querySelector('.sdr-manager-cluster-count')!.textContent,
+      ).toBe('3')
     })
 
     it('takes a group apart again when the sites in it separate', async () => {
@@ -414,7 +416,7 @@ describe('SentrySitesControl', () => {
     /** A site at the same spot the operator is standing. */
     const CO_SITED: [number, number] = [0, 0]
 
-    it('collapses a Sentry standing on the operator into one count', () => {
+    it('collapses an SDR host standing on the operator into one count', () => {
       sitesStore.sites = [site({ id: 1, longitude: 0.000_01, latitude: 0 })]
       const { userMarker } = addControl({ userLocation: CO_SITED })
       expect(siteMarkers()).toHaveLength(0)
@@ -468,7 +470,7 @@ describe('SentrySitesControl', () => {
       expect(userMarker!.hidden).toBe(false)
     })
 
-    it('counts a Sentry with the operator even when the two are alone', () => {
+    it('counts an SDR host with the operator even when the two are alone', () => {
       // Guards the count against being read off the site list rather than the
       // group: one site plus the operator is still a group of two.
       sitesStore.sites = [site({ id: 1, longitude: 0, latitude: 0 })]
@@ -502,13 +504,15 @@ describe('SentrySitesControl', () => {
 
     it('shows the name, where it answers, a reachability dot, and its position', () => {
       const { panel } = addSite()
-      expect(panel.querySelector('.sentry-map-marker-name')!.textContent).toBe('Roof Pi')
-      expect(panel.querySelector('.sentry-map-marker-meta')!.textContent).toBe('192.168.1.60:8000')
-      expect(panel.querySelector('.sentry-map-marker-status')!.className).toContain(
-        'sentry-map-marker-status--online',
+      expect(panel.querySelector('.sdr-manager-map-marker-name')!.textContent).toBe('Roof Pi')
+      expect(panel.querySelector('.sdr-manager-map-marker-meta')!.textContent).toBe(
+        '192.168.1.60:8000',
+      )
+      expect(panel.querySelector('.sdr-manager-map-marker-status')!.className).toContain(
+        'sdr-manager-map-marker-status--online',
       )
       // The same coordinate format the map's right-click menu writes.
-      expect(panel.querySelector('.sentry-map-marker-coords')!.textContent).toBe(
+      expect(panel.querySelector('.sdr-manager-map-marker-coords')!.textContent).toBe(
         '51.50000° N  0.10000° W',
       )
     })
@@ -516,37 +520,39 @@ describe('SentrySitesControl', () => {
     it('reads name, position, then address', () => {
       const { panel } = addSite()
       expect([...panel.children].map((child) => child.className)).toEqual([
-        'sentry-map-marker-name',
-        'sentry-map-marker-coords',
-        'sentry-map-marker-meta',
+        'sdr-manager-map-marker-name',
+        'sdr-manager-map-marker-coords',
+        'sdr-manager-map-marker-meta',
       ])
     })
 
     it('leads the name with the status dot, so reachability is read first', () => {
       const { panel } = addSite()
-      const name = panel.querySelector('.sentry-map-marker-name')!
-      expect(name.firstElementChild!.className).toContain('sentry-map-marker-status')
+      const name = panel.querySelector('.sdr-manager-map-marker-name')!
+      expect(name.firstElementChild!.className).toContain('sdr-manager-map-marker-status')
       // The dot is not part of the name's text — it sits before it.
       expect(name.textContent).toBe('Roof Pi')
     })
 
     it('writes southern and eastern positions with their own hemispheres', () => {
       const { panel } = addSite({ latitude: -33.8688, longitude: 151.2093 })
-      expect(panel.querySelector('.sentry-map-marker-coords')!.textContent).toBe(
+      expect(panel.querySelector('.sdr-manager-map-marker-coords')!.textContent).toBe(
         '33.86880° S  151.20930° E',
       )
     })
 
     it('marks a host that is off the network as off air, not as missing', () => {
       const { panel } = addSite({ reachable: false })
-      expect(panel.querySelector('.sentry-map-marker-status')!.className).toContain(
-        'sentry-map-marker-status--offair',
+      expect(panel.querySelector('.sdr-manager-map-marker-status')!.className).toContain(
+        'sdr-manager-map-marker-status--offair',
       )
     })
 
     it('names an unlabelled host by where it answers', () => {
       const { panel } = addSite({ name: null })
-      expect(panel.querySelector('.sentry-map-marker-name')!.textContent).toBe('192.168.1.60:8000')
+      expect(panel.querySelector('.sdr-manager-map-marker-name')!.textContent).toBe(
+        '192.168.1.60:8000',
+      )
     })
 
     it('hides the panel from assistive tech, which hears the marker name instead', () => {
@@ -584,7 +590,7 @@ describe('SentrySitesControl', () => {
       const marker = siteMarkers()[0]!
       // A click inside the panel bubbles to the marker button that contains it.
       details(marker)
-        .querySelector('.sentry-map-marker-name')!
+        .querySelector('.sdr-manager-map-marker-name')!
         .dispatchEvent(new Event('click', { bubbles: true }))
       expect(settingsStore.focusSdrManagerHostId).toBe(7)
     })
@@ -652,8 +658,8 @@ describe('SentrySitesControl', () => {
       sitesStore.sites = [site(), site({ id: 2, name: 'Barn Pi', reachable: false })]
       const { map } = addControl()
       const region = map._container.querySelector('[role="region"]')!
-      expect(region.getAttribute('aria-label')).toBe('Sentry sites')
-      expect(region.querySelector('caption')!.textContent).toBe('Sentry sites on this map')
+      expect(region.getAttribute('aria-label')).toBe('SDR host sites')
+      expect(region.querySelector('caption')!.textContent).toBe('SDR host sites on this map')
       expect(region.textContent).toContain('Roof Pi')
       expect(region.textContent).toContain('192.168.1.60:8000')
       expect(region.textContent).toContain('Online')
@@ -666,7 +672,7 @@ describe('SentrySitesControl', () => {
     it('says so plainly when no host reports a position', () => {
       const { map } = addControl()
       expect(map._container.querySelector('[role="region"]')!.textContent).toContain(
-        'No Sentry sites reporting a position.',
+        'No SDR host sites reporting a position.',
       )
     })
 

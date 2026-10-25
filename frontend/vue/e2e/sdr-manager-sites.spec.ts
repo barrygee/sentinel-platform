@@ -4,7 +4,7 @@ import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 
 /**
- * Sentry sites on the domain maps (`SentrySitesControl`).
+ * SDR host sites on the domain maps (`SdrManagerSitesControl`).
  *
  * These live in the browser suite rather than in vitest because what they check
  * is layout: where a marker actually lands on screen, and whether its details
@@ -70,7 +70,7 @@ async function openMapWithSites(page: Page): Promise<void> {
   )
   await page.goto('/air/')
   await waitForShellHydration(page)
-  await expect(page.locator('.sentry-map-marker')).toHaveCount(SITES.length)
+  await expect(page.locator('.sdr-manager-map-marker')).toHaveCount(SITES.length)
 }
 
 /**
@@ -85,7 +85,7 @@ async function markerOffsets(page: Page, zoom: number): Promise<{ dx: number; dy
       map.jumpTo({ center: [sites[0]!.longitude, sites[0]!.latitude], zoom: zoomLevel })
       await new Promise((resolve) => setTimeout(resolve, 300))
       const container = map.getContainer().getBoundingClientRect()
-      return [...document.querySelectorAll('.sentry-map-marker')].map((marker, index) => {
+      return [...document.querySelectorAll('.sdr-manager-map-marker')].map((marker, index) => {
         const ring = marker.querySelector('svg circle')!.getBoundingClientRect()
         const site = sites[index]!
         const projected = map.project([site.longitude, site.latitude])
@@ -99,7 +99,7 @@ async function markerOffsets(page: Page, zoom: number): Promise<{ dx: number; dy
   )
 }
 
-test.describe('Sentry sites on the map', () => {
+test.describe('SDR host sites on the map', () => {
   test('every marker sits on its own coordinates, at every zoom', async ({ page }) => {
     await openMapWithSites(page)
 
@@ -122,8 +122,8 @@ test.describe('Sentry sites on the map', () => {
 
   test('a site shows its details on hover, position included', async ({ page }) => {
     await openMapWithSites(page)
-    const marker = page.locator('.sentry-map-marker').first()
-    const details = page.locator('.sentry-map-marker-info').first()
+    const marker = page.locator('.sdr-manager-map-marker').first()
+    const details = page.locator('.sdr-manager-map-marker-info').first()
 
     await expect(details).toBeHidden()
     await marker.hover()
@@ -140,7 +140,7 @@ test.describe('Sentry sites on the map', () => {
     // The details panel starts at the mark's own centre with a circle masked out
     // of it, and a mask hides pixels without giving up pointer events — so this
     // also catches the panel swallowing a click meant for the mark.
-    await page.locator('.sentry-map-marker').first().click()
+    await page.locator('.sdr-manager-map-marker').first().click()
 
     const settings = page.getByRole('dialog', { name: /settings/i })
     await expect(settings).toBeVisible()
@@ -175,13 +175,13 @@ test.describe('Sentry sites on the map', () => {
       }, zoom)
 
     await jumpTo(12)
-    await expect(page.locator('.sentry-cluster-marker')).toHaveCount(1)
-    await expect(page.locator('.sentry-map-marker')).toHaveCount(0)
+    await expect(page.locator('.sdr-manager-cluster-marker')).toHaveCount(1)
+    await expect(page.locator('.sdr-manager-map-marker')).toHaveCount(0)
 
     // Far enough in that 250m is well clear of the marks' own width.
     await jumpTo(16)
-    await expect(page.locator('.sentry-cluster-marker')).toHaveCount(0)
-    await expect(page.locator('.sentry-map-marker')).toHaveCount(2)
+    await expect(page.locator('.sdr-manager-cluster-marker')).toHaveCount(0)
+    await expect(page.locator('.sdr-manager-map-marker')).toHaveCount(2)
   })
 
   test('a crowded map shows a count until it is zoomed in', async ({ page }) => {
@@ -191,14 +191,14 @@ test.describe('Sentry sites on the map', () => {
       const map = (window as unknown as { map: maplibregl.Map }).map
       map.jumpTo({ center: [-1.7, 53.7], zoom: 2 })
     })
-    const counts = page.locator('.sentry-cluster-marker')
+    const counts = page.locator('.sdr-manager-cluster-marker')
     await expect(counts).toHaveCount(1)
     await expect(counts.first()).toHaveText('2')
-    await expect(page.locator('.sentry-map-marker')).toHaveCount(0)
+    await expect(page.locator('.sdr-manager-map-marker')).toHaveCount(0)
 
     // One click on the count is enough to take the group apart.
     await counts.first().click()
-    await expect(page.locator('.sentry-map-marker')).toHaveCount(2)
+    await expect(page.locator('.sdr-manager-map-marker')).toHaveCount(2)
     await expect(counts).toHaveCount(0)
   })
 })

@@ -1,7 +1,7 @@
 import type { RadioSite } from '@sentinel/shell-api/shell/radioSitesCapability'
 
 /**
- * What to call a Sentry site: its name if it has one, otherwise where it
+ * What to call an SDR host site: its name if it has one, otherwise where it
  * answers. A host is registered by address and named later, so the address is
  * the only label some sites ever have.
  *

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
-import { useSentrySitesStore } from './sentrySites'
+import { useSdrManagerSitesStore } from './sdrManagerSites'
 import type { RadioSite } from '../shell/radioSitesCapability'
 import { provideFakeRadioSites } from '../testing/fakeRadio'
 
@@ -19,10 +19,10 @@ const SITE: RadioSite = {
 const POLL_INTERVAL_MS = 15_000
 
 // The sites come from the radio platform's `radioSites` capability — a fake
-// here (the Sentry API call behind it is the sdr provider's own spec).
+// here (the SDR host API call behind it is the sdr provider's own spec).
 let radioSites: ReturnType<typeof provideFakeRadioSites>
 
-describe('sentrySites store', () => {
+describe('sdrManagerSites store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.useFakeTimers()
@@ -35,12 +35,12 @@ describe('sentrySites store', () => {
   })
 
   it('starts with no sites', () => {
-    expect(useSentrySitesStore().sites).toEqual([])
+    expect(useSdrManagerSitesStore().sites).toEqual([])
   })
 
   it('fetchSites replaces the held list from the radio platform', async () => {
     radioSites.listSites.mockResolvedValue([SITE])
-    const store = useSentrySitesStore()
+    const store = useSdrManagerSitesStore()
     await store.fetchSites()
     expect(radioSites.listSites).toHaveBeenCalledOnce()
     expect(store.sites).toEqual([SITE])
@@ -48,7 +48,7 @@ describe('sentrySites store', () => {
 
   it('has no sites, and never counts as loaded, with no radio platform registered', async () => {
     radioSites.withdraw()
-    const store = useSentrySitesStore()
+    const store = useSdrManagerSitesStore()
     await store.fetchSites()
     expect(store.sites).toEqual([])
     expect(store.loaded).toBe(false)
@@ -56,11 +56,11 @@ describe('sentrySites store', () => {
 
   describe('the loaded flag', () => {
     it('starts false, before any list has been seen', () => {
-      expect(useSentrySitesStore().loaded).toBe(false)
+      expect(useSdrManagerSitesStore().loaded).toBe(false)
     })
 
     it('is set once a list arrives, even an empty one', async () => {
-      const store = useSentrySitesStore()
+      const store = useSdrManagerSitesStore()
       await store.fetchSites()
       // "No host reports a position" and "we have not asked yet" are different
       // facts, and the range-ring origin has to tell them apart before
@@ -71,7 +71,7 @@ describe('sentrySites store', () => {
 
     it('stays false while the fetch keeps failing', async () => {
       radioSites.listSites.mockRejectedValue(new Error('offline'))
-      const store = useSentrySitesStore()
+      const store = useSdrManagerSitesStore()
       await store.fetchSites()
       expect(store.loaded).toBe(false)
     })
@@ -79,7 +79,7 @@ describe('sentrySites store', () => {
 
   it('keeps the last-known list when a refresh fails', async () => {
     radioSites.listSites.mockResolvedValue([SITE])
-    const store = useSentrySitesStore()
+    const store = useSdrManagerSitesStore()
     await store.fetchSites()
     // A Pi (or the backend) going away mid-session must not blank the map.
     radioSites.listSites.mockRejectedValue(new Error('offline'))
@@ -88,7 +88,7 @@ describe('sentrySites store', () => {
   })
 
   it('startPolling fetches immediately and then on the interval', async () => {
-    const store = useSentrySitesStore()
+    const store = useSdrManagerSitesStore()
     store.startPolling()
     expect(radioSites.listSites).toHaveBeenCalledTimes(1) // immediate
     await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
@@ -97,7 +97,7 @@ describe('sentrySites store', () => {
   })
 
   it('ref-counts pollers: a second start does not add a second interval', async () => {
-    const store = useSentrySitesStore()
+    const store = useSdrManagerSitesStore()
     store.startPolling()
     store.startPolling() // a second map mounted — joins the existing poll
     expect(radioSites.listSites).toHaveBeenCalledTimes(1)
@@ -108,7 +108,7 @@ describe('sentrySites store', () => {
   })
 
   it('stops polling only when the last consumer leaves', async () => {
-    const store = useSentrySitesStore()
+    const store = useSdrManagerSitesStore()
     store.startPolling()
     store.startPolling()
     store.stopPolling() // one consumer left; polling continues
@@ -120,7 +120,7 @@ describe('sentrySites store', () => {
   })
 
   it('stopPolling with no active poller is a safe no-op', () => {
-    const store = useSentrySitesStore()
+    const store = useSdrManagerSitesStore()
     expect(() => store.stopPolling()).not.toThrow()
     // …and the count never goes negative, so a later start still polls once.
     store.startPolling()
