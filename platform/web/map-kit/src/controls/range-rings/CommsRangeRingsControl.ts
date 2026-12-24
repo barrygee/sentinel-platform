@@ -1,17 +1,17 @@
 import { RangeRingsControlBase } from '@sentinel/map-kit/controls/range-rings/RangeRingsControlBase'
 import type { ResolvedRingOrigin } from '@sentinel/map-kit/composables/useRangeRingOrigin'
 
-const LS_KEY = 'sentinel_land_rangeRings'
+const LS_KEY = 'sentinel_comms_rangeRings'
 
 /**
- * Range rings on the Land map. Everything about the rings themselves lives in
- * `RangeRingsControlBase`; this subclass owns only the two Land-specific facts —
+ * Range rings on the Comms map. Everything about the rings themselves lives in
+ * `RangeRingsControlBase`; this subclass owns only the two Comms-specific facts —
  * the layer id, and that the toggle persists to localStorage rather than a
- * store, Land having no overlay state of its own to hang it on.
+ * store, Comms having no overlay state of its own to hang it on.
  */
-export class LandRangeRingsControl extends RangeRingsControlBase {
+export class CommsRangeRingsControl extends RangeRingsControlBase {
   constructor(initialOrigin: ResolvedRingOrigin | null) {
-    super(LandRangeRingsControl._readPersisted(), initialOrigin)
+    super(CommsRangeRingsControl._readPersisted(), initialOrigin)
   }
 
   /** Current toggle state (rings shown when this is on and an origin resolves). */
@@ -28,7 +28,7 @@ export class LandRangeRingsControl extends RangeRingsControlBase {
   }
 
   protected get layerId(): string {
-    return 'land-range-rings'
+    return 'comms-range-rings'
   }
 
   protected persistVisible(visible: boolean): void {

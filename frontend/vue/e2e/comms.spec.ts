@@ -3,18 +3,18 @@ import AxeBuilder from '@axe-core/playwright'
 import { waitForShellHydration } from './support/hydrationGate'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
-import landRepeatersFixture from './fixtures/land-repeaters.json' with { type: 'json' }
+import commsRepeatersFixture from './fixtures/comms-repeaters.json' with { type: 'json' }
 
 /**
- * Land domain: the UK amateur-radio repeater directory.
+ * Comms domain: the UK amateur-radio repeater directory.
  *
- * `repeaters` is the Land map's default layer, so a plain visit to `/land/`
+ * `repeaters` is the Comms map's default layer, so a plain visit to `/comms/`
  * plots the three fixture sites and lists the same three in the FILTER pane.
  * The map canvas is opaque to Playwright (and to assistive tech), so the map
  * side is asserted through the control's hidden data-table region, and the
  * rest through the sidebar pane the operator actually drives.
  *
- * Fixture (`fixtures/land-repeaters.json`):
+ * Fixture (`fixtures/comms-repeaters.json`):
  *   GB3NR  Norwich   2M + 70CM, FM + DMR, OPERATIONAL
  *   GB3CA  Carlisle  2M,         FM,       NOT OPERATIONAL
  *   GB7DN  Durham    70CM,       DMR,      OPERATIONAL
@@ -24,12 +24,12 @@ import landRepeatersFixture from './fixtures/land-repeaters.json' with { type: '
 
 const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
-/** The left sidebar's FILTER tab — the pane `LandFilter` teleports into. */
+/** The left sidebar's FILTER tab — the pane `CommsFilter` teleports into. */
 const FILTER_TAB = '[data-tab="search"]'
 
-/** Open `/land/` with the sidebar FILTER pane showing the repeater list. */
-async function openLandFilterPane(page: import('@playwright/test').Page): Promise<void> {
-  await page.goto('/land/')
+/** Open `/comms/` with the sidebar FILTER pane showing the repeater list. */
+async function openCommsFilterPane(page: import('@playwright/test').Page): Promise<void> {
+  await page.goto('/comms/')
   await waitForShellHydration(page)
   await page.locator(FILTER_TAB).click()
   // The list only populates once the directory fetch has resolved and the
@@ -64,17 +64,17 @@ function chip(
     .getByRole('button', { name: new RegExp(`^${chipLabel}$`, 'i') })
 }
 
-test.describe('Land domain repeaters', () => {
+test.describe('Comms domain repeaters', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
     await installDefaultMocks(page)
   })
 
   test('map region and the repeaters data-table equivalent are present', async ({ page }) => {
-    await page.goto('/land/')
+    await page.goto('/comms/')
     await waitForShellHydration(page)
 
-    await expect(page.getByRole('region', { name: /land domain map/i })).toBeAttached()
+    await expect(page.getByRole('region', { name: /comms domain map/i })).toBeAttached()
 
     // The WebGL canvas is opaque to assistive tech, so the control mirrors the
     // plotted sites into a hidden table — one row per licensed channel, which
@@ -89,7 +89,7 @@ test.describe('Land domain repeaters', () => {
   test('FILTER pane lists every in-view repeater with its town, bands and modes', async ({
     page,
   }) => {
-    await openLandFilterPane(page)
+    await openCommsFilterPane(page)
 
     await expect(repeaterOption(page, 'GB3NR')).toBeVisible()
     await expect(repeaterOption(page, 'GB3CA')).toBeVisible()
@@ -105,9 +105,9 @@ test.describe('Land domain repeaters', () => {
   })
 
   test('the search box narrows the repeater list by town', async ({ page }) => {
-    await openLandFilterPane(page)
+    await openCommsFilterPane(page)
 
-    // With repeaters the only Land layer on, the search box names that set.
+    // With repeaters the only Comms layer on, the search box names that set.
     await page.getByRole('combobox', { name: /filter repeaters/i }).fill('durham')
 
     await expect(repeaterOption(page, 'GB7DN')).toBeVisible()
@@ -116,7 +116,7 @@ test.describe('Land domain repeaters', () => {
   })
 
   test('the BAND chips narrow the list, and ALL clears the narrowing again', async ({ page }) => {
-    await openLandFilterPane(page)
+    await openCommsFilterPane(page)
     await expandRepeaterFilters(page)
 
     const twoMetres = chip(page, 'Band', '2M')
@@ -137,7 +137,7 @@ test.describe('Land domain repeaters', () => {
   test('the MODE chips list only the modes the directory carries and narrow the list', async ({
     page,
   }) => {
-    await openLandFilterPane(page)
+    await openCommsFilterPane(page)
     await expandRepeaterFilters(page)
 
     const modeRow = page.getByRole('group', { name: /^mode$/i })
@@ -159,7 +159,7 @@ test.describe('Land domain repeaters', () => {
   test('the STATUS chips are single-select and split on-air from off-air sites', async ({
     page,
   }) => {
-    await openLandFilterPane(page)
+    await openCommsFilterPane(page)
     await expandRepeaterFilters(page)
 
     const allSites = chip(page, 'Status', 'All')
@@ -183,7 +183,7 @@ test.describe('Land domain repeaters', () => {
   })
 
   test('expanding a repeater row reveals its channel detail', async ({ page }) => {
-    await openLandFilterPane(page)
+    await openCommsFilterPane(page)
 
     // `aria-selected` tracks keyboard focus, not disclosure — the accordion
     // body is what appears, and only for the row that was clicked.
@@ -196,7 +196,7 @@ test.describe('Land domain repeaters', () => {
 
     // The SITE grid, then a section per licensed channel — GB3NR is dual-band,
     // so both its channels' frequencies are listed.
-    const norwichStation = landRepeatersFixture.stations[0]!
+    const norwichStation = commsRepeatersFixture.stations[0]!
     await expect(expandedRow).toContainText(norwichStation.locator)
     await expect(expandedRow).toContainText(norwichStation.keeper)
     for (const channel of norwichStation.channels) {
@@ -216,8 +216,8 @@ test.describe('Land domain repeaters', () => {
     page,
   }) => {
     // Unit tests run without the component's scoped CSS, so only a browser shows
-    // whether the shared look actually reaches Land.
-    await openLandFilterPane(page)
+    // whether the shared look actually reaches Comms.
+    await openCommsFilterPane(page)
     const heading = page.getByRole('button', { name: /^repeater filters$/i })
     const title = heading.locator('.base-accordion-title')
     const chevron = heading.locator('.base-accordion-chevron')
@@ -244,12 +244,12 @@ test.describe('Land domain repeaters', () => {
   })
 
   test('the repeater pane and its chips have no WCAG 2.2 AA violations', async ({ page }) => {
-    await openLandFilterPane(page)
+    await openCommsFilterPane(page)
     await expandRepeaterFilters(page)
     await repeaterOption(page, 'GB3NR').click()
 
     // Scoped to the sidebar pane, not the whole page: `a11y.spec.ts` already
-    // audits the /land/ shell, and a second full-page axe run here competes
+    // audits the /comms/ shell, and a second full-page axe run here competes
     // with that suite's scans badly enough to time one of them out under the
     // default four workers. This scan is about the surfaces the repeater
     // feature added — the chip rows, the list and the expanded detail.
@@ -260,7 +260,7 @@ test.describe('Land domain repeaters', () => {
 
     expect(
       results.violations,
-      `axe violations on the Land repeater pane: ${results.violations
+      `axe violations on the Comms repeater pane: ${results.violations
         .map((violation) => violation.id)
         .join(', ')}`,
     ).toEqual([])
@@ -268,14 +268,14 @@ test.describe('Land domain repeaters', () => {
 
   test('an empty directory leaves the list empty rather than erroring', async ({ page }) => {
     // Registered after installDefaultMocks so this override wins.
-    await page.route('**/api/land/repeaters', (route) => {
+    await page.route('**/api/comms/repeaters', (route) => {
       void route.fulfill({
         contentType: 'application/json',
         body: JSON.stringify({ source: 'bundled', fetchedAt: null, stations: [] }),
       })
     })
 
-    await page.goto('/land/')
+    await page.goto('/comms/')
     await waitForShellHydration(page)
     await page.locator(FILTER_TAB).click()
 
@@ -289,7 +289,7 @@ test.describe('Land domain repeaters', () => {
   })
 })
 
-test.describe('Land with no APRS source', () => {
+test.describe('Comms with no APRS source', () => {
   /**
    * APRS needs a radio (or a KISS TNC); REPEATERS needs neither a
    * radio nor the internet. So choosing APRS shows the no-data card, but the
@@ -298,7 +298,7 @@ test.describe('Land with no APRS source', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
     await installDefaultMocks(page)
-    await page.route('/api/settings/land', (route) => {
+    await page.route('/api/settings/comms', (route) => {
       void route.fulfill({
         contentType: 'application/json',
         body: JSON.stringify({ defaultLayers: ['repeaters'] }),
@@ -307,7 +307,7 @@ test.describe('Land with no APRS source', () => {
   })
 
   test('APRS shows the card with the rails up; REPEATERS shows the map', async ({ page }) => {
-    await page.goto('/land/')
+    await page.goto('/comms/')
     await waitForShellHydration(page)
 
     const overlay = page.locator('.no-url-overlay')
@@ -323,24 +323,24 @@ test.describe('Land with no APRS source', () => {
     await expect(overlay).toBeVisible()
     await expect(overlay).toContainText(/no sdr configured/i)
     await expect(page.locator('#map-sidebar-rail')).toBeVisible()
-    await expect(page.locator('#land-side-menu')).toBeVisible()
+    await expect(page.locator('#comms-side-menu')).toBeVisible()
 
     await page.locator('#map-sidebar-rail [data-filter-cat="repeaters"]').click()
     await expect(overlay).toHaveCount(0)
   })
 })
 
-test.describe('Land GRID menu', () => {
+test.describe('Comms GRID menu', () => {
   test('the grid names have their font before the menu is first opened', async ({ page }) => {
     await clearPersistedState(page)
     await installDefaultMocks(page)
-    await page.goto('/land/')
+    await page.goto('/comms/')
     await waitForShellHydration(page)
-    await expect(page.locator('#land-grid-panel')).toBeHidden()
+    await expect(page.locator('#comms-grid-panel')).toBeHidden()
     // Fetched only on opening, the names showed in a wider font, then shrank.
     await expect
       .poll(() => page.evaluate(() => document.fonts.check("500 12px 'Barlow Condensed'")))
       .toBe(true)
-    await expect(page.locator('#land-grid-panel')).toBeHidden()
+    await expect(page.locator('#comms-grid-panel')).toBeHidden()
   })
 })
