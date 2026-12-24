@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import type { Map as MapLibreGlMap } from 'maplibre-gl'
-import { LandRangeRingsControl } from './LandRangeRingsControl'
+import { CommsRangeRingsControl } from './CommsRangeRingsControl'
 import type { ResolvedRingOrigin } from '../../composables/useRangeRingOrigin'
 
-const LAYER = 'land-range-rings'
-const LS_KEY = 'sentinel_land_rangeRings'
+const LAYER = 'comms-range-rings'
+const LS_KEY = 'sentinel_comms_rangeRings'
 
 function makeFakeMap(styleLoaded = true) {
   const state = {
@@ -61,17 +61,17 @@ function origin(overrides: Partial<ResolvedRingOrigin> = {}): ResolvedRingOrigin
   }
 }
 
-/** The Land control's own map type is narrower than the fake; cast at the seam. */
+/** The Comms control's own map type is narrower than the fake; cast at the seam. */
 const asMap = (map: ReturnType<typeof makeFakeMap>) => map as unknown as MapLibreGlMap
 
-describe('LandRangeRingsControl', () => {
+describe('CommsRangeRingsControl', () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => localStorage.clear())
 
   describe('its own layer id', () => {
-    it('builds under the land-specific id, not the Air map’s', () => {
+    it('builds under the comms-specific id, not the Air map’s', () => {
       const map = makeFakeMap()
-      new LandRangeRingsControl(origin()).onAdd(asMap(map))
+      new CommsRangeRingsControl(origin()).onAdd(asMap(map))
       expect([...map._state.layers]).toEqual([
         LAYER,
         `${LAYER}-origin`,
@@ -84,7 +84,7 @@ describe('LandRangeRingsControl', () => {
 
   describe('persisting the toggle', () => {
     it('starts hidden with nothing stored', () => {
-      const control = new LandRangeRingsControl(origin())
+      const control = new CommsRangeRingsControl(origin())
       expect(control.visible).toBe(false)
       const map = makeFakeMap()
       control.onAdd(asMap(map))
@@ -93,15 +93,15 @@ describe('LandRangeRingsControl', () => {
 
     it('restores a stored "on" toggle', () => {
       localStorage.setItem(LS_KEY, '1')
-      const control = new LandRangeRingsControl(origin())
+      const control = new CommsRangeRingsControl(origin())
       expect(control.visible).toBe(true)
       const map = makeFakeMap()
       control.onAdd(asMap(map))
       expect(map._state.visibility[LAYER]).toBe('visible')
     })
 
-    it('writes the toggle to localStorage, Land having no overlay store', () => {
-      const control = new LandRangeRingsControl(origin())
+    it('writes the toggle to localStorage, Comms having no overlay store', () => {
+      const control = new CommsRangeRingsControl(origin())
       control.onAdd(asMap(makeFakeMap()))
 
       control.handleClickPublic()
@@ -120,7 +120,7 @@ describe('LandRangeRingsControl', () => {
         throw new Error('private mode')
       })
 
-      expect(new LandRangeRingsControl(origin()).visible).toBe(false)
+      expect(new CommsRangeRingsControl(origin()).visible).toBe(false)
 
       getItem.mockRestore()
     })
@@ -129,7 +129,7 @@ describe('LandRangeRingsControl', () => {
       const setItem = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
         throw new Error('private mode')
       })
-      const control = new LandRangeRingsControl(origin())
+      const control = new CommsRangeRingsControl(origin())
       control.onAdd(asMap(makeFakeMap()))
 
       control.handleClickPublic()
@@ -142,7 +142,7 @@ describe('LandRangeRingsControl', () => {
   describe('following the ring origin', () => {
     it('re-centres on a new origin', () => {
       localStorage.setItem(LS_KEY, '1')
-      const control = new LandRangeRingsControl(origin())
+      const control = new CommsRangeRingsControl(origin())
       const map = makeFakeMap()
       control.onAdd(asMap(map))
 
@@ -154,7 +154,7 @@ describe('LandRangeRingsControl', () => {
 
     it('hides the rings when the origin goes away', () => {
       localStorage.setItem(LS_KEY, '1')
-      const control = new LandRangeRingsControl(origin())
+      const control = new CommsRangeRingsControl(origin())
       const map = makeFakeMap()
       control.onAdd(asMap(map))
 
@@ -165,7 +165,7 @@ describe('LandRangeRingsControl', () => {
 
     it('names an SDR host origin on the outer ring', () => {
       localStorage.setItem(LS_KEY, '1')
-      const control = new LandRangeRingsControl(origin())
+      const control = new CommsRangeRingsControl(origin())
       const map = makeFakeMap()
       control.onAdd(asMap(map))
 
@@ -175,7 +175,7 @@ describe('LandRangeRingsControl', () => {
     })
 
     it('defers the build until the style loads', () => {
-      const control = new LandRangeRingsControl(origin())
+      const control = new CommsRangeRingsControl(origin())
       const map = makeFakeMap(false)
       control.onAdd(asMap(map))
       expect(map._state.sources.size).toBe(0)
@@ -186,7 +186,7 @@ describe('LandRangeRingsControl', () => {
     })
 
     it('is a no-op when re-centred or toggled before the layer exists', () => {
-      const control = new LandRangeRingsControl(origin())
+      const control = new CommsRangeRingsControl(origin())
       const map = makeFakeMap(false)
       control.onAdd(asMap(map))
 
