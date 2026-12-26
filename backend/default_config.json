@@ -118,6 +118,7 @@
         "meshChannelScopes": null,
         "meshRadios": null,
         "meshRetentionMinutes": 1440,
+        "meshNodesShownMinutes": 60,
         "meshTraffic": "retained",
         "meshLabelFields": {
             "symbol": true,
