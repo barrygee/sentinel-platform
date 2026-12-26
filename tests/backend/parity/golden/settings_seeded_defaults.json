@@ -106,6 +106,7 @@
       "role": false,
       "symbol": true
     },
+    "meshNodesShownMinutes": 60,
     "meshRadios": null,
     "meshRetentionMinutes": 1440,
     "meshScopes": null,

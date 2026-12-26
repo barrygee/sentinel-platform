@@ -114,7 +114,7 @@ async function openList(page: Page, name: string): Promise<void> {
 
 test.describe('Comms MESH legend', () => {
   const legendHeader = (page: Page) =>
-    traffic(page).getByRole('button', { name: 'Legend', exact: true })
+    traffic(page).getByRole('button', { name: 'Information', exact: true })
 
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
@@ -236,7 +236,7 @@ test.describe('Comms MESH live log', () => {
     await page.getByRole('button', { name: 'Toggle map sidebar' }).click()
     await page.getByRole('button', { name: 'MESH', exact: true }).click()
 
-    const legend = (await traffic(page).getByRole('button', { name: 'Legend' }).boundingBox())!
+    const legend = (await traffic(page).getByRole('button', { name: 'Information' }).boundingBox())!
     expect(legend.x + legend.width).toBeLessThanOrEqual(375)
     await expect(page.locator('#comms-side-menu')).toBeHidden()
 
@@ -298,7 +298,7 @@ test.describe('Comms MESH messages', () => {
 
   async function openAlice(page: Page): Promise<void> {
     await openMesh(page)
-    await openList(page, 'Messages')
+    await openList(page, 'Channels')
     await traffic(page)
       .getByRole('button', { name: /^Alice/ })
       .press('Enter')

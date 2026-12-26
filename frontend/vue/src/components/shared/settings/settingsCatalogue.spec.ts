@@ -39,6 +39,7 @@ import CommsAprsRetentionControl from '@sentinel/section-comms/settings/CommsApr
 import CommsMeshBrokersControl from '@sentinel/section-comms/settings/CommsMeshBrokersControl.vue'
 import CommsMeshCompanionControl from '@sentinel/section-comms/settings/CommsMeshCompanionControl.vue'
 import CommsMeshScopesControl from '@sentinel/section-comms/settings/CommsMeshScopesControl.vue'
+import CommsMeshNodesShownControl from '@sentinel/section-comms/settings/CommsMeshNodesShownControl.vue'
 import CommsMeshRetentionControl from '@sentinel/section-comms/settings/CommsMeshRetentionControl.vue'
 import CommsMeshSendingControl from '@sentinel/section-comms/settings/CommsMeshSendingControl.vue'
 import CommsMeshTrafficControl from '@sentinel/section-comms/settings/CommsMeshTrafficControl.vue'
@@ -247,6 +248,11 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'comms',
     'comms-mesh-retention',
     { component: CommsMeshRetentionControl, inline: true, emits: ['stage', 'commit'] },
+  ],
+  [
+    'comms',
+    'comms-mesh-nodes-shown',
+    { component: CommsMeshNodesShownControl, inline: true, emits: ['stage', 'commit'] },
   ],
   [
     'comms',

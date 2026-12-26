@@ -363,7 +363,12 @@ describe('SettingsPanel', () => {
         ['MQTT BROKERS', ['comms-mesh-brokers']],
         [
           'MAP & HISTORY',
-          ['comms-mesh-traffic', 'comms-mesh-retention', 'comms-mesh-label-fields'],
+          [
+            'comms-mesh-traffic',
+            'comms-mesh-retention',
+            'comms-mesh-nodes-shown',
+            'comms-mesh-label-fields',
+          ],
         ],
       ])
       await openPage('APRS')
