@@ -68,7 +68,7 @@ SupplementaryGroups=dialout
 Sentinel keeps the packets, links and messages it hears for 24 hours. Change that in **Settings › COMMS › MESH**:
 
 - **Mesh History** is how long to keep them, from 1 minute to 10080 (a week). Nodes are kept for longer. A message you transmit is kept for at least an hour, because the [limit on transmitting time](#transmit-messages) is worked out from it.
-- **Mesh Traffic Shown** is **RETAINED** to see all of that, or **LIVE ONLY** to see just the packets and links heard since you opened the page. Everything is recorded either way, so you can change back later.
+- **Mesh Traffic Shown** is **RETAINED** to see all of that, or **LIVE ONLY** to see just the packets heard since you opened the page, without the lines between nodes. Everything is recorded either way, so you can change back later.
 - **Mesh Label Fields** chooses what each node's label on the map shows: its symbol and name to begin with, and its role, when it was last heard, the start of its key and its position if you want them.
 
 ## Transmit messages
@@ -99,7 +99,7 @@ What it says under your message:
 
 A repeater can be set to pass on only the messages of certain MeshCore regions. A **scope** is the name of one, so a channel's messages may need the right scope to travel further than the first repeater. Ask whoever runs your local repeaters which they use.
 
-1. In **COMMS**, choose **MESH** in the left rail, then **SCOPES** beneath it. Type the scope's name, with or without its `#`, and click **Add**. Capitals count.
+1. In **COMMS**, choose **MESH** in the left rail, then open **Scopes** in the side panel. Type the scope's name, with or without its `#`, and click **Add**. Scopes are always saved in lower case.
 2. Choose one for each channel, under **Channels** in the same place or at the top of the channel in **Messages**, where **Add a scope…** adds one and chooses it. It is saved at once, for every browser.
 
 3. Under **Radio's own setting**, choose the scope the radio falls back on, or **None**. The radio keeps this one itself, so the MeshCore app shows it too.

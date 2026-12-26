@@ -145,7 +145,6 @@ test.describe('Comms MESH legend', () => {
 
   test('keeps the rail’s buttons dark, and lightens what is open or selected', async ({ page }) => {
     await openMesh(page)
-    await page.getByRole('button', { name: 'SCOPES', exact: true }).click()
     // Off the rail, so no button shows its hover colour.
     await page.mouse.move(700, 300)
     const background = (name: string) =>
@@ -159,9 +158,7 @@ test.describe('Comms MESH legend', () => {
       for (const name of ['APRS', 'REPEATERS']) {
         expect(await background(name), `${theme} ${name}`).toBe('rgba(0, 0, 0, 0)')
       }
-      const selected = await background('SCOPES')
-      expect(selected, theme).not.toBe('rgba(0, 0, 0, 0)')
-      expect(await background('MESH'), theme).toBe(selected)
+      expect(await background('MESH'), theme).not.toBe('rgba(0, 0, 0, 0)')
     }
   })
 
@@ -214,19 +211,21 @@ test.describe('Comms MESH live log', () => {
   test('chooses a node to filter by from the keyboard', async ({ page }) => {
     await openMesh(page)
     await traffic(page).getByRole('button', { name: 'Packet filters' }).press('Enter')
-    // Typed again until found: the nodes may still be loading.
+    const via = traffic(page).getByRole('combobox', { name: 'Via' })
+    const hilltop = page.getByRole('option', { name: /Hilltop/ })
+    // Opened again until it is there: the nodes may still be loading.
     await expect(async () => {
-      await traffic(page).getByRole('combobox', { name: 'Via' }).fill('')
-      await traffic(page).getByRole('combobox', { name: 'Via' }).fill('hill')
-      await expect(traffic(page).getByRole('option', { name: /Hilltop/ })).toBeVisible({
-        timeout: 500,
-      })
+      await page.keyboard.press('Escape')
+      await via.press('Enter')
+      await expect(hilltop).toBeVisible({ timeout: 500 })
     }).toPass()
-    await page.keyboard.press('ArrowDown')
+    await page.keyboard.type('hill')
+    await expect(via).toHaveAttribute('aria-activedescendant', (await hilltop.getAttribute('id'))!)
     const request = page.waitForRequest(/\/mesh\/packets\?.*via=a{64}/)
     await page.keyboard.press('Enter')
     await request
-    await expect(traffic(page).getByRole('combobox', { name: 'Via' })).toHaveValue('Hilltop')
+    await expect(via).toHaveText('Hilltop')
+    await expect(via).toBeFocused()
     await expect(packetRow(page)).toBeVisible()
   })
 
@@ -237,8 +236,8 @@ test.describe('Comms MESH live log', () => {
     await page.getByRole('button', { name: 'Toggle map sidebar' }).click()
     await page.getByRole('button', { name: 'MESH', exact: true }).click()
 
-    const pause = (await traffic(page).getByRole('button', { name: 'Pause' }).boundingBox())!
-    expect(pause.x + pause.width).toBeLessThanOrEqual(375)
+    const scopes = (await traffic(page).getByRole('button', { name: 'Scopes' }).boundingBox())!
+    expect(scopes.x + scopes.width).toBeLessThanOrEqual(375)
     await expect(page.locator('#comms-side-menu')).toBeHidden()
 
     await packetRow(page).click()
@@ -365,18 +364,17 @@ test.describe('Comms MESH messages', () => {
   }
 
   test('sets the scopes in every theme, within WCAG 2.2 AA', async ({ page }) => {
-    const rail = (name: string) => page.getByRole('button', { name, exact: true })
-    const pane = (name: string) => page.getByRole('region', { name, exact: true })
-    const scan = async (paneClass: string) => {
+    const scopesHeader = traffic(page).getByRole('button', { name: 'Scopes', exact: true })
+    const pane = traffic(page).getByRole('group', { name: 'Scopes', exact: true })
+    const scan = async (...included: string[]) => {
       const violations: string[] = []
       for (const theme of ['dark', 'light', 'night', 'mint']) {
         await page.evaluate((value) => {
           document.documentElement.dataset.mapTheme = value
         }, theme)
-        const results = await new AxeBuilder({ page })
-          .withTags(WCAG_AA_TAGS)
-          .include(paneClass)
-          .analyze()
+        const builder = new AxeBuilder({ page }).withTags(WCAG_AA_TAGS)
+        for (const selector of included) builder.include(selector)
+        const results = await builder.analyze()
         violations.push(
           ...results.violations.flatMap(({ id, nodes }) =>
             nodes.map(
@@ -388,24 +386,23 @@ test.describe('Comms MESH messages', () => {
       return violations
     }
     await openMesh(page)
-    await rail('SCOPES').click()
-    await pane('SCOPES').getByLabel('Username').fill('barney')
-    await pane('SCOPES').getByLabel('Password').fill('long enough')
+    await scopesHeader.press('Enter')
+    await pane.getByLabel('Username').fill('barney')
+    await pane.getByLabel('Password').fill('long enough')
     await page.keyboard.press('Enter')
-    await expect(
-      pane('SCOPES').getByRole('list', { name: 'Scopes' }).getByRole('listitem'),
-    ).toHaveCount(2)
-    await expect(pane('SCOPES').getByRole('combobox', { name: 'Scope of Public' })).toBeVisible()
+    await expect(pane.getByRole('list', { name: 'Scopes' }).getByRole('listitem')).toHaveCount(2)
+    await expect(pane.getByRole('combobox', { name: 'Scope of Public' })).toBeVisible()
     expect(await scan('.mesh-radio-pane')).toEqual([])
 
-    await rail('MESH').click()
+    await scopesHeader.click()
+    await expect(pane).toHaveCount(0)
     await openList(page, 'Messages')
     await traffic(page)
       .getByRole('button', { name: /^Public/ })
       .click()
     await traffic(page).getByRole('combobox', { name: 'Scope of Public' }).press('Enter')
-    await expect(traffic(page).getByRole('option', { name: 'northeast' })).toBeVisible()
-    expect(await scan('.mesh-live-log')).toEqual([])
+    await expect(page.getByRole('option', { name: 'northeast' })).toBeVisible()
+    expect(await scan('.mesh-live-log', '.mesh-select-menu-popup')).toEqual([])
   })
 
   test('fits a phone', async ({ page }) => {

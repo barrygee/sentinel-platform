@@ -123,6 +123,21 @@ describe('useTeleportedMenu', () => {
       expect(api.menuOpen).toBe(true)
     })
 
+    it('stays open while the menu itself is scrolled, but not the page', async () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(50_000)
+      const wrapper = mount(MenuElementHarness, { attachTo: document.body })
+      const api = wrapper.vm as unknown as HarnessApi
+      await wrapper.find('.harness-trigger').trigger('click')
+      vi.setSystemTime(50_000 + MENU_OPEN_SETTLE_MS + 1)
+
+      wrapper.find('.harness-menu').element.dispatchEvent(new Event('scroll'))
+      expect(api.menuOpen).toBe(true)
+
+      wrapper.element.dispatchEvent(new Event('scroll'))
+      expect(api.menuOpen).toBe(false)
+    })
+
     it('still closes for a click outside it', async () => {
       const wrapper = mount(MenuElementHarness, { attachTo: document.body })
       const api = wrapper.vm as unknown as HarnessApi
