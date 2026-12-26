@@ -198,6 +198,7 @@ test.describe('Settings panel', () => {
       await expect(cards.locator('h3')).toHaveText([
         'COMPANION RADIO',
         'TRANSMIT',
+        'CHANNELS & SCOPES',
         'MQTT BROKERS',
         'MAP & HISTORY',
       ])

@@ -608,15 +608,24 @@ class TestCommsModule:
             self.mesh_reloads += 1
 
         monkeypatch.setattr(comms.mesh, "reload_settings", reload_mesh_settings)
+        self.edits_taken_after: list[int] = []
+
+        async def take_edited_choices() -> None:
+            self.edits_taken_after.append(self.mesh_reloads)
+
+        monkeypatch.setattr(comms.mesh, "take_edited_choices", take_edited_choices)
         self.feed = feed
         self.reconciles = reconciles
 
-    async def test_start_reads_the_meshcore_settings_once(self, monkeypatch):
+    async def test_start_reads_the_meshcore_settings_once_then_takes_edited_choices(
+        self, monkeypatch
+    ):
         monkeypatch.setattr(
             comms.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
         )
         await comms.lifecycle.start()
         assert self.mesh_reloads == 1
+        assert self.edits_taken_after == [1]
         await comms.lifecycle.stop()
 
     async def test_prepare_creates_the_comms_and_meshcore_tables(self, monkeypatch):

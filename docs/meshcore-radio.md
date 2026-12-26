@@ -19,12 +19,12 @@ COMMS can show the MeshCore mesh your own companion radio hears: nodes on the ma
 
 The map shows a radio where the radio itself says it is; Sentinel's own location isn't used. Set it in the MeshCore app, or in Sentinel once [transmit is on](#transmit-messages):
 
-1. Open **Settings › COMMS › MESH** and find **Radio Locations**. Every radio you have connected is listed, each with its own location.
-2. Type the **Latitude** and **Longitude** in degrees, with south and west negative, and click **SAVE TO RADIO**. **REMOVE LOCATION** clears them.
+1. Open **Settings › COMMS › MESH › Companion Radio** and click the pencil beside the radio.
+2. Type its **Latitude** and **Longitude** in degrees, with south and west negative, and click **SAVE TO RADIO**. **REMOVE LOCATION** clears them.
 
-A radio's fields work only while that radio is connected, over Bluetooth, USB or your network. Sentinel connects to one radio at a time, so to change another's, choose it under **Companion Radio** first. Until then its last known location is shown. **FORGET RADIO** takes one you no longer use off the list.
+These fields work only while that radio is connected, over Bluetooth, USB or your network. Sentinel connects to one radio at a time. The ones you used before are listed below it with their last known locations: connect one again to change its location, or remove it from the list with its ✕.
 
-The radio keeps the location, and saving it transmits nothing. If the radio is set to share its location, others see it when the radio next announces itself; the list says whether it is. A radio with GPS turned on may replace what you type.
+The radio keeps the location, and saving it transmits nothing. If the radio is set to share its location, others see it when the radio next announces itself; its settings say whether it is. A radio with GPS turned on may replace what you type.
 
 ## On a Mac
 
@@ -71,6 +71,15 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 - **Mesh Traffic Shown** is **RETAINED** to see all of that, or **LIVE ONLY** to see just the packets heard since you opened the page, without the lines between nodes. Everything is recorded either way, so you can change back later.
 - **Mesh Label Fields** chooses what each node's label on the map shows: its symbol and name to begin with, and its role, when it was last heard, the start of its key and its position if you want them.
 
+## In the config file
+
+Every mesh setting is in `sentinel_config.json` too, under `comms`. A change you save in Settings is written to the file, and an edit you save in the file, or in **Settings › App Settings › Sentinel Settings File**, is applied within a couple of seconds.
+
+- `meshScopes` lists the scopes, and `meshChannelScopes` says which one each channel uses. To add one by hand, give the channel's name and the scope: `{"channel": "Public", "scope": "uk"}`.
+- `meshRadios` has each radio's `latitude`, `longitude` and `defaultScope`. An edit for a radio that isn't connected waits until it next connects. Taking a radio out takes it off the list.
+
+Edits to the config don't ask for the transmit login. Passwords, the radio's PIN and that login are never written to the file, because any page on your network can read the settings.
+
 ## Transmit messages
 
 Transmit is off until you set a username and password.
@@ -83,13 +92,13 @@ Any other browser asks you to sign in once, then can transmit from then on. Chan
 
 What it says under your message:
 
-| Shown | Meaning |
-|---|---|
-| Delivered | The person's radio confirmed it. |
-| Transmitted, not confirmed | No confirmation yet. Nothing is repeated by itself, so transmit it again if you need to. |
+| Shown                                | Meaning                                                                                  |
+| ------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Delivered                            | The person's radio confirmed it.                                                         |
+| Transmitted, not confirmed           | No confirmation yet. Nothing is repeated by itself, so transmit it again if you need to. |
 | Transmitted, passed on by a repeater | A channel message that a repeater was heard repeating. Nobody confirms channel messages. |
-| May not have been transmitted | The radio didn't answer. |
-| Not transmitted | The radio refused it, or the connection was lost first. |
+| May not have been transmitted        | The radio didn't answer.                                                                 |
+| Not transmitted                      | The radio refused it, or the connection was lost first.                                  |
 
 - **The password and messages cross your network.** Open Sentinel over [HTTPS](https.md) so nobody else on it can read them.
 - **Forgotten username or password:** run `sentinel reset-transmit-login` on the computer Sentinel runs on (with `sudo` on Linux), then set new ones. After five wrong tries, nobody can sign in for 5 minutes; browsers already signed in can still transmit.
@@ -99,9 +108,8 @@ What it says under your message:
 
 A repeater can be set to pass on only the messages of certain MeshCore regions. A **scope** is the name of one, so a channel's messages may need the right scope to travel further than the first repeater. Ask whoever runs your local repeaters which they use.
 
-1. In **COMMS**, choose **MESH** in the left rail, then open **Scopes** in the side panel. Type the scope's name, with or without its `#`, and click **Add**. Scopes are always saved in lower case.
-2. Choose one for each channel, under **Channels** in the same place or at the top of the channel in **Messages**, where **Add a scope…** adds one and chooses it. It is saved at once, for every browser.
-
+1. Open **Settings › COMMS › MESH › Channels & Scopes**. Sign in if it asks, then type the scope's name, with or without its `#`, and click **Add**. Scopes are always saved in lower case.
+2. Choose one for each channel, under **Channels** in the same place or at the top of the channel in **COMMS › MESH › Messages**, where **Add a scope…** adds one and chooses it. It is saved at once, for every browser.
 3. Under **Radio's own setting**, choose the scope the radio falls back on, or **None**. The radio keeps this one itself, so the MeshCore app shows it too.
 
 **The radio's own setting** leaves a channel to that default. Direct messages always use it. If the radio's firmware is too old for scopes, a message that needs one isn't transmitted, and Sentinel says so. A scope that a channel uses can't be removed until the channel has another. Private regions, whose names start with `$`, aren't supported.

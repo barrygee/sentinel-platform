@@ -114,6 +114,9 @@
         "meshCompanion": null,
         "meshBrokers": [],
         "meshChannelKeys": [],
+        "meshScopes": null,
+        "meshChannelScopes": null,
+        "meshRadios": null,
         "meshRetentionMinutes": 1440,
         "meshTraffic": "retained",
         "meshLabelFields": {

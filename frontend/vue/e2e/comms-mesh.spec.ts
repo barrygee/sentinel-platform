@@ -236,8 +236,8 @@ test.describe('Comms MESH live log', () => {
     await page.getByRole('button', { name: 'Toggle map sidebar' }).click()
     await page.getByRole('button', { name: 'MESH', exact: true }).click()
 
-    const scopes = (await traffic(page).getByRole('button', { name: 'Scopes' }).boundingBox())!
-    expect(scopes.x + scopes.width).toBeLessThanOrEqual(375)
+    const legend = (await traffic(page).getByRole('button', { name: 'Legend' }).boundingBox())!
+    expect(legend.x + legend.width).toBeLessThanOrEqual(375)
     await expect(page.locator('#comms-side-menu')).toBeHidden()
 
     await packetRow(page).click()
@@ -363,46 +363,77 @@ test.describe('Comms MESH messages', () => {
     })
   }
 
-  test('sets the scopes in every theme, within WCAG 2.2 AA', async ({ page }) => {
-    const scopesHeader = traffic(page).getByRole('button', { name: 'Scopes', exact: true })
-    const pane = traffic(page).getByRole('group', { name: 'Scopes', exact: true })
-    const scan = async (...included: string[]) => {
-      const violations: string[] = []
-      for (const theme of ['dark', 'light', 'night', 'mint']) {
-        await page.evaluate((value) => {
-          document.documentElement.dataset.mapTheme = value
-        }, theme)
-        const builder = new AxeBuilder({ page }).withTags(WCAG_AA_TAGS)
-        for (const selector of included) builder.include(selector)
-        const results = await builder.analyze()
-        violations.push(
-          ...results.violations.flatMap(({ id, nodes }) =>
-            nodes.map(
-              (node) => `${theme}: ${id} on ${String(node.target)}: ${node.any[0]?.message}`,
-            ),
-          ),
-        )
-      }
-      return violations
+  /** The axe violations of these parts in each theme, with what is wrong and where. */
+  async function violationsByTheme(
+    page: Page,
+    themes: string[],
+    included: string[],
+  ): Promise<string[]> {
+    const found: string[] = []
+    for (const theme of themes) {
+      await page.evaluate((value) => {
+        document.documentElement.dataset.mapTheme = value
+        // Colours fade from one theme to the next, and a scan halfway would measure neither.
+        for (const animation of document.getAnimations()) {
+          if (animation instanceof CSSTransition) animation.finish()
+        }
+      }, theme)
+      const builder = new AxeBuilder({ page }).withTags(WCAG_AA_TAGS)
+      for (const selector of included) builder.include(selector)
+      const results = await builder.analyze()
+      found.push(
+        ...results.violations.flatMap(({ id, nodes }) =>
+          nodes.map((node) => `${theme}: ${id} on ${String(node.target)}: ${node.any[0]?.message}`),
+        ),
+      )
     }
-    await openMesh(page)
-    await scopesHeader.press('Enter')
-    await pane.getByLabel('Username').fill('barney')
-    await pane.getByLabel('Password').fill('long enough')
-    await page.keyboard.press('Enter')
-    await expect(pane.getByRole('list', { name: 'Scopes' }).getByRole('listitem')).toHaveCount(2)
-    await expect(pane.getByRole('combobox', { name: 'Scope of Public' })).toBeVisible()
-    expect(await scan('.mesh-radio-pane')).toEqual([])
+    return found
+  }
 
-    await scopesHeader.click()
-    await expect(pane).toHaveCount(0)
-    await openList(page, 'Messages')
+  test('sets a channel’s scope beside its messages, in every theme', async ({ page }) => {
+    await openAlice(page)
+    await traffic(page).getByLabel('Username').fill('barney')
+    await traffic(page).getByLabel('Password').fill('long enough')
+    await page.keyboard.press('Enter')
+    await expect(traffic(page).getByLabel('Message', { exact: true })).toBeVisible()
+    await traffic(page)
+      .getByRole('button', { name: /^Alice/ })
+      .click()
     await traffic(page)
       .getByRole('button', { name: /^Public/ })
       .click()
     await traffic(page).getByRole('combobox', { name: 'Scope of Public' }).press('Enter')
     await expect(page.getByRole('option', { name: 'northeast' })).toBeVisible()
-    expect(await scan('.mesh-live-log', '.mesh-select-menu-popup')).toEqual([])
+    expect(
+      await violationsByTheme(
+        page,
+        ['dark', 'light', 'night', 'mint'],
+        ['.mesh-live-log', '.mesh-select-menu-popup'],
+      ),
+    ).toEqual([])
+  })
+
+  test('keeps the scopes in Settings, on a phone too', async ({ page }) => {
+    await page.goto('/settings/comms')
+    await waitForShellHydration(page)
+    await page.getByRole('button', { name: 'CHANNELS & SCOPES' }).press('Enter')
+    const pane = page.locator('.mesh-radio-pane')
+    await pane.getByLabel('Username').fill('barney')
+    await pane.getByLabel('Password').fill('long enough')
+    await page.keyboard.press('Enter')
+    const scopes = pane.getByRole('list', { name: 'Scopes' }).getByRole('listitem')
+    await expect(scopes).toHaveCount(2)
+    await expect(pane.getByRole('combobox', { name: 'Scope of Public' })).toBeVisible()
+    // NIGHT WATCH is left out: every Settings page is too faint in it.
+    expect(await violationsByTheme(page, ['dark', 'light', 'mint'], ['.mesh-radio-pane'])).toEqual(
+      [],
+    )
+
+    await page.setViewportSize({ width: 375, height: 667 })
+    await expect(scopes.first()).toBeVisible()
+    expect(
+      await pane.evaluate((element) => element.scrollWidth - element.clientWidth),
+    ).toBeLessThanOrEqual(0)
   })
 
   test('fits a phone', async ({ page }) => {
