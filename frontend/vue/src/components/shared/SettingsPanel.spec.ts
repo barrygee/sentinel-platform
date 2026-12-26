@@ -357,8 +357,9 @@ describe('SettingsPanel', () => {
           .find((link) => link.text() === name)!
           .trigger('click')
       expect(shownIds()).toEqual([
-        ['COMPANION RADIO', ['comms-mesh-companion', 'comms-mesh-radio-locations']],
+        ['COMPANION RADIO', ['comms-mesh-companion']],
         ['TRANSMIT', ['comms-mesh-sending']],
+        ['CHANNELS & SCOPES', ['comms-mesh-scopes']],
         ['MQTT BROKERS', ['comms-mesh-brokers']],
         [
           'MAP & HISTORY',

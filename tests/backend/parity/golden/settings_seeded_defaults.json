@@ -96,6 +96,7 @@
     },
     "meshBrokers": [],
     "meshChannelKeys": [],
+    "meshChannelScopes": null,
     "meshCompanion": null,
     "meshLabelFields": {
       "heard": false,
@@ -105,7 +106,9 @@
       "role": false,
       "symbol": true
     },
+    "meshRadios": null,
     "meshRetentionMinutes": 1440,
+    "meshScopes": null,
     "meshTraffic": "retained",
     "repeaterFilters": {
       "bands": [],

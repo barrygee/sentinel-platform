@@ -86,7 +86,10 @@ export function useTeleportedMenu(options: TeleportedMenuOptions = {}) {
     menuOpen.value = false
   }
 
-  function closeOnScroll() {
+  function closeOnScroll(event: Event) {
+    // A long menu scrolls by itself.
+    const target = event.target
+    if (target instanceof Node && options.menuElement?.value?.contains(target)) return
     if (Date.now() - openedAtMs < MENU_OPEN_SETTLE_MS) return
     closeMenu()
   }

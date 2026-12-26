@@ -12,6 +12,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from backend.platform.bus import bus
+
 # ── GET /api/settings ─────────────────────────────────────────────────────────
 
 
@@ -810,6 +812,59 @@ class TestMeshBrokersValidation:
         assert resp.status_code == 200
         [stored] = client.get("/api/settings/comms").json()["meshBrokers"]
         assert stored["topic"] == "meshcore/+/+/packets"
+
+
+class TestMeshChoicesValidation:
+    """The mesh scopes and radio settings can be edited by hand, so a bad one is
+    refused (400) and never stored; a good one is announced, so Comms carries it out."""
+
+    BAD_RADIO = {"publicKey": "ab" * 32, "latitude": 91, "longitude": 0}
+
+    def upload(self, client, document):
+        body = io.BytesIO(json.dumps(document).encode())
+        return client.post(
+            "/api/settings/config/upload",
+            files={"file": ("config.json", body, "application/json")},
+        )
+
+    def test_a_bad_value_is_refused_and_not_stored(self, client):
+        resp = client.put(
+            "/api/settings/comms/meshRadios", json={"value": [self.BAD_RADIO]}
+        )
+        assert resp.status_code == 400
+        assert "meshRadios 0.latitude" in resp.json()["detail"]
+        assert "meshRadios" not in client.get("/api/settings/comms").json()
+
+    def test_a_good_value_is_stored_tidied(self, client):
+        resp = client.put("/api/settings/comms/meshScopes", json={"value": ["#Wales"]})
+        assert resp.status_code == 200
+        assert client.get("/api/settings/comms").json()["meshScopes"] == ["wales"]
+
+    def test_the_same_key_in_another_namespace_is_not_checked(self, client):
+        resp = client.put("/api/settings/air/meshScopes", json={"value": "anything"})
+        assert resp.status_code == 200
+
+    def test_an_uploaded_config_with_a_bad_value_changes_nothing(self, client):
+        document = {"comms": {"meshScopes": ["wales"], "meshRadios": [self.BAD_RADIO]}}
+        resp = self.upload(client, document)
+        assert resp.status_code == 400
+        assert "meshRadios 0.latitude" in resp.json()["detail"]
+        assert "meshScopes" not in client.get("/api/settings/comms").json()
+
+    def test_an_uploaded_config_is_stored_tidied_and_announced(self, client):
+        announced: list[str] = []
+
+        async def note(payload):
+            announced.extend(payload["keys"])
+
+        unsubscribe = bus.subscribe("settings.changed.comms", note)
+        try:
+            resp = self.upload(client, {"comms": {"meshScopes": ["#Wales"]}})
+        finally:
+            unsubscribe()
+        assert resp.status_code == 200
+        assert client.get("/api/settings/comms").json()["meshScopes"] == ["wales"]
+        assert "meshScopes" in announced
 
 
 class TestConfigUploadValidation:

@@ -20,6 +20,7 @@ from backend.models import UserSettings
 from backend.platform.aprs_kiss_server import InvalidAprsKissServer, validated_aprs_kiss_server
 from backend.platform.bus import bus
 from backend.platform.mesh_brokers import InvalidMeshBrokers, validated_mesh_brokers
+from backend.platform.mesh_choices import MESH_CHOICE_VALIDATORS, InvalidMeshChoices, validated_mesh_choice
 from backend.platform.mesh_companion import InvalidMeshCompanion, validated_mesh_companion
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -251,6 +252,7 @@ _ANNOUNCED_SETTINGS: tuple[tuple[str, str], ...] = (
     ("comms", "meshBrokers"),
     ("comms", "meshChannelKeys"),
     ("comms", "meshRetentionMinutes"),
+    *(("comms", key) for key in MESH_CHOICE_VALIDATORS),
 )
 
 
@@ -264,7 +266,8 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
     Raises:
         InvalidConfigError: when the document is not an object or holds an
             invalid `app.location`, `air.aircraftIconStyle`,
-            `comms.aprsKissServer`, `comms.meshBrokers` or `comms.meshCompanion` — nothing is written in that case.
+            `comms.aprsKissServer`, `comms.meshBrokers`, `comms.meshCompanion` or a mesh
+            scope or radio (`platform/mesh_choices.py`) — nothing is written in that case.
     """
     if not isinstance(config, dict):
         raise InvalidConfigError("Config must be a JSON object")
@@ -297,6 +300,12 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
             comms_block["meshCompanion"] = validated_mesh_companion(comms_block["meshCompanion"])
         except InvalidMeshCompanion as exc:
             raise InvalidConfigError(str(exc)) from exc
+    if isinstance(comms_block, dict):
+        for key in MESH_CHOICE_VALIDATORS.keys() & comms_block.keys():
+            try:
+                comms_block[key] = validated_mesh_choice(key, comms_block[key])
+            except InvalidMeshChoices as exc:
+                raise InvalidConfigError(str(exc)) from exc
 
     # The APRS/AIS decoders are running processes, not just stored values: if
     # the document changes which radio feeds them, the bridges must follow so
