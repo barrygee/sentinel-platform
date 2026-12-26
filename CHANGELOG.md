@@ -63,6 +63,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show the digipeater path of APRS packets
 - Keep the scopes and each radio's settings in Settings and the config file
 - Animate traffic with node pulses and draw nodes as coloured dots
+- Group nodes on the map and choose how long they stay
 
 ### Bug Fixes
 
@@ -145,6 +146,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge remote-tracking branch 'origin/main' into feat/mesh-symbol-colours
 - Merge remote-tracking branch 'origin/main' into feat/mesh-symbol-colours
 - Merge pull request #897 from barrygee/feat/mesh-symbol-colours
+- Merge pull request #898 from barrygee/fix/mesh-location-note
 
 ### Refactoring
 
@@ -189,6 +191,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the bundle
 - Rebuild the bundle for the MESH panel changes
 - Rebuild the bundle for the MESH animation and settings
+- Rebuild for the mesh map changes
 
 ### Continuous Integration
 
