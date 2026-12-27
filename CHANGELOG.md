@@ -64,6 +64,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Keep the scopes and each radio's settings in Settings and the config file
 - Animate traffic with node pulses and draw nodes as coloured dots
 - Group nodes on the map and choose how long they stay
+- Add a mesh traffic log by node, with replay and radio details
 
 ### Bug Fixes
 
@@ -147,6 +148,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge remote-tracking branch 'origin/main' into feat/mesh-symbol-colours
 - Merge pull request #897 from barrygee/feat/mesh-symbol-colours
 - Merge pull request #898 from barrygee/fix/mesh-location-note
+- Merge pull request #899 from barrygee/feat/mesh-node-traffic-log
 
 ### Refactoring
 
@@ -192,12 +194,19 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the bundle for the MESH panel changes
 - Rebuild the bundle for the MESH animation and settings
 - Rebuild for the mesh map changes
+- Rebuild for the mesh traffic log
+- Rebuild for the mesh heading spacing
 
 ### Continuous Integration
 
 - Push the changelog with a deploy key
 - Install straight onto the Ubuntu runner (#820)
 - Run the macOS smoke tests nightly and on demand (#848)
+
+### Styling
+
+- Lay out the mesh scopes like the label tables
+- Give the mesh channel headings more room
 
 ### Dependencies
 
