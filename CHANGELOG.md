@@ -71,6 +71,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Say send, not transmit, in messages
 - Show every node on the map from zoom 7
 - Put MESH traffic, channels, direct messages and nodes under the map
+- Label mesh nodes only from zoom 9
+- Draw the way a sent message is expected to go
+- Show the decoded payload and line up the packet details
 
 ### Bug Fixes
 
@@ -164,6 +167,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #901 from barrygee/fix/mesh-location-one-line
 - Merge pull request #902 from barrygee/feat/mesh-marker-names
 - Merge pull request #903 from barrygee/feat/mesh-ungroup-sooner
+- Merge pull request #904 from barrygee/feat/mesh-labels-zoomed-in
 
 ### Refactoring
 
@@ -188,6 +192,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - 0011 off grid only, with the removal plan (#838)
 - Describe Sentinel as off grid only and mark ADR 0011 done
 - Record MESH as a standalone-capable MeshCore package
+- Describe labels, expected paths and decoded payloads
 
 ### Tests
 
@@ -216,6 +221,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the app for the MESH names and message wording
 - Rebuild the app for the MESH panel and radio location
 - Rebuild the app for the MESH panel
+- Rebuild the app for the MESH changes
 
 ### Continuous Integration
 
