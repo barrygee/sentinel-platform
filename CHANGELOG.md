@@ -67,6 +67,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add a mesh traffic log by node, with replay and radio details
 - Show the messages you transmit on the map and in the log
 - Tidy the MESH panel and move its map switches to Settings
+- Name nodes on the map at every zoom, in a smaller label
+- Say send, not transmit, in messages
 
 ### Bug Fixes
 
@@ -97,6 +99,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Drop the apply note from a new MQTT broker
 - Keep the left panel's buttons dark until opened or selected
 - Show certificate fingerprints in the app's font and small size
+- Keep the mesh layers' own order above the grid's dimming
 - Put a mesh radio's latitude and longitude on one line
 - Give the status figures more vertical space
 
@@ -107,6 +110,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild frontend/spa-dist
 - Ignore leftover SDR Manager credentials and satellite snapshots
 - Give the AIS key and config provider-neutral names (#833)
+- Merge main and rebuild the app
 
 ### Other
 
@@ -156,6 +160,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #899 from barrygee/feat/mesh-node-traffic-log
 - Merge pull request #900 from barrygee/fix/mesh-transmit-password-field
 - Merge pull request #901 from barrygee/fix/mesh-location-one-line
+- Merge pull request #902 from barrygee/feat/mesh-marker-names
 
 ### Refactoring
 
@@ -205,6 +210,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the mesh traffic log
 - Rebuild for the mesh heading spacing
 - Rebuild the app for the MESH panel and transmitted messages
+- Rebuild the app for the MESH names and message wording
 - Rebuild the app for the MESH panel and radio location
 
 ### Continuous Integration
