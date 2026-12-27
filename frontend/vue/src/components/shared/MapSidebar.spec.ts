@@ -587,6 +587,29 @@ describe('MapSidebar', () => {
         expect(litCategories).toEqual(['aprs', 'aprs:all'])
       })
 
+      it('shows no panel beside the rail for MESH, which has none, until another is chosen', async () => {
+        vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
+        const wrapper = await openCommsFilter()
+        const state = () => ({
+          panel: !wrapper.get('#map-sidebar').classes().includes('msb-hidden'),
+          body: document.body.hasAttribute('data-sidebar-open'),
+          rail: document.body.hasAttribute('data-sidebar-rail-open'),
+          subTabs: wrapper.findAll('.msb-rail-subbtn').length > 0,
+        })
+        const closed = { panel: false, body: false, rail: false, subTabs: false }
+        const choose = (selector: string) => wrapper.get(selector).trigger('click')
+        await choose('[data-filter-cat="mesh"]')
+        expect(state()).toEqual({ ...closed, rail: true, subTabs: true })
+        // The other tabs still have theirs.
+        await choose('[data-tab="alerts"]')
+        expect(state()).toEqual({ panel: true, body: true, rail: true, subTabs: false })
+        await choose('[data-tab="search"]')
+        await choose('[data-filter-cat="repeaters"]')
+        expect(state()).toEqual({ panel: true, body: true, rail: true, subTabs: true })
+        await choose('[data-tab="search"]')
+        expect(state()).toEqual(closed)
+      })
+
       it('keeps APRS usable while no receiver is designated, as AIR does', async () => {
         // The map's notice explains the missing SDR; the rail neither disables
         // the button nor relabels it.

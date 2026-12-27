@@ -93,7 +93,7 @@
     </template>
   </div>
 
-  <div id="map-sidebar" :class="{ 'msb-hidden': !open }">
+  <div id="map-sidebar" :class="{ 'msb-hidden': !isPanelShown }">
     <!-- Mobile close affordance. Hidden on the SDR route (hideTabs), where the
          left rail's active tab already toggles the panel — the extra × is redundant. -->
     <button v-if="!hideTabs" class="msb-mobile-close" aria-label="Close panel" @click="hide">
@@ -142,7 +142,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, type Component } from 'vue'
+import { ref, computed, watchEffect, type Component } from 'vue'
 import NotificationsPanel from './NotificationsPanel.vue'
 import TrackingPanel from './TrackingPanel.vue'
 import FilterFunnelIcon from '@sentinel/ui/icons/FilterFunnelIcon.vue'
@@ -191,18 +191,23 @@ const activeDomain = ref(_activeDomain)
 const open = ref(_restoreOpen())
 const activeTab = ref<SidebarTab>(_restoreTab(_activeDomain))
 
-// Reflect the drawer's open state on <body> so the global mobile layout can gate
-// chrome on it: at ≤480px the tab rail only appears while the drawer is open (it
-// belongs to the panel rather than being a permanent bottom strip), and the
-// right-edge map controls hide so the full-width drawer isn't cluttered.
-watch(
-  open,
-  (isOpen) => {
-    if (isOpen) document.body.setAttribute('data-sidebar-open', '')
-    else document.body.removeAttribute('data-sidebar-open')
-  },
-  { immediate: true },
+// Whether there is a panel beside the rail. Open on FILTER in a section with nothing to put
+// there just now (Comms's MESH), the rail has its sub-tabs and the map keeps the panel's room.
+const isPanelShown = computed(
+  () =>
+    open.value &&
+    (activeTab.value !== 'search' ||
+      (getSidebarFilterSubTabs(activeDomain.value)?.hasPane?.() ?? true)),
 )
+
+// Reflect the drawer's state on <body> so the global mobile layout can gate chrome on it: at
+// ≤480px the tab rail only appears while the drawer is open (it belongs to the panel rather than
+// being a permanent bottom strip), and the right-edge map controls hide while its full-width
+// panel is shown so that isn't cluttered.
+watchEffect(() => {
+  document.body.toggleAttribute('data-sidebar-rail-open', open.value)
+  document.body.toggleAttribute('data-sidebar-open', isPanelShown.value)
+})
 
 interface RailTab {
   id: SidebarTab
@@ -652,7 +657,7 @@ body[data-domain='sdr'] #map-sidebar {
   #map-sidebar-rail {
     display: none;
   }
-  body[data-sidebar-open] #map-sidebar-rail {
+  body[data-sidebar-rail-open] #map-sidebar-rail {
     display: flex;
   }
   /* Panel fills the width to the right of the 44px rail. The air/space selectors
