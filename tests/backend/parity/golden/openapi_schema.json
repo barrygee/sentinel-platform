@@ -1901,6 +1901,18 @@
             "title": "Hasmore",
             "type": "boolean"
           },
+          "nextUntil": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The `until` to ask for the older ones with; they may include some already listed",
+            "title": "Nextuntil"
+          },
           "packets": {
             "items": {
               "$ref": "#/components/schemas/PacketView"
@@ -1911,7 +1923,8 @@
         },
         "required": [
           "packets",
-          "hasMore"
+          "hasMore",
+          "nextUntil"
         ],
         "title": "PacketsResponse",
         "type": "object"
@@ -1976,6 +1989,101 @@
           "port"
         ],
         "title": "PcmSpec",
+        "type": "object"
+      },
+      "RadioConditionResponse": {
+        "description": "How the connected companion radio is, as it last said. Null is what it doesn't say.",
+        "properties": {
+          "batteryMv": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Battery voltage in millivolts",
+            "title": "Batterymv"
+          },
+          "firmware": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firmware"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "noiseFloorDbm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noisefloordbm"
+          },
+          "storageTotalKb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storagetotalkb"
+          },
+          "storageUsedKb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storageusedkb"
+          },
+          "uptimeS": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Seconds since it was turned on",
+            "title": "Uptimes"
+          }
+        },
+        "required": [
+          "batteryMv",
+          "storageUsedKb",
+          "storageTotalKb",
+          "model",
+          "firmware",
+          "uptimeS",
+          "noiseFloorDbm"
+        ],
+        "title": "RadioConditionResponse",
         "type": "object"
       },
       "RadioIn": {
@@ -3335,6 +3443,17 @@
       "SourceStatusResponse": {
         "description": "One source's state.",
         "properties": {
+          "condition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RadioConditionResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null but for a connected companion radio"
+          },
           "error": {
             "anyOf": [
               {
@@ -3416,7 +3535,8 @@
           "packets",
           "lastPacketAt",
           "nextAttemptAt",
-          "passwordSet"
+          "passwordSet",
+          "condition"
         ],
         "title": "SourceStatusResponse",
         "type": "object"
@@ -4498,9 +4618,25 @@
     },
     "/api/comms/mesh/packets": {
       "get": {
-        "description": "The latest packets that meet every filter given, each with the first hearing that does.\n\n``sender`` is the node a packet came from, and ``senderName`` the name a\nchannel message's sender claims (given both, either will do).\n``receiver`` is the node it is for, or one that heard it. ``via`` is a\nrepeater on its path. Packets often name nodes by a byte or two of their\nkey: one that may well be the node asked for is included, marked ambiguous.",
+        "description": "The latest packets that meet every filter given, each with the first hearing that does.\n\n``node`` is one with any part in a packet: it sent it, passed it on, was to\nreceive it or heard it. ``sender`` is the node a packet came from, and ``senderName`` the name a\nchannel message's sender claims (given both, either will do).\n``receiver`` is the node it is for, or one that heard it. ``via`` is a\nrepeater on its path. Packets often name nodes by a byte or two of their\nkey: one that may well be the node asked for is included, marked ambiguous.",
         "operationId": "list_packets_api_comms_mesh_packets_get",
         "parameters": [
+          {
+            "in": "query",
+            "name": "node",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Node"
+            }
+          },
           {
             "in": "query",
             "name": "sender",
@@ -4621,6 +4757,26 @@
               ],
               "description": "Unix milliseconds",
               "title": "Since"
+            }
+          },
+          {
+            "description": "Unix milliseconds",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740992,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unix milliseconds",
+              "title": "Until"
             }
           },
           {

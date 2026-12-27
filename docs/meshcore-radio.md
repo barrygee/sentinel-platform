@@ -15,6 +15,10 @@ COMMS can show the MeshCore mesh your own companion radio hears: nodes on the ma
 3. On Linux, type the radio's **PIN**: six digits, on its screen. A radio without a screen often uses 123456.
 4. Click **APPLY CHANGES**. The line under the radio's name says when it is connected.
 
+## Check the radio's battery
+
+Once the radio is connected, the line under its name in **Settings › COMMS › MESH › Companion Radio** gives its battery. Click the pencil beside it for its storage, model, firmware, how long it has been running and the radio noise around it. Sentinel asks the radio for these every five minutes, and nothing is transmitted. The percentage is worked out from the voltage, so it is only a guide, and reads high while the radio is charging. What a radio doesn't report is left out.
+
 ## Set your radios' locations
 
 The map shows a radio where the radio itself says it is; Sentinel's own location isn't used. Set it in the MeshCore app, or in Sentinel once [transmit is on](#transmit-messages):
@@ -67,11 +71,19 @@ SupplementaryGroups=dialout
 
 Sentinel keeps the packets, links and messages it hears for 24 hours. Change that in **Settings › COMMS › MESH**:
 
-- **Mesh History** is how long to keep them, from 1 minute to 10080 (a week). Nodes are kept for longer. A message you transmit is kept for at least an hour, because the [limit on transmitting time](#transmit-messages) is worked out from it.
-- **Mesh Nodes On The Map** is how long a repeater, companion or other node stays on the map after it was last heard, from 1 minute to 14 days. It starts at an hour. Your own radios always stay, and so does any node while a packet is being drawn through it. The node list still has the others, and one is back on the map as soon as it is heard again.
+- **Mesh History** is how long to keep them, and so how far back the packet list goes: from 1 minute to 14 days. Nodes are always kept for at least 14 days. A message you transmit is kept for at least an hour, because the [limit on transmitting time](#transmit-messages) is worked out from it.
+- **Mesh Nodes On The Map** is how long a repeater, companion or other node stays on the map after it was last heard, from 1 minute to 14 days. It starts at an hour. Your own radios always stay, and so does a node you have clicked, while the packet list is for it. The node list still has the others, and one is back on the map as soon as it is heard again.
 - **Mesh Traffic Shown** is **RETAINED** to see all of that, or **LIVE ONLY** to see just the packets heard since you opened the page, without the lines between nodes. Everything is recorded either way, so you can change back later.
 - Nodes close together are one numbered circle until you zoom in. Click it to go closer; from zoom 11 every node has its own dot. Your own radios are never grouped.
 - **Mesh Label Fields** chooses what each node's label on the map shows: its symbol and name to begin with, and its role, when it was last heard, the start of its key and its position if you want them.
+
+## The traffic log
+
+**COMMS › MESH** lists every packet heard, newest first. At the end of the list, **Show older packets** goes further back, as far as **Mesh History** keeps them.
+
+- **Click a repeater, companion or other node on the map** to list only the packets it sent, passed on or received. Each one says which. **Show all** goes back to everything. While the list is for one node, the map draws only its traffic too.
+- **Click a packet** for its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
+- **The play button beside a packet** draws it on the map again. It is there when at least two places on the packet's path are known.
 
 ## In the config file
 

@@ -37,6 +37,14 @@ const RELAY_STOP = {
   ambiguous: false,
   candidates: [],
 }
+const OBSERVER_STOP = {
+  ...RELAY_STOP,
+  kind: 'observer',
+  namedAs: null,
+  publicKey: 'b'.repeat(64),
+  name: 'Shed',
+  latitude: 54.5,
+}
 const PACKET_FACTS = {
   hash: '0123456789abcdef',
   type: 'grp_txt',
@@ -48,16 +56,22 @@ const PACKET_FACTS = {
 }
 const HEARING = {
   sourceId: 'mqtt:lan',
-  observer: { ...RELAY_STOP, kind: 'observer', name: 'Shed' },
+  observer: OBSERVER_STOP,
   routeType: 'flood',
   path: ['aa'],
   snr: 7,
   rssi: -90,
   receivedAt: HEARD_AT,
   rawHex: '1501aaff',
-  route: { meaning: 'travelled', stops: [RELAY_STOP] },
+  route: { meaning: 'travelled', stops: [RELAY_STOP, OBSERVER_STOP] },
 }
 const PACKET = { ...PACKET_FACTS, sender: null, destination: null, hearing: HEARING }
+const OLDER_PACKET = {
+  ...PACKET,
+  hash: 'fedcba9876543210',
+  message: { ...PACKET_FACTS.message, text: 'From the day before' },
+  hearing: { ...HEARING, receivedAt: HEARD_AT - 86_400_000 },
+}
 
 /** A MeshCore API with one live source, one node and one packet. */
 async function mockMeshApi(page: Page): Promise<void> {
@@ -76,12 +90,13 @@ async function mockMeshApi(page: Page): Promise<void> {
           lastPacketAt: HEARD_AT,
           nextAttemptAt: null,
           passwordSet: false,
+          condition: null,
         },
       ],
     },
     nodes: { nodes: [REPEATER_NODE] },
     links: { links: [] },
-    packets: { packets: [PACKET], hasMore: false },
+    packets: { packets: [PACKET], hasMore: true, nextUntil: HEARD_AT - 1 },
     [`packets/${PACKET.hash}`]: { ...PACKET_FACTS, details: {}, hearings: [HEARING] },
   }
   for (const [path, answer] of Object.entries(answers)) {
@@ -89,6 +104,9 @@ async function mockMeshApi(page: Page): Promise<void> {
       route.fulfill({ json: answer }),
     )
   }
+  await page.route(/\/api\/comms\/mesh\/packets\?.*until=/, (route) =>
+    route.fulfill({ json: { packets: [OLDER_PACKET], hasMore: false, nextUntil: null } }),
+  )
   await page.route('**/api/comms/mesh/live/stream', (route) =>
     route.fulfill({ contentType: 'text/event-stream', body: ': connected\n\n' }),
   )
@@ -208,6 +226,49 @@ test.describe('Comms MESH live log', () => {
     })
   }
 
+  test('looks further back, and shows one node’s packets, in every theme', async ({ page }) => {
+    await openMesh(page)
+    await expect(packetRow(page)).toBeVisible()
+    await traffic(page).getByRole('button', { name: 'Show older packets' }).press('Enter')
+    await expect(traffic(page).getByText('From the day before')).toBeVisible()
+
+    await openList(page, 'Nodes')
+    await traffic(page)
+      .getByRole('button', { name: /^Hilltop/ })
+      .click()
+    const request = page.waitForRequest(/\/mesh\/packets\?.*node=a{64}/)
+    await traffic(page).getByRole('button', { name: 'All', exact: true }).click()
+    await request
+    const showAll = traffic(page).getByRole('button', { name: 'Show all' })
+    await expect(showAll).toBeVisible()
+    await expect(packetRow(page)).toContainText('Passed on')
+    for (const theme of ['dark', 'light', 'night', 'mint']) {
+      await page.evaluate((value) => {
+        document.documentElement.dataset.mapTheme = value
+      }, theme)
+      const results = await new AxeBuilder({ page })
+        .withTags(WCAG_AA_TAGS)
+        .include('.mesh-live-log')
+        .analyze()
+      expect(results.violations.map(({ id }) => `${theme}: ${id}`)).toEqual([])
+    }
+    await showAll.click()
+    await expect(showAll).toBeHidden()
+  })
+
+  test('replays a packet from its row', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 })
+    await page.goto('/comms/')
+    await waitForShellHydration(page)
+    await page.getByRole('button', { name: 'Toggle map sidebar' }).click()
+    await page.getByRole('button', { name: 'MESH', exact: true }).click()
+    await traffic(page)
+      .getByRole('button', { name: /^Replay on map: / })
+      .click()
+    await expect(page.locator('body')).not.toHaveAttribute('data-sidebar-open')
+    await expect(page.locator('canvas.maplibregl-canvas')).toBeFocused()
+  })
+
   test('chooses a node to filter by from the keyboard', async ({ page }) => {
     await openMesh(page)
     await traffic(page).getByRole('button', { name: 'Packet filters' }).press('Enter')
@@ -241,7 +302,7 @@ test.describe('Comms MESH live log', () => {
     await expect(page.locator('#comms-side-menu')).toBeHidden()
 
     await packetRow(page).click()
-    await traffic(page).getByRole('button', { name: 'Replay on map' }).click()
+    await traffic(page).getByRole('button', { name: 'Replay on map', exact: true }).click()
     await expect(page.locator('body')).not.toHaveAttribute('data-sidebar-open')
     await expect(page.locator('canvas.maplibregl-canvas')).toBeFocused()
   })
@@ -421,7 +482,7 @@ test.describe('Comms MESH messages', () => {
     await pane.getByLabel('Username').fill('barney')
     await pane.getByLabel('Password').fill('long enough')
     await page.keyboard.press('Enter')
-    const scopes = pane.getByRole('list', { name: 'Scopes' }).getByRole('listitem')
+    const scopes = pane.getByRole('button', { name: /^Remove scope / })
     await expect(scopes).toHaveCount(2)
     await expect(pane.getByRole('combobox', { name: 'Scope of Public' })).toBeVisible()
     // NIGHT WATCH is left out: every Settings page is too faint in it.
@@ -431,6 +492,12 @@ test.describe('Comms MESH messages', () => {
 
     await page.setViewportSize({ width: 375, height: 667 })
     await expect(scopes.first()).toBeVisible()
+    // The field keeps room for a name, with its button beside it.
+    const field = (await pane.getByLabel('New scope').boundingBox())!
+    const add = (await pane.getByRole('button', { name: 'Add', exact: true }).boundingBox())!
+    expect(field.width).toBeGreaterThan(90)
+    expect(add.x).toBeGreaterThan(field.x + field.width)
+    expect(add.y).toBeLessThan(field.y + field.height)
     expect(
       await pane.evaluate((element) => element.scrollWidth - element.clientWidth),
     ).toBeLessThanOrEqual(0)
