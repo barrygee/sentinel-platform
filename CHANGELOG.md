@@ -69,6 +69,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Tidy the MESH panel and move its map switches to Settings
 - Name nodes on the map at every zoom, in a smaller label
 - Say send, not transmit, in messages
+- Show every node on the map from zoom 7
+- Put MESH traffic, channels, direct messages and nodes under the map
 
 ### Bug Fixes
 
@@ -161,6 +163,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #900 from barrygee/fix/mesh-transmit-password-field
 - Merge pull request #901 from barrygee/fix/mesh-location-one-line
 - Merge pull request #902 from barrygee/feat/mesh-marker-names
+- Merge pull request #903 from barrygee/feat/mesh-ungroup-sooner
 
 ### Refactoring
 
@@ -212,6 +215,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the app for the MESH panel and transmitted messages
 - Rebuild the app for the MESH names and message wording
 - Rebuild the app for the MESH panel and radio location
+- Rebuild the app for the MESH panel
 
 ### Continuous Integration
 
