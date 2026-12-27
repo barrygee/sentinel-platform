@@ -180,6 +180,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #905 from barrygee/feat/mesh-no-grouping
 - Merge pull request #906 from barrygee/fix/mesh-replay-whole-route
 - Merge pull request #907 from barrygee/feat/mesh-chat-design
+- Merge pull request #908 from barrygee/fix/decoder-stub-test-ports
 
 ### Refactoring
 
@@ -209,6 +210,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 ### Tests
 
 - Wait for the map before moving it in the SDR sites spec (#874)
+- Close the stub contract's fake dongle on its own loop
 
 ### Build System
 
