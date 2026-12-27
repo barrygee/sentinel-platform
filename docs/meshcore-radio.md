@@ -77,6 +77,7 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 - **Mesh Links** draws a line between nodes that packets have passed between: the thicker, the more packets. The lines need retained traffic, so **LIVE ONLY** hides them.
 - **Mesh Uncertain Hops** draws the dashed steps in a packet's path: a best guess, or a step still to come. A solid step is one the packet made.
 - A faded node hasn't been heard for 24 hours.
+- Sentinel's own locations, yours and your other hosts', aren't on this map. They are on every other one.
 - **Mesh Label Fields** chooses what each node's label on the map shows: its symbol and name to begin with, and its role, when it was last heard, the start of its key and its position if you want them. Labels show from zoom 9; further out there are only the dots, and the label of a node you point at or click.
 
 ## The panel under the map
