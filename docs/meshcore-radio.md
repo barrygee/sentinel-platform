@@ -78,7 +78,7 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 - **Mesh Uncertain Hops** draws the dashed steps in a packet's path: a best guess, or a step still to come. A solid step is one the packet made.
 - A faded node hasn't been heard for 24 hours.
 - Nodes close together are one numbered circle until you zoom in. Click it to go closer; from zoom 7 every node has its own dot. Your own radios are never grouped.
-- **Mesh Label Fields** chooses what each node's label on the map shows: its symbol and name to begin with, and its role, when it was last heard, the start of its key and its position if you want them.
+- **Mesh Label Fields** chooses what each node's label on the map shows: its symbol and name to begin with, and its role, when it was last heard, the start of its key and its position if you want them. Labels show from zoom 9; further out there are only the dots, and the label of a node you point at or click.
 
 ## The panel under the map
 
@@ -89,8 +89,9 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 The search and the filter button beside it narrow the packets, in the list and on the map, by name, channel, message, node or type.
 
 - **Click a repeater, companion or other node on the map** to list only the packets it sent, passed on or received. Each one says which. **Show all traffic** goes back to everything. While the list is for one node, the map draws only its traffic too.
-- **Messages you transmit** show as rings spreading from your radio, if its location is set. A channel message is also listed as **Transmitted**, and drawn along its path each time your radio or an MQTT broker hears a repeater pass it on. That is all Sentinel can see: a message may go much further. A direct message gets only the rings, because only the radio can tell which packet carried it.
-- **Click a packet** to draw its path on the map and see its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
+- **Messages you transmit** show as rings spreading from your radio, if its location is set. A channel message is also listed as **Transmitted**, and drawn along its path each time your radio or an MQTT broker hears a repeater pass it on.
+- **The dashed lines out from your radio** are the way a message you transmit is expected to go, by which nodes have heard each other lately: from repeater to repeater for a channel message, and the shortest way to the person for a direct one. Your radio can't tell how far a message really went, so they are a best guess. A solid line is a step that was heard. **Mesh Uncertain Hops** turns the dashed ones off.
+- **Click a packet** to draw its path on the map and see its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. **Decoded payload** has what the packet says, such as a channel message's whole text or a node's advert, and says so when it is encrypted. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
 - **Replay on map**, in a packet's details, draws it on the map again. It works when at least two places on the packet's path are known.
 
 ## In the config file
