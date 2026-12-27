@@ -588,3 +588,19 @@ html {
     --map-location-dot: #c8ff00;
     --map-sdr-manager-dot: #1b1d22;
 }
+
+/* ── Text in the main nav and side menus ─────────────────────────────
+   Greyscale smoothing, as in Settings: macOS's default thickens light text on
+   a dark ground, and at these small sizes the letters' edges look blurred. */
+#nav,
+#nav-overlay,
+#map-sidebar-rail,
+#map-sidebar,
+#sdr-sidebar-rail,
+#side-menu,
+#space-side-menu,
+#sea-side-menu,
+#comms-side-menu {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
