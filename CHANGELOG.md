@@ -112,6 +112,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Give the status figures more vertical space
 - Caption the connection state in the MESH status
 - Drop First from who heard a packet, and even out the details' text
+- Keep the whole path of a replay or sent message on the map
+- Sharpen the main nav and side menu text
 
 ### Chores
 
@@ -174,6 +176,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #903 from barrygee/feat/mesh-ungroup-sooner
 - Merge pull request #904 from barrygee/feat/mesh-labels-zoomed-in
 - Merge pull request #905 from barrygee/feat/mesh-no-grouping
+- Merge pull request #906 from barrygee/fix/mesh-replay-whole-route
 
 ### Refactoring
 
@@ -231,6 +234,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the app for the MESH changes
 - Rebuild the app without the hearing delays
 - Rebuild the app without Sentinel's locations on MESH
+- Rebuild the app with whole paths and sharper menu text
 
 ### Continuous Integration
 
