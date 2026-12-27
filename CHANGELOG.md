@@ -77,6 +77,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Draw every mesh node by itself at every zoom
 - Drop the delays from who heard a packet
 - Leave Sentinel's own locations off the MESH map
+- Make the mesh map's labels the size of AIR's
+- Give the mesh its own chat column and a key on the map
 
 ### Bug Fixes
 
@@ -177,6 +179,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #904 from barrygee/feat/mesh-labels-zoomed-in
 - Merge pull request #905 from barrygee/feat/mesh-no-grouping
 - Merge pull request #906 from barrygee/fix/mesh-replay-whole-route
+- Merge pull request #907 from barrygee/feat/mesh-chat-design
 
 ### Refactoring
 
@@ -235,6 +238,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the app without the hearing delays
 - Rebuild the app without Sentinel's locations on MESH
 - Rebuild the app with whole paths and sharper menu text
+- Rebuild the app with the mesh chat, key and larger labels
 
 ### Continuous Integration
 
