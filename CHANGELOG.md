@@ -183,6 +183,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #907 from barrygee/feat/mesh-chat-design
 - Merge pull request #908 from barrygee/fix/decoder-stub-test-ports
 - Merge pull request #909 from barrygee/feat/mesh-key-icon
+- Merge pull request #910 from barrygee/style/mesh-chat-tabs
 
 ### Refactoring
 
@@ -244,6 +245,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the app with whole paths and sharper menu text
 - Rebuild the app with the mesh chat, key and larger labels
 - Rebuild the app with the key icon and fainter messages
+- Rebuild the app with the larger chat lists
 
 ### Continuous Integration
 
@@ -257,6 +259,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Give the mesh channel headings more room
 - Even out the text in the MESH messages and tabs
 - Make the chat's message backgrounds fainter
+- Enlarge the chat's lists and drop the strip behind its tabs
 
 ### Dependencies
 
