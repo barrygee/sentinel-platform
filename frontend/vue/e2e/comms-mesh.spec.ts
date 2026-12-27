@@ -417,7 +417,7 @@ test.describe('Comms MESH messages', () => {
       await traffic(page).getByLabel('Password').fill('long enough')
       await page.keyboard.press('Enter')
       await traffic(page).getByLabel('Message', { exact: true }).fill('On my way')
-      await traffic(page).getByRole('button', { name: 'Transmit', exact: true }).click()
+      await traffic(page).getByRole('button', { name: 'Send', exact: true }).click()
       await expect(traffic(page).getByRole('log')).toContainText('Delivered')
       expect(await violations(page)).toEqual([])
     })
