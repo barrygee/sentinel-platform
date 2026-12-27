@@ -367,6 +367,8 @@ describe('SettingsPanel', () => {
             'comms-mesh-traffic',
             'comms-mesh-retention',
             'comms-mesh-nodes-shown',
+            'comms-mesh-links',
+            'comms-mesh-uncertain-hops',
             'comms-mesh-label-fields',
           ],
         ],

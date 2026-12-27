@@ -106,11 +106,13 @@
       "role": false,
       "symbol": true
     },
+    "meshLinksShown": true,
     "meshNodesShownMinutes": 60,
     "meshRadios": null,
     "meshRetentionMinutes": 1440,
     "meshScopes": null,
     "meshTraffic": "retained",
+    "meshUncertainHopsShown": true,
     "repeaterFilters": {
       "bands": [],
       "modes": [],

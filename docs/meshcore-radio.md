@@ -74,6 +74,9 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 - **Mesh History** is how long to keep them, and so how far back the packet list goes: from 1 minute to 14 days. Nodes are always kept for at least 14 days. A message you transmit is kept for at least an hour, because the [limit on transmitting time](#transmit-messages) is worked out from it.
 - **Mesh Nodes On The Map** is how long a repeater, companion or other node stays on the map after it was last heard, from 1 minute to 14 days. It starts at an hour. Your own radios always stay, and so does a node you have clicked, while the packet list is for it. The node list still has the others, and one is back on the map as soon as it is heard again.
 - **Mesh Traffic Shown** is **RETAINED** to see all of that, or **LIVE ONLY** to see just the packets heard since you opened the page, without the lines between nodes. Everything is recorded either way, so you can change back later.
+- **Mesh Links** draws a line between nodes that packets have passed between: the thicker, the more packets. The lines need retained traffic, so **LIVE ONLY** hides them.
+- **Mesh Uncertain Hops** draws the dashed steps in a packet's path: a best guess, or a step still to come. A solid step is one the packet made.
+- A faded node hasn't been heard for 24 hours.
 - Nodes close together are one numbered circle until you zoom in. Click it to go closer; from zoom 11 every node has its own dot. Your own radios are never grouped.
 - **Mesh Label Fields** chooses what each node's label on the map shows: its symbol and name to begin with, and its role, when it was last heard, the start of its key and its position if you want them.
 
@@ -81,7 +84,10 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 
 **COMMS › MESH** lists every packet heard, newest first. At the end of the list, **Show older packets** goes further back, as far as **Mesh History** keeps them.
 
+**View** switches between all traffic, the nodes and the channels. **Filter traffic** narrows the packets, in the list and on the map, by node or by type. Choosing **All traffic** clears the filters.
+
 - **Click a repeater, companion or other node on the map** to list only the packets it sent, passed on or received. Each one says which. **Show all** goes back to everything. While the list is for one node, the map draws only its traffic too.
+- **Messages you transmit** show as rings spreading from your radio, if its location is set. A channel message is also listed as **Transmitted**, and drawn along its path each time your radio or an MQTT broker hears a repeater pass it on. That is all Sentinel can see: a message may go much further. A direct message gets only the rings, because only the radio can tell which packet carried it.
 - **Click a packet** for its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
 - **The play button beside a packet** draws it on the map again. It is there when at least two places on the packet's path are known.
 
