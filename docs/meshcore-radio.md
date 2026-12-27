@@ -77,18 +77,20 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 - **Mesh Links** draws a line between nodes that packets have passed between: the thicker, the more packets. The lines need retained traffic, so **LIVE ONLY** hides them.
 - **Mesh Uncertain Hops** draws the dashed steps in a packet's path: a best guess, or a step still to come. A solid step is one the packet made.
 - A faded node hasn't been heard for 24 hours.
-- Nodes close together are one numbered circle until you zoom in. Click it to go closer; from zoom 11 every node has its own dot. Your own radios are never grouped.
+- Nodes close together are one numbered circle until you zoom in. Click it to go closer; from zoom 7 every node has its own dot. Your own radios are never grouped.
 - **Mesh Label Fields** chooses what each node's label on the map shows: its symbol and name to begin with, and its role, when it was last heard, the start of its key and its position if you want them.
 
-## The traffic log
+## The panel under the map
 
-**COMMS › MESH** lists every packet heard, newest first. At the end of the list, **Show older packets** goes further back, as far as **Mesh History** keeps them.
+**COMMS › MESH** has a panel along the bottom of the map with four tabs: **Traffic**, **Channels**, **Direct** and **Nodes**. Drag its top edge to resize it, or fold it away with the arrow at its end. A number beside **Channels** or **Direct** is how many messages this browser hasn't shown you yet. What the colours and symbols mean, and the mesh's figures, are in the sidebar's **FILTER** pane.
 
-**View** switches between all traffic, the nodes and the channels. **Filter traffic** narrows the packets, in the list and on the map, by node or by type. Choosing **All traffic** clears the filters.
+**Traffic** lists every packet heard, newest first. At the end of the list, **Show older packets** goes further back, as far as **Mesh History** keeps them.
 
-- **Click a repeater, companion or other node on the map** to list only the packets it sent, passed on or received. Each one says which. **Show all** goes back to everything. While the list is for one node, the map draws only its traffic too.
+The search and the filter button beside it narrow the packets, in the list and on the map, by name, channel, message, node or type.
+
+- **Click a repeater, companion or other node on the map** to list only the packets it sent, passed on or received. Each one says which. **Show all traffic** goes back to everything. While the list is for one node, the map draws only its traffic too.
 - **Messages you transmit** show as rings spreading from your radio, if its location is set. A channel message is also listed as **Transmitted**, and drawn along its path each time your radio or an MQTT broker hears a repeater pass it on. That is all Sentinel can see: a message may go much further. A direct message gets only the rings, because only the radio can tell which packet carried it.
-- **Click a packet** for its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
+- **Click a packet** to draw its path on the map and see its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
 - **Replay on map**, in a packet's details, draws it on the map again. It works when at least two places on the packet's path are known.
 
 ## In the config file
@@ -105,7 +107,7 @@ Edits to the config don't ask for the transmit login. Passwords, the radio's PIN
 Transmit is off until you set a username and password.
 
 1. Open **Settings › COMMS › MESH › Transmit**, type a **Username** and a **Password** of at least 8 characters, and click **TURN ON TRANSMIT**. There are no default ones. The browser you set them from can now transmit.
-2. In **COMMS › MESH**, open **Channels** and choose a channel or contact; it opens in the list. They are the ones set up on your radio; add more in the MeshCore app.
+2. In **COMMS › MESH**, open **Channels** or **Direct** and choose a channel or contact. They are the ones set up on your radio; add more in the MeshCore app.
 3. Write the message and click **Send**.
 
 Any other browser asks you to sign in once, then can transmit from then on. Changing the password signs out every browser but the one you change it from: do that if you lose a device. The login is only for transmitting. Without it, anyone on your network could transmit from your radio.

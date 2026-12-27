@@ -431,12 +431,6 @@ describe('App', () => {
       expect(sidebarSpies.switchTab).not.toHaveBeenCalled()
     })
 
-    it('opens the search tab on comms-open-mesh-log, so a clicked node’s packets are on screen', () => {
-      mountApp()
-      document.dispatchEvent(new CustomEvent('comms-open-mesh-log'))
-      expect(sidebarSpies.switchTab).toHaveBeenCalledExactlyOnceWith('search')
-    })
-
     it('opens the search tab on comms-open-repeater, so the clicked marker’s row is on screen', () => {
       mountApp()
       document.dispatchEvent(

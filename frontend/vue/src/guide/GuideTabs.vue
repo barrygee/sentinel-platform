@@ -4,7 +4,6 @@
       v-for="(guide, index) in GUIDES"
       :id="guideTabId(guide.key)"
       :key="guide.key"
-      ref="tabRefs"
       type="button"
       role="tab"
       class="guide-tab"
@@ -13,7 +12,7 @@
       :aria-controls="panelId"
       :tabindex="guide.key === selected ? 0 : -1"
       @click="emit('select', guide.key)"
-      @keydown="onKeydown($event, index)"
+      @keydown="onTabKeydown($event, index)"
     >
       {{ guide.tabLabel }}
     </button>
@@ -26,7 +25,7 @@
  * WAI-ARIA tablist. One tab is in the Tab order at a time; the arrow keys,
  * Home and End move between tabs and show the one they land on.
  */
-import { ref } from 'vue'
+import { useTabListKeyboard } from '@sentinel/ui/composables/useTabListKeyboard'
 import { GUIDES, guideTabId, type GuideKey } from './guides'
 
 defineProps<{
@@ -37,24 +36,10 @@ defineProps<{
 }>()
 const emit = defineEmits<{ select: [guide: GuideKey] }>()
 
-const tabRefs = ref<HTMLButtonElement[]>([])
-
-function onKeydown(event: KeyboardEvent, index: number): void {
-  const last = GUIDES.length - 1
-  const targets: Record<string, number> = {
-    ArrowRight: index === last ? 0 : index + 1,
-    ArrowLeft: index === 0 ? last : index - 1,
-    Home: 0,
-    End: last,
-  }
-  const targetIndex = targets[event.key]
-  if (targetIndex === undefined) return
-  event.preventDefault()
-  const target = GUIDES[targetIndex]
-  if (!target) return
-  emit('select', target.key)
-  tabRefs.value[targetIndex]?.focus()
-}
+const { onTabKeydown } = useTabListKeyboard({
+  tabCount: () => GUIDES.length,
+  select: (index) => emit('select', GUIDES[index]!.key),
+})
 </script>
 
 <style scoped>
