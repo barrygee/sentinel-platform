@@ -255,7 +255,8 @@ export class CoordinateGridControl extends SentinelControlBase {
    * Raise the dim layer and the grid back to the top after another control adds
    * a layer above them (re-drawn range rings, say), so that layer
    * is dimmed like the rest of the map and the grid stays readable over it. The
-   * `undimmedLayerIds` come up with them, just above the dimming.
+   * `undimmedLayerIds` come up with them, just above the dimming, in the order
+   * they are in: their owner may stack them differently by theme.
    */
   private keepGridOnTop(): void {
     if (!this.map) return
@@ -264,7 +265,10 @@ export class CoordinateGridControl extends SentinelControlBase {
     // Already on top (moving them fires `styledata` again, which stops here).
     if (topLayerId === undefined || topLayerId === this.ownCellLayerId) return
     if (!this.map.getLayer(this.ownCellLayerId)) return
-    for (const id of [this.dimLayerId, ...this.undimmedLayerIds, ...this.gridLayerIds()]) {
+    const undimmedLayerIds = layers
+      .map(({ id }) => id)
+      .filter((id) => this.undimmedLayerIds.includes(id))
+    for (const id of [this.dimLayerId, ...undimmedLayerIds, ...this.gridLayerIds()]) {
       if (this.map.getLayer(id)) this.map.moveLayer(id)
     }
   }

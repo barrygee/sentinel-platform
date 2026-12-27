@@ -106,19 +106,19 @@ Transmit is off until you set a username and password.
 
 1. Open **Settings › COMMS › MESH › Transmit**, type a **Username** and a **Password** of at least 8 characters, and click **TURN ON TRANSMIT**. There are no default ones. The browser you set them from can now transmit.
 2. In **COMMS › MESH**, open **Channels** and choose a channel or contact; it opens in the list. They are the ones set up on your radio; add more in the MeshCore app.
-3. Write the message and click **Transmit**.
+3. Write the message and click **Send**.
 
 Any other browser asks you to sign in once, then can transmit from then on. Changing the password signs out every browser but the one you change it from: do that if you lose a device. The login is only for transmitting. Without it, anyone on your network could transmit from your radio.
 
 What it says under your message:
 
-| Shown                                | Meaning                                                                                  |
-| ------------------------------------ | ---------------------------------------------------------------------------------------- |
-| Delivered                            | The person's radio confirmed it.                                                         |
-| Transmitted, not confirmed           | No confirmation yet. Nothing is repeated by itself, so transmit it again if you need to. |
-| Transmitted, passed on by a repeater | A channel message that a repeater was heard repeating. Nobody confirms channel messages. |
-| May not have been transmitted        | The radio didn't answer.                                                                 |
-| Not transmitted                      | The radio refused it, or the connection was lost first.                                  |
+| Shown                         | Meaning                                                                                  |
+| ----------------------------- | ---------------------------------------------------------------------------------------- |
+| Delivered                     | The person's radio confirmed it.                                                         |
+| Sent, not confirmed           | No confirmation yet. Nothing is repeated by itself, so send it again if you need to.     |
+| Sent, passed on by a repeater | A channel message that a repeater was heard repeating. Nobody confirms channel messages. |
+| May not have been sent        | The radio didn't answer.                                                                 |
+| Not sent                      | The radio refused it, or the connection was lost first.                                  |
 
 - **The password and messages cross your network.** Open Sentinel over [HTTPS](https.md) so nobody else on it can read them.
 - **Forgotten username or password:** run `sentinel reset-transmit-login` on the computer Sentinel runs on (with `sudo` on Linux), then set new ones. After five wrong tries, nobody can sign in for 5 minutes; browsers already signed in can still transmit.

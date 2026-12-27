@@ -380,7 +380,7 @@ describe('CoordinateGridControl', () => {
       ])
     })
 
-    it('keeps the layers named undimmed between the dimming and the grid, in order', () => {
+    it('keeps the layers named undimmed between the dimming and the grid, in the order they are in', () => {
       const map = makeFakeMap()
       const control = new CoordinateGridControl('test-grid', [
         'subject-low',
@@ -393,8 +393,8 @@ describe('CoordinateGridControl', () => {
       expect([...map._state.layers.keys()]).toEqual([
         'another-overlay',
         DIM,
-        'subject-low',
         'subject-top',
+        'subject-low',
         OWN_CELL_FILL,
         LINES,
         LABELS,
