@@ -65,6 +65,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Animate traffic with node pulses and draw nodes as coloured dots
 - Group nodes on the map and choose how long they stay
 - Add a mesh traffic log by node, with replay and radio details
+- Show the messages you transmit on the map and in the log
+- Tidy the MESH panel and move its map switches to Settings
 
 ### Bug Fixes
 
@@ -94,6 +96,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Keep map controls off the open sidebar in Sea and Comms
 - Drop the apply note from a new MQTT broker
 - Keep the left panel's buttons dark until opened or selected
+- Show certificate fingerprints in the app's font and small size
 
 ### Chores
 
@@ -149,6 +152,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #897 from barrygee/feat/mesh-symbol-colours
 - Merge pull request #898 from barrygee/fix/mesh-location-note
 - Merge pull request #899 from barrygee/feat/mesh-node-traffic-log
+- Merge pull request #900 from barrygee/fix/mesh-transmit-password-field
 
 ### Refactoring
 
@@ -196,6 +200,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the mesh map changes
 - Rebuild for the mesh traffic log
 - Rebuild for the mesh heading spacing
+- Rebuild the app for the MESH panel and transmitted messages
 
 ### Continuous Integration
 
