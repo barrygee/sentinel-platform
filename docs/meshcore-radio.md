@@ -89,7 +89,7 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 - **Click a repeater, companion or other node on the map** to list only the packets it sent, passed on or received. Each one says which. **Show all** goes back to everything. While the list is for one node, the map draws only its traffic too.
 - **Messages you transmit** show as rings spreading from your radio, if its location is set. A channel message is also listed as **Transmitted**, and drawn along its path each time your radio or an MQTT broker hears a repeater pass it on. That is all Sentinel can see: a message may go much further. A direct message gets only the rings, because only the radio can tell which packet carried it.
 - **Click a packet** for its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
-- **The play button beside a packet** draws it on the map again. It is there when at least two places on the packet's path are known.
+- **Replay on map**, in a packet's details, draws it on the map again. It works when at least two places on the packet's path are known.
 
 ## In the config file
 

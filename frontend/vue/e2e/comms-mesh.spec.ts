@@ -255,19 +255,6 @@ test.describe('Comms MESH live log', () => {
     await expect(showAll).toBeHidden()
   })
 
-  test('replays a packet from its row', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 })
-    await page.goto('/comms/')
-    await waitForShellHydration(page)
-    await page.getByRole('button', { name: 'Toggle map sidebar' }).click()
-    await page.getByRole('button', { name: 'MESH', exact: true }).click()
-    await traffic(page)
-      .getByRole('button', { name: /^Replay on map: / })
-      .click()
-    await expect(page.locator('body')).not.toHaveAttribute('data-sidebar-open')
-    await expect(page.locator('canvas.maplibregl-canvas')).toBeFocused()
-  })
-
   test('chooses a node to filter by from the keyboard', async ({ page }) => {
     await openMesh(page)
     await traffic(page).getByRole('button', { name: 'Filter traffic' }).press('Enter')

@@ -97,6 +97,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Drop the apply note from a new MQTT broker
 - Keep the left panel's buttons dark until opened or selected
 - Show certificate fingerprints in the app's font and small size
+- Put a mesh radio's latitude and longitude on one line
+- Give the status figures more vertical space
 
 ### Chores
 
@@ -153,6 +155,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #898 from barrygee/fix/mesh-location-note
 - Merge pull request #899 from barrygee/feat/mesh-node-traffic-log
 - Merge pull request #900 from barrygee/fix/mesh-transmit-password-field
+- Merge pull request #901 from barrygee/fix/mesh-location-one-line
 
 ### Refactoring
 
@@ -168,6 +171,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove the unused secret-settings mechanism
 - Remove dead code left by the off-grid-only work
 - Remove the unused digitalDecodeDefault setting
+- Drop the replay button from the traffic log's rows
 
 ### Documentation
 
@@ -201,6 +205,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the mesh traffic log
 - Rebuild for the mesh heading spacing
 - Rebuild the app for the MESH panel and transmitted messages
+- Rebuild the app for the MESH panel and radio location
 
 ### Continuous Integration
 
