@@ -42,6 +42,8 @@ import CommsMeshScopesControl from '@sentinel/section-comms/settings/CommsMeshSc
 import CommsMeshNodesShownControl from '@sentinel/section-comms/settings/CommsMeshNodesShownControl.vue'
 import CommsMeshRetentionControl from '@sentinel/section-comms/settings/CommsMeshRetentionControl.vue'
 import CommsMeshSendingControl from '@sentinel/section-comms/settings/CommsMeshSendingControl.vue'
+import CommsMeshLinksControl from '@sentinel/section-comms/settings/CommsMeshLinksControl.vue'
+import CommsMeshUncertainHopsControl from '@sentinel/section-comms/settings/CommsMeshUncertainHopsControl.vue'
 import CommsMeshTrafficControl from '@sentinel/section-comms/settings/CommsMeshTrafficControl.vue'
 import LocationControl from './LocationControl.vue'
 import MapBasemapLayersControl from './MapBasemapLayersControl.vue'
@@ -253,6 +255,12 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'comms',
     'comms-mesh-nodes-shown',
     { component: CommsMeshNodesShownControl, inline: true, emits: ['stage', 'commit'] },
+  ],
+  ['comms', 'comms-mesh-links', { component: CommsMeshLinksControl, emits: ['stage'] }],
+  [
+    'comms',
+    'comms-mesh-uncertain-hops',
+    { component: CommsMeshUncertainHopsControl, emits: ['stage'] },
   ],
   [
     'comms',

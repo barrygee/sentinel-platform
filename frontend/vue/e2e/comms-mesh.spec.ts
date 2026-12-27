@@ -125,7 +125,7 @@ async function openMesh(page: Page): Promise<void> {
 
 /** Unfold the choice of list and pick one. */
 async function openList(page: Page, name: string): Promise<void> {
-  const header = traffic(page).getByRole('button', { name: /^Mesh traffic/ })
+  const header = traffic(page).getByRole('button', { name: /^View \(/ })
   if ((await header.getAttribute('aria-expanded')) === 'false') await header.press('Enter')
   await traffic(page).getByRole('button', { name, exact: true }).click()
 }
@@ -142,13 +142,14 @@ test.describe('Comms MESH legend', () => {
 
   test('unfolds above the traffic, within WCAG 2.2 AA in every theme', async ({ page }) => {
     await openMesh(page)
-    await expect(traffic(page).getByText('Uncertain hops')).toBeHidden()
+    const packetSymbols = page
+      .locator('.mesh-legend-section')
+      .getByText('Channel message', { exact: true })
+    await expect(packetSymbols).toBeHidden()
     await legendHeader(page).press('Enter')
     await expect(traffic(page)).toContainText(/Heard\s*7/i)
     await expect(traffic(page)).toContainText(/Nodes\s*1/i)
-    await expect(
-      page.locator('.mesh-legend-section').getByText('Channel message', { exact: true }),
-    ).toBeVisible()
+    await expect(packetSymbols).toBeVisible()
     for (const theme of ['dark', 'light', 'night', 'mint']) {
       await page.evaluate((value) => {
         document.documentElement.dataset.mapTheme = value
@@ -189,14 +190,12 @@ test.describe('Comms MESH legend', () => {
       await legend.evaluate((body) => body.scrollWidth - body.clientWidth),
     ).toBeLessThanOrEqual(0)
     const header = (await traffic(page)
-      .getByRole('button', { name: /^Mesh traffic/ })
+      .getByRole('button', { name: /^View \(/ })
       .boundingBox())!
     expect(header.y + header.height).toBeLessThanOrEqual(667)
-    // The last switch can be reached and used.
-    const hops = traffic(page).getByRole('switch', { name: 'Uncertain hops' })
-    const before = await hops.getAttribute('aria-checked')
-    await hops.click()
-    await expect(hops).not.toHaveAttribute('aria-checked', before!)
+    // What doesn't fit can be scrolled to from the keyboard.
+    await traffic(page).getByRole('group', { name: 'Information' }).press('End')
+    await expect(legend.locator('li').last()).toBeInViewport({ ratio: 1 })
   })
 })
 
@@ -215,7 +214,7 @@ test.describe('Comms MESH live log', () => {
       await page.evaluate((value) => {
         document.documentElement.dataset.mapTheme = value
       }, theme)
-      await traffic(page).getByRole('button', { name: 'Packet filters' }).click()
+      await traffic(page).getByRole('button', { name: 'Filter traffic' }).click()
       await packetRow(page).click()
       await expect(traffic(page).getByText('Heard by 1', { exact: true })).toBeVisible()
       const results = await new AxeBuilder({ page })
@@ -271,7 +270,7 @@ test.describe('Comms MESH live log', () => {
 
   test('chooses a node to filter by from the keyboard', async ({ page }) => {
     await openMesh(page)
-    await traffic(page).getByRole('button', { name: 'Packet filters' }).press('Enter')
+    await traffic(page).getByRole('button', { name: 'Filter traffic' }).press('Enter')
     const via = traffic(page).getByRole('combobox', { name: 'Via' })
     const hilltop = page.getByRole('option', { name: /Hilltop/ })
     // Opened again until it is there: the nodes may still be loading.

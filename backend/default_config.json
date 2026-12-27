@@ -120,6 +120,8 @@
         "meshRetentionMinutes": 1440,
         "meshNodesShownMinutes": 60,
         "meshTraffic": "retained",
+        "meshLinksShown": true,
+        "meshUncertainHopsShown": true,
         "meshLabelFields": {
             "symbol": true,
             "name": true,
