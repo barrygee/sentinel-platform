@@ -32,6 +32,11 @@ export interface SidebarFilterSubTab {
 export interface SidebarFilterSubTabs {
   /** The sub-tabs right now. Read inside a computed, so its reactive reads are tracked. */
   tabs(): SidebarFilterSubTab[]
+  /**
+   * Whether FILTER has a pane to show right now. While it hasn't, its sub-tabs
+   * are on the rail with no panel beside them. Left out, it always has.
+   */
+  hasPane?(): boolean
   /** Whether a sub-tab is lit. */
   isActive(id: string): boolean
   /** What picking a sub-tab does (the sidebar has already switched to FILTER). */

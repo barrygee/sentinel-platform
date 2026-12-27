@@ -219,11 +219,11 @@ defineExpose({ getMap })
 /* The map credit (see utils/mapAttribution). A section map fills the window
    beneath the shell's frame, so MapLibre's bottom-right corner would sit under
    the footer and the 44px right-hand rail (IconRail): lift it into the visible
-   map, and above a panel that covers its foot. Scoped to this component's root, so the small maps embedded in Settings
+   map, and clear of panels that cover its foot or right side. Scoped to this component's root, so the small maps embedded in Settings
    keep MapLibre's own corner. */
 .map-container .maplibregl-ctrl-bottom-right {
   bottom: calc(var(--footer-height) + var(--map-foot-cover, 0px));
-  right: 44px;
+  right: calc(44px + var(--map-side-cover, 0px));
 }
 
 /* Drawn straight on the map in plain black, with no box or glow, so it stays

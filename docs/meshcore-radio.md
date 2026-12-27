@@ -82,7 +82,7 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 
 ## The panel under the map
 
-**COMMS › MESH** has a panel along the bottom of the map with four tabs: **Traffic**, **Channels**, **Direct** and **Nodes**. Drag its top edge to resize it, or fold it away with the arrow at its end. A number beside **Channels** or **Direct** is how many messages this browser hasn't shown you yet. What the colours and symbols mean, and the mesh's figures, are in the sidebar's **FILTER** pane.
+**COMMS › MESH** has a panel along the bottom of the map with two tabs, **Traffic** and **Nodes**, and a button for the [chat](#the-chat). Drag its top edge to resize it, or fold it away with the arrow at its end. **Key**, at the top left of the map, opens what the colours and symbols mean, and the mesh's figures. It stays open while you use the map, until you click it again or press Escape.
 
 **Traffic** lists every packet heard, newest first. At the end of the list, **Show older packets** goes further back, as far as **Mesh History** keeps them.
 
@@ -93,6 +93,15 @@ The search and the filter button beside it narrow the packets, in the list and o
 - **The dashed lines out from your radio** are the way a message you transmit is expected to go, by which nodes have heard each other lately: from repeater to repeater for a channel message, and the shortest way to the person for a direct one. They stay on the map for a few seconds, then fade. Your radio can't tell how far a message really went, so they are a best guess. A solid line is a step that was heard. **Mesh Uncertain Hops** turns the dashed ones off.
 - **Click a packet** to draw its path on the map and see its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. **Decoded payload** has what the packet says, such as a channel message's whole text or a node's advert, and says so when it is encrypted. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
 - **Replay on map**, in a packet's details, draws its whole way on the map again, step by step. Every step stays on the map until the last is made, then they fade together. It works when at least two places on the packet's path are known.
+
+## The chat
+
+**Chat**, at the end of the panel under the map, opens your messages down the right of the map, with a tab each for **Channels** and **Direct** messages. The number on it is how many messages this browser hasn't shown you yet.
+
+- Choose a channel or a person to read their messages, and use the arrow beside the name to go back to the list. A line marked **New** shows where you left off.
+- **Jump to latest** appears while you are reading further up.
+- Drag the chat's left edge to resize it. When it is wide enough, the list stays beside the messages.
+- On a phone, or in a narrow window, the chat takes the map's place until you close it.
 
 ## In the config file
 
@@ -108,7 +117,7 @@ Edits to the config don't ask for the transmit login. Passwords, the radio's PIN
 Transmit is off until you set a username and password.
 
 1. Open **Settings › COMMS › MESH › Transmit**, type a **Username** and a **Password** of at least 8 characters, and click **TURN ON TRANSMIT**. There are no default ones. The browser you set them from can now transmit.
-2. In **COMMS › MESH**, open **Channels** or **Direct** and choose a channel or contact. They are the ones set up on your radio; add more in the MeshCore app.
+2. In **COMMS › MESH**, click **Chat**, open **Channels** or **Direct** and choose a channel or contact. They are the ones set up on your radio; add more in the MeshCore app.
 3. Write the message and click **Send**.
 
 Any other browser asks you to sign in once, then can transmit from then on. Changing the password signs out every browser but the one you change it from: do that if you lose a device. The login is only for transmitting. Without it, anyone on your network could transmit from your radio.
@@ -132,7 +141,7 @@ What it says under your message:
 A repeater can be set to pass on only the messages of certain MeshCore regions. A **scope** is the name of one, so a channel's messages may need the right scope to travel further than the first repeater. Ask whoever runs your local repeaters which they use.
 
 1. Open **Settings › COMMS › MESH › Channels & Scopes**. Sign in if it asks, then type the scope's name, with or without its `#`, and click **Add**. Scopes are always saved in lower case.
-2. Choose one for each channel, under **Channels** in the same place or at the top of the channel in **COMMS › MESH › Channels**, where **Add a scope…** adds one and chooses it. It is saved at once, for every browser.
+2. Choose one for each channel, under **Channels** in the same place or at the top of the channel in **COMMS › MESH › Chat**, where **Add a scope…** adds one and chooses it. It is saved at once, for every browser.
 3. Under **Radio's own setting**, choose the scope the radio falls back on, or **None**. The radio keeps this one itself, so the MeshCore app shows it too.
 
 **The radio's own setting** leaves a channel to that default. Direct messages always use it. If the radio's firmware is too old for scopes, a message that needs one isn't transmitted, and Sentinel says so. A scope that a channel uses can't be removed until the channel has another. Private regions, whose names start with `$`, aren't supported.
