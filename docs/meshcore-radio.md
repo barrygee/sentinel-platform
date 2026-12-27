@@ -90,9 +90,9 @@ The search and the filter button beside it narrow the packets, in the list and o
 
 - **Click a repeater, companion or other node on the map** to list only the packets it sent, passed on or received. Each one says which. **Show all traffic** goes back to everything. While the list is for one node, the map draws only its traffic too.
 - **Messages you transmit** show as rings spreading from your radio, if its location is set. A channel message is also listed as **Transmitted**, and drawn along its path each time your radio or an MQTT broker hears a repeater pass it on.
-- **The dashed lines out from your radio** are the way a message you transmit is expected to go, by which nodes have heard each other lately: from repeater to repeater for a channel message, and the shortest way to the person for a direct one. Your radio can't tell how far a message really went, so they are a best guess. A solid line is a step that was heard. **Mesh Uncertain Hops** turns the dashed ones off.
+- **The dashed lines out from your radio** are the way a message you transmit is expected to go, by which nodes have heard each other lately: from repeater to repeater for a channel message, and the shortest way to the person for a direct one. They stay on the map for a few seconds, then fade. Your radio can't tell how far a message really went, so they are a best guess. A solid line is a step that was heard. **Mesh Uncertain Hops** turns the dashed ones off.
 - **Click a packet** to draw its path on the map and see its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. **Decoded payload** has what the packet says, such as a channel message's whole text or a node's advert, and says so when it is encrypted. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
-- **Replay on map**, in a packet's details, draws it on the map again. It works when at least two places on the packet's path are known.
+- **Replay on map**, in a packet's details, draws its whole way on the map again, step by step. Every step stays on the map until the last is made, then they fade together. It works when at least two places on the packet's path are known.
 
 ## In the config file
 
