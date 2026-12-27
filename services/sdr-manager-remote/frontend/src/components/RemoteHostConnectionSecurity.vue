@@ -145,7 +145,7 @@ async function trust(): Promise<void> {
 <style scoped>
 /* Rows like the edit form's fields around it: the caption in BaseFormField's
    label column (--ba-form-field-label-width, 110px, then 14px) in its caption
-   style, the value where the inputs start, at their size; the card's 16px
+   style, the value where the inputs start, in small text; the card's 16px
    rhythm between parts. */
 .remote-host-security {
   display: flex;
@@ -169,7 +169,7 @@ async function trust(): Promise<void> {
 .remote-host-security-state {
   margin: 0;
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: var(--settings-text-value);
+  font-size: var(--settings-text-small);
   line-height: 1.5;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -187,8 +187,11 @@ async function trust(): Promise<void> {
   /* Two lines of sixteen pairs (fingerprintLines), as the certificate check
      shows it, so the two read the same and no pair is split. */
   white-space: pre-wrap;
-  font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, monospace;
-  font-size: var(--settings-text-value);
+  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+  font-size: var(--settings-text-small);
+  /* Even digits, so the two lines are easy to compare. */
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
   line-height: 1.6;
   color: var(--ink);
 }

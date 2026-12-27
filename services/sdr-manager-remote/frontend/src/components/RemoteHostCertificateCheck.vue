@@ -165,7 +165,7 @@ onMounted(() => nextTick(() => headingRef.value?.focus()))
 .remote-host-certificate-facts dd {
   margin: 0;
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: var(--settings-text-value);
+  font-size: var(--settings-text-small);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -173,8 +173,11 @@ onMounted(() => nextTick(() => headingRef.value?.focus()))
   display: block;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, monospace;
-  font-size: var(--settings-text-value);
+  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+  font-size: var(--settings-text-small);
+  /* Even digits, so the two lines are easy to compare. */
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
   line-height: 1.6;
 }
 </style>

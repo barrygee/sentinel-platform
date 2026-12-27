@@ -172,8 +172,11 @@ onMounted(async () => {
 }
 .settings-https-fingerprint {
   white-space: pre-wrap;
-  font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, monospace;
-  font-size: var(--settings-text-value);
+  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+  font-size: var(--settings-text-small);
+  /* Even digits, so the two lines are easy to compare. */
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
   line-height: 1.6;
   color: var(--ink);
 }
