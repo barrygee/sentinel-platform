@@ -74,6 +74,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Label mesh nodes only from zoom 9
 - Draw the way a sent message is expected to go
 - Show the decoded payload and line up the packet details
+- Draw every mesh node by itself at every zoom
+- Drop the delays from who heard a packet
+- Leave Sentinel's own locations off the MESH map
 
 ### Bug Fixes
 
@@ -107,6 +110,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Keep the mesh layers' own order above the grid's dimming
 - Put a mesh radio's latitude and longitude on one line
 - Give the status figures more vertical space
+- Caption the connection state in the MESH status
+- Drop First from who heard a packet, and even out the details' text
 
 ### Chores
 
@@ -168,6 +173,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #902 from barrygee/feat/mesh-marker-names
 - Merge pull request #903 from barrygee/feat/mesh-ungroup-sooner
 - Merge pull request #904 from barrygee/feat/mesh-labels-zoomed-in
+- Merge pull request #905 from barrygee/feat/mesh-no-grouping
 
 ### Refactoring
 
@@ -222,6 +228,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the app for the MESH panel and radio location
 - Rebuild the app for the MESH panel
 - Rebuild the app for the MESH changes
+- Rebuild the app for the MESH changes
+- Rebuild the app without the hearing delays
+- Rebuild the app without Sentinel's locations on MESH
 
 ### Continuous Integration
 
@@ -233,6 +242,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 
 - Lay out the mesh scopes like the label tables
 - Give the mesh channel headings more room
+- Even out the text in the MESH messages and tabs
 
 ### Dependencies
 
