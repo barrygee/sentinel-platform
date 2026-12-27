@@ -82,7 +82,7 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 
 ## The panel under the map
 
-**COMMS › MESH** has a panel along the bottom of the map with two tabs, **Traffic** and **Nodes**, and a button for the [chat](#the-chat). Drag its top edge to resize it, or fold it away with the arrow at its end. **Key**, at the top left of the map, opens what the colours and symbols mean, and the mesh's figures. It stays open while you use the map, until you click it again or press Escape.
+**COMMS › MESH** has a panel along the bottom of the map with two tabs, **Traffic** and **Nodes**, and a button for the [chat](#the-chat). Drag its top edge to resize it, or fold it away with the arrow at its end. The key button, at the top left of the map, opens what the colours and symbols mean, and the mesh's figures. It stays open while you use the map, until you click it again or press Escape.
 
 **Traffic** lists every packet heard, newest first. At the end of the list, **Show older packets** goes further back, as far as **Mesh History** keeps them.
 
