@@ -5,11 +5,11 @@ import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 
 /**
- * Comms MESH: the MeshCore live map's legend and live log. The map
- * canvas is opaque to Playwright, so its layers are covered by the package's
- * unit specs. This suite is for what only a real browser can tell: that things
- * fit beside the sidebar and on a phone, their contrast and target sizes, and
- * the log's way to the map and back.
+ * Comms MESH: the panel under the MeshCore live map, and the key to its symbols
+ * in the FILTER pane. The map canvas is opaque to Playwright, so its layers are
+ * covered by the package's unit specs. This suite is for what only a real browser
+ * can tell: that things fit beside the sidebar and on a phone, their contrast and
+ * target sizes, and resizing the panel.
  */
 
 const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -96,6 +96,8 @@ async function mockMeshApi(page: Page): Promise<void> {
     },
     nodes: { nodes: [REPEATER_NODE] },
     links: { links: [] },
+    messages: { messages: [] },
+    sending: { loginSet: false, signedIn: false, scopes: [], radio: null },
     packets: { packets: [PACKET], hasMore: true, nextUntil: HEARD_AT - 1 },
     [`packets/${PACKET.hash}`]: { ...PACKET_FACTS, details: {}, hearings: [HEARING] },
   }
@@ -107,8 +109,10 @@ async function mockMeshApi(page: Page): Promise<void> {
   await page.route(/\/api\/comms\/mesh\/packets\?.*until=/, (route) =>
     route.fulfill({ json: { packets: [OLDER_PACKET], hasMore: false, nextUntil: null } }),
   )
+  // The answer ends at once. Told to wait, the browser doesn't connect again mid-test, which
+  // would read the log afresh and lose the older packets a test had asked for.
   await page.route('**/api/comms/mesh/live/stream', (route) =>
-    route.fulfill({ contentType: 'text/event-stream', body: ': connected\n\n' }),
+    route.fulfill({ contentType: 'text/event-stream', body: 'retry: 600000\n\n: connected\n\n' }),
   )
 }
 
@@ -123,16 +127,24 @@ async function openMesh(page: Page): Promise<void> {
   await expect(traffic(page)).toBeVisible({ timeout: 10_000 })
 }
 
-/** Unfold the choice of list and pick one. */
-async function openList(page: Page, name: string): Promise<void> {
-  const header = traffic(page).getByRole('button', { name: /^View \(/ })
-  if ((await header.getAttribute('aria-expanded')) === 'false') await header.press('Enter')
-  await traffic(page).getByRole('button', { name, exact: true }).click()
+/** The same on a phone, where the sidebar MESH is chosen in covers the map. */
+async function openMeshOnPhone(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto('/comms/')
+  await waitForShellHydration(page)
+  await page.getByRole('button', { name: 'Toggle map sidebar' }).click()
+  await page.getByRole('button', { name: 'MESH', exact: true }).click()
 }
 
-test.describe('Comms MESH legend', () => {
-  const legendHeader = (page: Page) =>
-    traffic(page).getByRole('button', { name: 'Information', exact: true })
+/** Go to one of the panel's tabs. Each says how much is in it after its name. */
+async function openTab(page: Page, name: string): Promise<void> {
+  await traffic(page)
+    .getByRole('tab', { name: new RegExp(`^${name}`) })
+    .click()
+}
+
+test.describe('Comms MESH information', () => {
+  const information = (page: Page) => page.getByRole('region', { name: 'Mesh information' })
 
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
@@ -140,23 +152,18 @@ test.describe('Comms MESH legend', () => {
     await mockMeshApi(page)
   })
 
-  test('unfolds above the traffic, within WCAG 2.2 AA in every theme', async ({ page }) => {
+  test('is in the FILTER pane, within WCAG 2.2 AA in every theme', async ({ page }) => {
     await openMesh(page)
-    const packetSymbols = page
-      .locator('.mesh-legend-section')
-      .getByText('Channel message', { exact: true })
-    await expect(packetSymbols).toBeHidden()
-    await legendHeader(page).press('Enter')
-    await expect(traffic(page)).toContainText(/Heard\s*7/i)
-    await expect(traffic(page)).toContainText(/Nodes\s*1/i)
-    await expect(packetSymbols).toBeVisible()
+    await expect(information(page)).toContainText(/Heard\s*7/i)
+    await expect(information(page)).toContainText(/Nodes\s*1/i)
+    await expect(information(page).getByText('Channel message', { exact: true })).toBeVisible()
     for (const theme of ['dark', 'light', 'night', 'mint']) {
       await page.evaluate((value) => {
         document.documentElement.dataset.mapTheme = value
       }, theme)
       const results = await new AxeBuilder({ page })
         .withTags(WCAG_AA_TAGS)
-        .include('.mesh-legend-section')
+        .include('.mesh-information')
         .analyze()
       expect(results.violations.map(({ id }) => `${theme}: ${id}`)).toEqual([])
     }
@@ -180,26 +187,9 @@ test.describe('Comms MESH legend', () => {
       expect(await background('MESH'), theme).not.toBe('rgba(0, 0, 0, 0)')
     }
   })
-
-  test('leaves room for the traffic on a phone', async ({ page }) => {
-    await openMesh(page)
-    await legendHeader(page).click()
-    await page.setViewportSize({ width: 375, height: 667 })
-    const legend = page.locator('.mesh-legend-section-body')
-    expect(
-      await legend.evaluate((body) => body.scrollWidth - body.clientWidth),
-    ).toBeLessThanOrEqual(0)
-    const header = (await traffic(page)
-      .getByRole('button', { name: /^View \(/ })
-      .boundingBox())!
-    expect(header.y + header.height).toBeLessThanOrEqual(667)
-    // What doesn't fit can be scrolled to from the keyboard.
-    await traffic(page).getByRole('group', { name: 'Information' }).press('End')
-    await expect(legend.locator('li').last()).toBeInViewport({ ratio: 1 })
-  })
 })
 
-test.describe('Comms MESH live log', () => {
+test.describe('Comms MESH panel', () => {
   const packetRow = (page: Page) => traffic(page).getByRole('button', { name: /Anyone about/ })
 
   test.beforeEach(async ({ page }) => {
@@ -219,7 +209,7 @@ test.describe('Comms MESH live log', () => {
       await expect(traffic(page).getByText('Heard by 1', { exact: true })).toBeVisible()
       const results = await new AxeBuilder({ page })
         .withTags(WCAG_AA_TAGS)
-        .include('.mesh-live-log')
+        .include('.mesh-panel')
         .analyze()
       expect(results.violations.map(({ id }) => id)).toEqual([])
     })
@@ -231,14 +221,14 @@ test.describe('Comms MESH live log', () => {
     await traffic(page).getByRole('button', { name: 'Show older packets' }).press('Enter')
     await expect(traffic(page).getByText('From the day before')).toBeVisible()
 
-    await openList(page, 'Nodes')
+    await openTab(page, 'Nodes')
     await traffic(page)
       .getByRole('button', { name: /^Hilltop/ })
       .click()
     const request = page.waitForRequest(/\/mesh\/packets\?.*node=a{64}/)
     await traffic(page).getByRole('button', { name: 'All', exact: true }).click()
     await request
-    const showAll = traffic(page).getByRole('button', { name: 'Show all' })
+    const showAll = traffic(page).getByRole('button', { name: 'Show all traffic' })
     await expect(showAll).toBeVisible()
     await expect(packetRow(page)).toContainText('Passed on')
     for (const theme of ['dark', 'light', 'night', 'mint']) {
@@ -247,7 +237,7 @@ test.describe('Comms MESH live log', () => {
       }, theme)
       const results = await new AxeBuilder({ page })
         .withTags(WCAG_AA_TAGS)
-        .include('.mesh-live-log')
+        .include('.mesh-panel')
         .analyze()
       expect(results.violations.map(({ id }) => `${theme}: ${id}`)).toEqual([])
     }
@@ -276,21 +266,56 @@ test.describe('Comms MESH live log', () => {
     await expect(packetRow(page)).toBeVisible()
   })
 
-  test('fits a phone, and gets out of the map’s way to replay a packet', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 })
-    await page.goto('/comms/')
-    await waitForShellHydration(page)
-    await page.getByRole('button', { name: 'Toggle map sidebar' }).click()
-    await page.getByRole('button', { name: 'MESH', exact: true }).click()
+  test('goes from tab to tab, and is resized and folded, from the keyboard', async ({ page }) => {
+    await openMesh(page)
+    await traffic(page)
+      .getByRole('tab', { name: /^Traffic/ })
+      .focus()
+    await page.keyboard.press('ArrowLeft')
+    const nodes = traffic(page).getByRole('tab', { name: /^Nodes/ })
+    await expect(nodes).toBeFocused()
+    await expect(nodes).toHaveAttribute('aria-selected', 'true')
 
-    const legend = (await traffic(page).getByRole('button', { name: 'Information' }).boundingBox())!
-    expect(legend.x + legend.width).toBeLessThanOrEqual(375)
-    await expect(page.locator('#comms-side-menu')).toBeHidden()
+    const heightNow = async () => (await traffic(page).boundingBox())!.height
+    const before = await heightNow()
+    await traffic(page).getByRole('separator', { name: 'Panel height' }).press('ArrowUp')
+    await expect.poll(heightNow).toBeCloseTo(before + 30, 0)
+
+    await traffic(page).getByRole('button', { name: 'Fold panel' }).press('Enter')
+    await expect(traffic(page).getByRole('tabpanel')).toHaveCount(0)
+    expect(await heightNow()).toBeLessThan(60)
+    await nodes.press('Enter')
+    await expect.poll(heightNow).toBeCloseTo(before + 30, 0)
+  })
+
+  test('sits beside the sidebar, above the footer', async ({ page }) => {
+    await openMesh(page)
+    const box = (await traffic(page).boundingBox())!
+    const pane = (await page.locator('#msb-pane-search').boundingBox())!
+    const footer = (await page.locator('footer').first().boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(pane.x + pane.width)
+    expect(box.y + box.height).toBeLessThanOrEqual(footer.y + 1)
+  })
+
+  test('comes into view on a phone, and leaves part of the map to be seen', async ({ page }) => {
+    await openMeshOnPhone(page)
+    await expect(page.locator('body')).not.toHaveAttribute('data-sidebar-open')
 
     await packetRow(page).click()
-    await traffic(page).getByRole('button', { name: 'Replay on map', exact: true }).click()
-    await expect(page.locator('body')).not.toHaveAttribute('data-sidebar-open')
-    await expect(page.locator('canvas.maplibregl-canvas')).toBeFocused()
+    await expect(
+      traffic(page).getByRole('button', { name: 'Replay on map', exact: true }),
+    ).toBeVisible()
+    const box = (await traffic(page).boundingBox())!
+    expect(box.x + box.width).toBeLessThanOrEqual(375)
+    expect(box.y).toBeGreaterThan(150)
+    for (const tab of await traffic(page).getByRole('tab').all()) {
+      await expect(tab).toBeInViewport({ ratio: 1 })
+    }
+    expect(
+      await page
+        .locator('[role="tabpanel"]')
+        .evaluate((body) => body.scrollWidth - body.clientWidth),
+    ).toBeLessThanOrEqual(0)
   })
 })
 
@@ -345,16 +370,14 @@ test.describe('Comms MESH messages', () => {
 
   async function openAlice(page: Page): Promise<void> {
     await openMesh(page)
-    await openList(page, 'Channels')
-    await traffic(page)
-      .getByRole('button', { name: /^Alice/ })
-      .press('Enter')
+    // The panel is wide enough to show the only conversation beside its list.
+    await openTab(page, 'Direct')
   }
 
   async function violations(page: Page): Promise<string[]> {
     const results = await new AxeBuilder({ page })
       .withTags(WCAG_AA_TAGS)
-      .include('.mesh-live-log')
+      .include('.mesh-panel')
       .analyze()
     return results.violations.map(({ id }) => id)
   }
@@ -443,19 +466,14 @@ test.describe('Comms MESH messages', () => {
     await traffic(page).getByLabel('Password').fill('long enough')
     await page.keyboard.press('Enter')
     await expect(traffic(page).getByLabel('Message', { exact: true })).toBeVisible()
-    await traffic(page)
-      .getByRole('button', { name: /^Alice/ })
-      .click()
-    await traffic(page)
-      .getByRole('button', { name: /^Public/ })
-      .click()
+    await openTab(page, 'Channels')
     await traffic(page).getByRole('combobox', { name: 'Scope of Public' }).press('Enter')
     await expect(page.getByRole('option', { name: 'northeast' })).toBeVisible()
     expect(
       await violationsByTheme(
         page,
         ['dark', 'light', 'night', 'mint'],
-        ['.mesh-live-log', '.mesh-select-menu-popup'],
+        ['.mesh-panel', '.mesh-select-menu-popup'],
       ),
     ).toEqual([])
   })
@@ -489,14 +507,22 @@ test.describe('Comms MESH messages', () => {
     ).toBeLessThanOrEqual(0)
   })
 
-  test('fits a phone', async ({ page }) => {
-    await openAlice(page)
-    await page.setViewportSize({ width: 375, height: 667 })
-    const button = traffic(page).getByRole('button', { name: 'Sign in' })
+  test('fits a phone, where a conversation takes the list’s place', async ({ page }) => {
+    await openMeshOnPhone(page)
+    await openTab(page, 'Direct')
+    const alice = traffic(page).getByRole('button', { name: /^Alice/ })
+    await alice.press('Enter')
+    await expect(traffic(page).getByRole('heading', { name: 'Alice' })).toBeFocused()
+    await traffic(page).getByRole('button', { name: 'Sign in to send' }).press('Enter')
+    await expect(traffic(page).getByLabel('Username')).toBeFocused()
+    const button = traffic(page).getByRole('button', { name: 'Sign in', exact: true })
     await button.scrollIntoViewIfNeeded()
     const box = (await button.boundingBox())!
     expect(box.x).toBeGreaterThanOrEqual(0)
     expect(box.x + box.width).toBeLessThanOrEqual(375)
     expect(box.y + box.height).toBeLessThanOrEqual(667)
+    expect(await violations(page)).toEqual([])
+    await traffic(page).getByRole('button', { name: 'All contacts' }).press('Enter')
+    await expect(alice).toBeFocused()
   })
 })
