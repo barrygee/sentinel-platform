@@ -169,17 +169,34 @@ def live_hub(client, monkeypatch, tmp_path) -> Iterator[LiveHub]:
     try:
         yield hub
     finally:
-        hub.run(manifest_decode.shutdown_all())
-        hub.run(sdr_svc.shutdown_all())
-        rtl_tcp.close()
-        server.should_exit = True
-        thread.join(10)
-        loop.close()
-        for unsubscribers in manifest_decode._bus_unsubscribers.values():
-            for unsubscribe in unsubscribers:
-                unsubscribe()
-        manifest_decode._bus_unsubscribers.clear()
-        manifest_decode._manifests.clear()
+        try:
+            hub.run(manifest_decode.shutdown_all())
+            hub.run(sdr_svc.shutdown_all())
+            hub.run(_close_server(rtl_tcp))
+            server.should_exit = True
+            thread.join(10)
+            loop.close()
+        finally:
+            # Even when stopping fails, or the next test finds this one's stub.
+            _forget_every_kind()
+
+
+async def _close_server(server: asyncio.Server) -> None:
+    """Close `server` on its own loop.
+
+    asyncio servers aren't thread-safe: closed from the test's thread just as the
+    loop drops the last connection, one raises a TypeError.
+    """
+    server.close()
+
+
+def _forget_every_kind() -> None:
+    """Drop the decoder kinds the hub knows; they are kept in the module, not the app."""
+    for unsubscribers in manifest_decode._bus_unsubscribers.values():
+        for unsubscribe in unsubscribers:
+            unsubscribe()
+    manifest_decode._bus_unsubscribers.clear()
+    manifest_decode._manifests.clear()
 
 
 class StubDecoder:
