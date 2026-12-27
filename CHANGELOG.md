@@ -79,6 +79,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Leave Sentinel's own locations off the MESH map
 - Make the mesh map's labels the size of AIR's
 - Give the mesh its own chat column and a key on the map
+- Show a key icon on the mesh map's key button
 
 ### Bug Fixes
 
@@ -181,6 +182,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #906 from barrygee/fix/mesh-replay-whole-route
 - Merge pull request #907 from barrygee/feat/mesh-chat-design
 - Merge pull request #908 from barrygee/fix/decoder-stub-test-ports
+- Merge pull request #909 from barrygee/feat/mesh-key-icon
 
 ### Refactoring
 
@@ -241,6 +243,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the app without Sentinel's locations on MESH
 - Rebuild the app with whole paths and sharper menu text
 - Rebuild the app with the mesh chat, key and larger labels
+- Rebuild the app with the key icon and fainter messages
 
 ### Continuous Integration
 
@@ -253,6 +256,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Lay out the mesh scopes like the label tables
 - Give the mesh channel headings more room
 - Even out the text in the MESH messages and tabs
+- Make the chat's message backgrounds fainter
 
 ### Dependencies
 
