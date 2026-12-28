@@ -1166,7 +1166,7 @@
         "description": "A companion radio that is connected, or was.",
         "properties": {
           "connected": {
-            "description": "Its location can be changed only while it is connected",
+            "description": "Its name and location can be changed only while it is connected",
             "title": "Connected",
             "type": "boolean"
           },
@@ -2276,6 +2276,29 @@
           "longitude"
         ],
         "title": "RadioLocationResponse",
+        "type": "object"
+      },
+      "RadioNameRequest": {
+        "additionalProperties": false,
+        "description": "What a radio is to be called.",
+        "properties": {
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "publicKey": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Publickey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publicKey",
+          "name"
+        ],
+        "title": "RadioNameRequest",
         "type": "object"
       },
       "RadioPinRequest": {
@@ -5168,6 +5191,55 @@
           }
         },
         "summary": "Change Sending Login",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/sending/name": {
+      "put": {
+        "description": "Set a connected radio's own name, which it keeps. Nothing is transmitted.\n\n409 is a radio that isn't connected, or an unfit name. The other errors are those of sending a\nmessage, with the reason.",
+        "operationId": "set_radio_name_api_comms_mesh_sending_name_put",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mesh_sending",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Mesh Sending",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RadioNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Radio Name",
         "tags": [
           "comms",
           "meshcore"

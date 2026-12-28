@@ -85,6 +85,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show a drawn area of the mesh map closer up, live
 - Tidy the mesh chat and its sidebar buttons
 - Drag and resize the mesh's zoomed area by its frame
+- Rename the MeshCore companion radio from Settings
 
 ### Bug Fixes
 
@@ -199,6 +200,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #915 from barrygee/feat/mesh-chat-tidy
 - Merge pull request #916 from barrygee/feat/mesh-area-window
 - Merge pull request #917 from barrygee/fix/mesh-area-map-credit
+- Merge pull request #918 from barrygee/claude/laughing-albattani-ht1pzi
 
 ### Refactoring
 
@@ -268,6 +270,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the tidied mesh chat
 - Rebuild for the mesh's zoomed area
 - Rebuild without the zoomed area's map credit
+- Rebuild with the companion radio's name setting
 
 ### Continuous Integration
 
