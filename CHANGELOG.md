@@ -81,6 +81,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Give the mesh its own chat column and a key on the map
 - Show a key icon on the mesh map's key button
 - Draw moving packets as lines without a symbol on the end
+- Move the mesh chat to the sidebar and its key to Map layers
 
 ### Bug Fixes
 
@@ -188,6 +189,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #911 from barrygee/feat/mesh-lines-without-symbols
 - Merge remote-tracking branch 'origin/main' into style/mesh-chat-controls
 - Merge pull request #912 from barrygee/style/mesh-chat-controls
+- Merge pull request #913 from barrygee/feat/mesh-chat-rail-buttons
 
 ### Refactoring
 
@@ -252,6 +254,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the app with the larger chat lists
 - Rebuild the app with plain packet lines
 - Rebuild for the mesh map and chat styles
+- Rebuild for the mesh chat in the sidebar
 
 ### Continuous Integration
 
