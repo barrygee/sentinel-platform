@@ -558,6 +558,53 @@ test.describe('Comms MESH messages', () => {
     ).toBeLessThanOrEqual(0)
   })
 
+  for (const { kind, name } of [
+    { kind: 'CHANNELS', name: /^Public/ },
+    { kind: 'DIRECT', name: /^Alice/ },
+  ] as const) {
+    test(`shows times beside the messages in ${kind}, received left and sent right`, async ({
+      page,
+    }) => {
+      const place =
+        kind === 'CHANNELS' ? { channelName: 'Public', peerPublicKey: null } : { channelName: null }
+      const longText = 'A message long enough to take several lines of the chat. '.repeat(3)
+      const received = {
+        ...SENT_MESSAGE,
+        ...place,
+        id: 1,
+        direction: 'in',
+        status: 'received',
+        senderName: 'Alice',
+      }
+      const sent = { ...SENT_MESSAGE, ...place }
+      const messages = [
+        { ...sent, id: 4, text: longText },
+        { ...sent, id: 3 },
+        { ...received, id: 2, text: longText },
+        received,
+      ]
+      await page.route(/\/api\/comms\/mesh\/messages(\?|$)/, (route) =>
+        route.fulfill({ json: { messages } }),
+      )
+      await openMesh(page)
+      await chatButton(page, kind).click()
+      await chat(page).getByRole('button', { name }).click()
+
+      const entries = chat(page).getByRole('log').locator('.mesh-message')
+      await expect(entries).toHaveCount(4)
+      const sides = await entries.evaluateAll((items) =>
+        items.map((item) => {
+          const box = item.querySelector('.mesh-message-box')!.getBoundingClientRect()
+          const time = item.querySelector('time')!.getBoundingClientRect()
+          if (time.right <= box.left) return 'left'
+          return time.left >= box.right ? 'right' : 'over the box'
+        }),
+      )
+      expect(sides).toEqual(['left', 'left', 'right', 'right'])
+      expect(await violations(page)).toEqual([])
+    })
+  }
+
   test('fits a phone, where a conversation takes the list’s place', async ({ page }) => {
     await openMeshOnPhone(page)
     // Choosing MESH there put the sidebar away.
