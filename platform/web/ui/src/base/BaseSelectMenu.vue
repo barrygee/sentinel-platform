@@ -104,6 +104,8 @@ const props = defineProps<{
    * exposed menu controls.
    */
   customKeyboard?: boolean
+  /** `end` lets the menu grow leftwards past its trigger to fit its options (see `useTeleportedMenu`). */
+  menuAlign?: 'trigger' | 'end'
   /** Extra class(es) for the teleported menu element (a caller's own hook). */
   menuClass?: string
   /** Extra attributes for the teleported menu element (e.g. `role="listbox"` + its label). */
@@ -127,7 +129,7 @@ const {
   openMenu: openTeleportedMenu,
   toggleMenu: toggleTeleportedMenu,
   closeMenu,
-} = useTeleportedMenu({ menuElement: menuRef })
+} = useTeleportedMenu({ menuElement: menuRef, align: props.menuAlign })
 
 // Watching the ref (rather than wrapping open/close) catches every state
 // change, including the composable's own dismissals (outside click, scroll,

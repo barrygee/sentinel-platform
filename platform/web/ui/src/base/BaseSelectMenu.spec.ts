@@ -19,6 +19,7 @@ interface BaseSelectMenuTestProps {
   disabled?: boolean
   triggerRole?: 'button' | 'combobox'
   customKeyboard?: boolean
+  menuAlign?: 'trigger' | 'end'
   menuClass?: string
   menuAttrs?: Record<string, string>
 }
@@ -191,6 +192,23 @@ describe('BaseSelectMenu — open/close', () => {
     expect(menu.style.left).toBe('15px')
     expect(menu.style.top).toBe('48px')
     expect(menu.style.width).toBe('130px')
+  })
+
+  it('lets a menu lined up with the trigger’s end grow leftwards, but not off the screen', async () => {
+    const wrapper = mountMenu({ props: { menuAlign: 'end' } })
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(400)
+    const trigger = wrapper.find('.base-select-menu').element
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(250, 28, 130, 20))
+    await wrapper.find('.base-select-menu').trigger('click')
+    const { left, right, top, width, minWidth, maxWidth } = menuElement()!.style
+    expect({ left, right, top, width, minWidth, maxWidth }).toEqual({
+      left: '',
+      right: '20px',
+      top: '48px',
+      width: '',
+      minWidth: '130px',
+      maxWidth: '380px',
+    })
   })
 })
 
