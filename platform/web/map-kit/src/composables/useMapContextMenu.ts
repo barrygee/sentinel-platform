@@ -1,7 +1,18 @@
 import type { Map as MapLibreGlMap, MapMouseEvent } from 'maplibre-gl'
 import { formatLatitude, formatLongitude } from '@sentinel/map-kit/utils/locationUtils'
 
-export function useMapContextMenu() {
+/** Something a section's map offers in its right-click menu besides SET LOCATION. */
+export interface MapContextMenuItem {
+  /** Uppercase, as SET LOCATION is. */
+  label: string
+  onSelect: () => void
+}
+
+/**
+ * A map's right-click menu: SET LOCATION, then what `extraItems` gives, asked
+ * each time the menu opens.
+ */
+export function useMapContextMenu(extraItems: () => readonly MapContextMenuItem[] = () => []) {
   let _ctxMenu: HTMLElement | null = null
 
   function remove(): void {
@@ -13,6 +24,28 @@ export function useMapContextMenu() {
 
   function _onDocKeydown(ev: KeyboardEvent): void {
     if (ev.key === 'Escape') remove()
+  }
+
+  /** One of the section's own items: a pill like SET LOCATION's, in line under it. */
+  function buildExtraItem({ label, onSelect }: MapContextMenuItem): HTMLButtonElement {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = label
+    // 38px in, where SET LOCATION's pill starts beneath its mark, and up into the room round that.
+    button.style.cssText =
+      'display:block;margin:-9px 8px 0 38px;min-height:42px;padding:4px 12px 4px 24px;border:0;border-radius:6px;background:#000;color:rgba(255,255,255,0.7);font:inherit;letter-spacing:inherit;text-transform:inherit;white-space:nowrap;cursor:pointer'
+    button.addEventListener('mouseenter', () => {
+      button.style.opacity = '0.85'
+    })
+    button.addEventListener('mouseleave', () => {
+      button.style.opacity = ''
+    })
+    button.addEventListener('click', (domEvent) => {
+      domEvent.stopPropagation()
+      remove()
+      onSelect()
+    })
+    return button
   }
 
   function show(e: MapMouseEvent): void {
@@ -76,6 +109,7 @@ export function useMapContextMenu() {
       setLocation()
     })
     el.appendChild(setLocBtn)
+    el.append(...extraItems().map(buildExtraItem))
 
     document.body.appendChild(el)
     _ctxMenu = el

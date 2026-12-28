@@ -10,6 +10,13 @@ export interface LngLatBounds {
 
 /** Screen-pixel distance below which a pointer up/down pair counts as a tap, not a drag. */
 const TAP_MOVEMENT_THRESHOLD_PX = 6
+/** How long after drawing ends the click of its last press may still arrive. */
+const LAST_CLICK_WAIT_MS = 300
+
+/** Keep a click made to draw from also reaching what is on the map. */
+function swallowClick(event: Event): void {
+  event.stopPropagation()
+}
 
 function boundsFromCorners(cornerA: LngLat, cornerB: LngLat): LngLatBounds {
   return {
@@ -21,11 +28,11 @@ function boundsFromCorners(cornerA: LngLat, cornerB: LngLat): LngLatBounds {
 }
 
 /**
- * Draws a rectangle on `OfflineAreaMap` by dragging one corner to the
- * opposite corner, OR — the WCAG 2.5.7 no-drag alternative — two separate
- * taps/clicks, one per corner. A plain class rather than a MapLibre
- * `IControl`: it has no button of its own and lives only on this one map,
- * armed externally by `AreaSelector`'s "DRAW AREA" button.
+ * Draws a rectangle on a map by dragging one corner to the opposite corner,
+ * OR — the WCAG 2.5.7 no-drag alternative — two separate taps/clicks, one per
+ * corner. A plain class rather than a MapLibre `IControl`: it has no button of
+ * its own, and is armed by whichever one its host has (Settings › Offline
+ * Maps' "DRAW AREA", the mesh map's "ZOOM IN ON AREA").
  *
  * Pointer Events (not separate mouse/touch handlers) so mouse, touch and pen
  * share one code path. While armed, `dragPan`/`boxZoom`/`dragRotate`/
@@ -33,10 +40,13 @@ function boundsFromCorners(cornerA: LngLat, cornerB: LngLat): LngLatBounds {
  * panning/zooming the map, and the canvas's `touch-action` is set to `none` —
  * without that, the browser's own touch scroll/zoom gesture recognition still
  * claims a touch drag before MapLibre's handlers ever see it, which both
- * scrolls the settings panel underneath and fires `pointercancel` mid-drag.
+ * scrolls the page underneath and fires `pointercancel` mid-drag.
  * `disarm()` always restores everything, however the handler ends (finished,
  * cancelled, or the caller tearing down), so a stray unmount can never leave
  * the map stuck.
+ *
+ * The clicks that draw are kept from the map, or one ending on something
+ * clickable would also select it.
  *
  * Tracks exactly one pointer at a time (by id) so a second finger touching
  * down mid-drag (common on a phone while the first finger is still down)
@@ -121,6 +131,8 @@ export class RectangleDrawHandler {
     canvas.addEventListener('pointerup', handlePointerUp)
     canvas.addEventListener('pointercancel', handlePointerCancel)
     window.addEventListener('keydown', handleKeyDown, { capture: true })
+    canvas.addEventListener('click', swallowClick)
+    canvas.addEventListener('dblclick', swallowClick)
 
     this.restoreHandlers = () => {
       canvas.style.cursor = ''
@@ -130,6 +142,12 @@ export class RectangleDrawHandler {
       canvas.removeEventListener('pointerup', handlePointerUp)
       canvas.removeEventListener('pointercancel', handlePointerCancel)
       window.removeEventListener('keydown', handleKeyDown, { capture: true })
+      // The press that finishes a rectangle is followed by its click.
+      setTimeout(() => {
+        if (this.armed) return
+        canvas.removeEventListener('click', swallowClick)
+        canvas.removeEventListener('dblclick', swallowClick)
+      }, LAST_CLICK_WAIT_MS)
       if (wasDragPanEnabled) this.map.dragPan.enable()
       if (wasBoxZoomEnabled) this.map.boxZoom.enable()
       if (wasDragRotateEnabled) this.map.dragRotate.enable()
@@ -170,9 +188,12 @@ export class RectangleDrawHandler {
   }
 
   private handlePointerMove(event: PointerEvent): void {
-    if (event.pointerId !== this.activePointerId || !this.pointerDownAt) return
+    const isDragging = event.pointerId === this.activePointerId
+    // Between two clicks the rectangle follows the mouse, which touch has no way to do.
+    const firstCorner = (isDragging ? this.pointerDownAt : null) ?? this.tapPendingCorner
+    if (!firstCorner) return
     const point = this.map.unproject([event.offsetX, event.offsetY])
-    this.onPreview(boundsFromCorners(this.pointerDownAt, point))
+    this.onPreview(boundsFromCorners(firstCorner, point))
   }
 
   private handlePointerUp(event: PointerEvent): void {

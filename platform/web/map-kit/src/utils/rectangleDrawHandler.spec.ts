@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest'
 import type { Map as MapLibreGlMap, LngLat } from 'maplibre-gl'
 import { RectangleDrawHandler, type LngLatBounds } from './rectangleDrawHandler'
 
@@ -381,5 +381,52 @@ describe('RectangleDrawHandler', () => {
     expect(bundle.boxZoom.enable).toHaveBeenCalled()
     expect(bundle.dragRotate.enable).toHaveBeenCalled()
     expect(bundle.touchZoomRotate.enable).toHaveBeenCalled()
+  })
+
+  it('previews from the first tap to the mouse, until the second', () => {
+    handler.arm()
+    bundle.canvas.dispatch('pointermove', pointerEvent({ offsetX: 5, offsetY: 5 }))
+    expect(onPreview).not.toHaveBeenCalled()
+    const tap = pointerEvent({ offsetX: 10, offsetY: 40, clientX: 10, clientY: 40 })
+    bundle.canvas.dispatch('pointerdown', tap)
+    bundle.canvas.dispatch('pointerup', tap)
+    bundle.canvas.dispatch('pointermove', pointerEvent({ offsetX: 30, offsetY: 20 }))
+    expect(onPreview).toHaveBeenLastCalledWith({ west: 10, east: 30, south: 20, north: 40 })
+  })
+
+  describe('the clicks that draw', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    /** Whether the map would hear of a click or double click made now. */
+    const reachesMap = (type: 'click' | 'dblclick') => {
+      const stopPropagation = vi.fn()
+      bundle.canvas.dispatch(type, { stopPropagation })
+      return stopPropagation.mock.calls.length === 0
+    }
+
+    it.each(['click', 'dblclick'] as const)('keeps a %s from the map only to draw', (type) => {
+      expect(reachesMap(type)).toBe(true)
+      handler.arm()
+      expect(reachesMap(type)).toBe(false)
+      handler.disarm()
+      // The one that ended the drawing is still on its way.
+      vi.advanceTimersByTime(299)
+      expect(reachesMap(type)).toBe(false)
+      vi.advanceTimersByTime(1)
+      expect(reachesMap(type)).toBe(true)
+    })
+
+    it('goes on keeping them when drawing starts again at once', () => {
+      handler.arm()
+      handler.disarm()
+      handler.arm()
+      vi.advanceTimersByTime(300)
+      expect(reachesMap('click')).toBe(false)
+    })
   })
 })

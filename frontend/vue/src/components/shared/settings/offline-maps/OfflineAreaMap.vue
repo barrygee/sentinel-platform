@@ -73,7 +73,10 @@ import {
   loadWorldOutline,
   type WorldOutlineGeoJson,
 } from '@sentinel/map-kit/natural-earth/worldOutline'
-import { RectangleDrawHandler, type LngLatBounds } from './rectangleDrawHandler'
+import {
+  RectangleDrawHandler,
+  type LngLatBounds,
+} from '@sentinel/map-kit/utils/rectangleDrawHandler'
 import { RectangleResizeHandler } from './rectangleResizeHandler'
 import BaseZoomButtons from '@sentinel/ui/base/BaseZoomButtons.vue'
 

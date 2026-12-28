@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest'
 import type { Map as MapLibreGlMap } from 'maplibre-gl'
 import { RectangleResizeHandler } from './rectangleResizeHandler'
-import type { LngLatBounds } from './rectangleDrawHandler'
+import type { LngLatBounds } from '@sentinel/map-kit/utils/rectangleDrawHandler'
 
 type MapEventHandler = (event: unknown) => void
 

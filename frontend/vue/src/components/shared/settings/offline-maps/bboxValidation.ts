@@ -1,4 +1,4 @@
-import type { LngLatBounds } from './rectangleDrawHandler'
+import type { LngLatBounds } from '@sentinel/map-kit/utils/rectangleDrawHandler'
 
 /** Per-edge validation messages for `BboxFields`, or `null` where an edge is fine. */
 export interface BboxFieldErrors {

@@ -120,7 +120,7 @@ vi.mock('maplibre-gl', () => {
 })
 
 import OfflineAreaMap from './OfflineAreaMap.vue'
-import type { LngLatBounds } from './rectangleDrawHandler'
+import type { LngLatBounds } from '@sentinel/map-kit/utils/rectangleDrawHandler'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 import { previewTilesTransform } from '@sentinel/map-kit/utils/mapStyle'
