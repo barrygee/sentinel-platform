@@ -136,6 +136,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Line up the radio's latitude and longitude fields
 - Put the radio's save buttons at the end of their fields
 - Leave times out of the channels list
+- Give every scroll bar one dark colour per theme
 
 ### Chores
 
@@ -222,6 +223,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge branch 'main' into feat/mesh-nodes-side-panel
 - Merge pull request #923 from barrygee/feat/mesh-nodes-side-panel
 - Merge pull request #924 from barrygee/fix/mesh-channel-list-times
+- Merge pull request #925 from barrygee/fix/mesh-scrollbar-colour
 
 ### Refactoring
 
@@ -298,6 +300,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the mesh's nodes in the side panel
 - Rebuild with the message times beside their boxes
 - Rebuild without times in the channels list
+- Rebuild with one scroll bar colour per theme
 
 ### Continuous Integration
 
