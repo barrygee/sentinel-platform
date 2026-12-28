@@ -87,11 +87,12 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Drag and resize the mesh's zoomed area by its frame
 - Filter traffic to the operator's own radios
 - Start direct messages, announce the radio and reply on channels
+- Rename the MeshCore companion radio from Settings
 - Fold away the blocks of a packet's details
 - Resize the mesh's zoomed area by its corners
-- Rename the MeshCore companion radio from Settings
-- Show message times beside their boxes
 - List the mesh's traffic in the left side panel
+- Move the mesh's nodes into the side panel
+- Show message times beside their boxes
 
 ### Bug Fixes
 
@@ -211,12 +212,14 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #917 from barrygee/fix/mesh-area-map-credit
 - Merge pull request #918 from barrygee/claude/laughing-albattani-ht1pzi
 - Merge branch 'main' into feat/mesh-messages-own-traffic
-- Merge the messages branch into feat/mesh-packet-blocks-area-corners
 - Merge pull request #919 from barrygee/feat/mesh-messages-own-traffic
+- Merge the messages branch into feat/mesh-packet-blocks-area-corners
 - Merge pull request #920 from barrygee/feat/mesh-packet-blocks-area-corners
 - Merge pull request #921 from barrygee/feat/mesh-traffic-side-panel
 - Merge branch 'main' into feat/mesh-chat-times-outside
 - Merge pull request #922 from barrygee/feat/mesh-chat-times-outside
+- Merge branch 'main' into feat/mesh-nodes-side-panel
+- Merge pull request #923 from barrygee/feat/mesh-nodes-side-panel
 
 ### Refactoring
 
@@ -287,10 +290,11 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the mesh's zoomed area
 - Rebuild without the zoomed area's map credit
 - Rebuild with the mesh's messages and own-traffic filter
-- Rebuild with the packet details and area corners
 - Rebuild with the companion radio's name setting
-- Rebuild with the message times beside their boxes
+- Rebuild with the packet details and area corners
 - Rebuild with the mesh's traffic in the side panel
+- Rebuild for the mesh's nodes in the side panel
+- Rebuild with the message times beside their boxes
 
 ### Continuous Integration
 
@@ -306,6 +310,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Make the chat's message backgrounds fainter
 - Enlarge the chat's lists and drop the strip behind its tabs
 - Tidy the mesh map's key, dots, status and chat
+- Set opened rows in the type of the other sections
 
 ### Dependencies
 
