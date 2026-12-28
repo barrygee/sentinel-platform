@@ -26,6 +26,8 @@ export interface SidebarFilterSubTab {
    * parent rather than a sibling.
    */
   nested?: boolean
+  /** How many messages in it are unread, shown on its button when there are any. */
+  unread?: number
 }
 
 /** A section's FILTER sub-tabs. Store access happens inside each call, never at registration. */

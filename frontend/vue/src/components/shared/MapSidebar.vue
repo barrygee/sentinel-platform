@@ -14,7 +14,7 @@
         :data-tab="tab.id"
         tooltip-side="right"
         :tooltip="tab.label"
-        :accessible-name="tab.label"
+        :accessible-name="withUnread(tab.label, tab.id === 'search' ? foldedUnread : 0)"
         :aria-expanded="activeTab === tab.id && open"
         :aria-controls="SIDEBAR_PANE_IDS[tab.id]"
         @click="toggleRailTab(tab.id)"
@@ -61,6 +61,7 @@
         </svg>
         <!-- a section-only tab (e.g. Space's PASSES) brings its own glyph -->
         <component :is="tab.icon" v-else-if="tab.icon" />
+        <SidebarUnreadCount v-if="tab.id === 'search' && foldedUnread" :count="foldedUnread" />
       </BaseIconButton>
 
       <!-- Category sub-tabs: rail buttons shown beneath the FILTER tab while it
@@ -70,11 +71,11 @@
            shows. Comms = its two data layers (APRS / repeaters),
            also single-select: the chosen tab is the one layer the map draws
            (each is hundreds of markers, so they are never stacked) and the
-           pane lists it. They sit on the
+           pane lists it, with MESH's CHANNELS and DIRECT opening its chat in the pane. They sit on the
            rail's own dark ground like the tabs, and whichever is open or
            selected is a touch lighter (`.msb-rail-btn-active` below). -->
       <BaseIconButton
-        v-for="sub in tab.id === 'search' && activeTab === 'search' && open ? filterSubTabs : []"
+        v-for="sub in tab.id === 'search' && areFilterSubTabsShown ? filterSubTabs : []"
         :key="`sub-${sub.id}`"
         class="msb-rail-btn msb-rail-subbtn"
         :class="{ 'msb-rail-btn-active': sub.active, 'msb-rail-subbtn-nested': sub.nested }"
@@ -84,11 +85,12 @@
         :data-filter-cat="sub.id"
         tooltip-side="right"
         :tooltip="sub.label"
-        :accessible-name="sub.label"
+        :accessible-name="withUnread(sub.label, sub.unread)"
         :aria-pressed="sub.active"
         @click="selectFilterSubTab(sub)"
       >
         <component :is="sub.icon" :category="sub.id" />
+        <SidebarUnreadCount v-if="sub.unread" :count="sub.unread" />
       </BaseIconButton>
     </template>
   </div>
@@ -144,11 +146,13 @@
 <script setup lang="ts">
 import { ref, computed, watchEffect, type Component } from 'vue'
 import NotificationsPanel from './NotificationsPanel.vue'
+import SidebarUnreadCount from './SidebarUnreadCount.vue'
 import TrackingPanel from './TrackingPanel.vue'
 import FilterFunnelIcon from '@sentinel/ui/icons/FilterFunnelIcon.vue'
 import BaseIconButton from '@sentinel/ui/base/BaseIconButton.vue'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import { useNotificationsStore } from '@sentinel/shell-api/stores/notifications'
+import { shownSidebarPane } from '@sentinel/shell-api/composables/shownSidebarPane'
 import { SIDEBAR_PANE_IDS } from '@sentinel/shell-api/constants/sidebarPanes'
 import {
   getSidebarFilterSubTabs,
@@ -192,7 +196,7 @@ const open = ref(_restoreOpen())
 const activeTab = ref<SidebarTab>(_restoreTab(_activeDomain))
 
 // Whether there is a panel beside the rail. Open on FILTER in a section with nothing to put
-// there just now (Comms's MESH), the rail has its sub-tabs and the map keeps the panel's room.
+// there just now (Comms's MESH with its chat shut), the rail has its sub-tabs and the map keeps the panel's room.
 const isPanelShown = computed(
   () =>
     open.value &&
@@ -207,6 +211,10 @@ const isPanelShown = computed(
 watchEffect(() => {
   document.body.toggleAttribute('data-sidebar-rail-open', open.value)
   document.body.toggleAttribute('data-sidebar-open', isPanelShown.value)
+})
+// And to the sections, for contents of theirs that must know whether they are seen.
+watchEffect(() => {
+  shownSidebarPane.value = isPanelShown.value ? activeTab.value : null
 })
 
 interface RailTab {
@@ -244,6 +252,19 @@ const filterSubTabs = computed<RailFilterSubTab[]>(() => {
     select: () => section.select(subTab.id),
   }))
 })
+
+const areFilterSubTabsShown = computed(() => activeTab.value === 'search' && open.value)
+// While the sub-tabs are folded away, FILTER says what is unread in them.
+const foldedUnread = computed(() =>
+  areFilterSubTabsShown.value
+    ? 0
+    : filterSubTabs.value.reduce((total, { unread = 0 }) => total + unread, 0),
+)
+
+/** A button's accessible name, with how much in it is unread. */
+function withUnread(label: string, unread = 0): string {
+  return unread > 0 ? `${label}, ${unread} unread` : label
+}
 
 // Pick a FILTER category from a rail sub-tab: open the panel on the FILTER tab,
 // then let the section apply it (show just that list, or draw that layer).

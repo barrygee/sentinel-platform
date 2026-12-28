@@ -9,6 +9,9 @@ import { useSpaceStore } from '@sentinel/section-space/stores/space'
 import { useSeaStore } from '@sentinel/section-sea/stores/sea'
 import { useCommsStore } from '@sentinel/section-comms/stores/comms'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
+import { useMeshMessagesStore } from '@sentinel/meshcore/stores/meshMessagesStore'
+import { ALICE_KEY, meshMessage, meshSending } from '@sentinel/meshcore/testing/meshFixtures'
+import { shownSidebarPane } from '@sentinel/shell-api/composables/shownSidebarPane'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import {
   registerSidebarFilterSubTabs,
@@ -585,6 +588,50 @@ describe('MapSidebar', () => {
           .findAll('.msb-rail-subbtn.msb-rail-btn-active')
           .map((subTab) => subTab.attributes('data-filter-cat'))
         expect(litCategories).toEqual(['aprs', 'aprs:all'])
+      })
+
+      it('says how much is unread in CHANNELS and DIRECT, and on FILTER while they are folded away', async () => {
+        vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
+        const wrapper = await openCommsFilter()
+        await wrapper.get('[data-filter-cat="mesh"]').trigger('click')
+        const messages = useMeshMessagesStore()
+        messages.receive([meshMessage(1)], meshSending())
+        messages.messages = [
+          meshMessage(4, { channelName: null, peerPublicKey: ALICE_KEY }),
+          meshMessage(3),
+          meshMessage(2),
+        ]
+        await flushPromises()
+        /** A button's accessible name, and the count drawn on it. */
+        const shownOn = (selector: string) => {
+          const button = wrapper.get(selector)
+          return [button.attributes('aria-label'), button.text()]
+        }
+        expect(shownOn('[data-filter-cat="mesh:channels"]')).toEqual(['CHANNELS, 2 unread', '2'])
+        expect(shownOn('[data-filter-cat="mesh:direct"]')).toEqual(['DIRECT, 1 unread', '1'])
+        expect(shownOn('[data-tab="search"]')).toEqual(['FILTER', ''])
+        expect(await axe(wrapper.element)).toHaveNoViolations()
+
+        await wrapper.get('[data-tab="alerts"]').trigger('click')
+        expect(shownOn('[data-tab="search"]')).toEqual(['FILTER, 3 unread', '3'])
+        expect(shownOn('[data-tab="alerts"]')).toEqual(['ALERTS', ''])
+        await wrapper.get('[data-tab="alerts"]').trigger('click')
+        expect(shownOn('[data-tab="search"]')).toEqual(['FILTER, 3 unread', '3'])
+      })
+
+      it('tells the sections which pane is on screen', async () => {
+        vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
+        const wrapper = await openCommsFilter()
+        const choose = (selector: string) => wrapper.get(selector).trigger('click')
+        expect(shownSidebarPane.value).toBe('search')
+        await choose('[data-filter-cat="mesh"]')
+        expect(shownSidebarPane.value).toBeNull()
+        await choose('[data-filter-cat="mesh:channels"]')
+        expect(shownSidebarPane.value).toBe('search')
+        await choose('[data-tab="alerts"]')
+        expect(shownSidebarPane.value).toBe('alerts')
+        await choose('[data-tab="alerts"]')
+        expect(shownSidebarPane.value).toBeNull()
       })
 
       it('shows no panel beside the rail for MESH, which has none, until another is chosen', async () => {
