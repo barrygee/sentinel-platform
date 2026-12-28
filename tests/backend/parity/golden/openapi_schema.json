@@ -4952,6 +4952,45 @@
         ]
       }
     },
+    "/api/comms/mesh/sending/announcement": {
+      "post": {
+        "description": "Have the companion radio tell everyone in reach who it is, once. It can only be written to by those who heard.\n\nThe errors are those of sending a message, with the reason; 429 is also one too soon after the last.",
+        "operationId": "announce_radio_api_comms_mesh_sending_announcement_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mesh_sending",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Mesh Sending",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Announce Radio",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
     "/api/comms/mesh/sending/channel-scope": {
       "put": {
         "description": "Limit a channel's messages to one scope, so that repeaters set to it pass them on.\n\n403 is a browser that hasn't signed in, and 409 that it can't be set, with the reason.",

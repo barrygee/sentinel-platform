@@ -127,10 +127,19 @@ Edits to the config don't ask for the transmit login. Passwords, the radio's PIN
 Transmit is off until you set a username and password.
 
 1. Open **Settings › COMMS › MESH › Transmit**, type a **Username** and a **Password** of at least 8 characters, and click **TURN ON TRANSMIT**. There are no default ones. The browser you set them from can now transmit.
-2. In **COMMS › MESH**, click **Channels** or **Direct** in the left menu and choose a channel or contact. They are the ones set up on your radio; add more in the MeshCore app.
+2. In **COMMS › MESH**, click **Channels** or **Direct** in the left menu and choose a channel or contact. Channels are the ones set up on your radio; add more in the MeshCore app. To write to someone new, click **New message** in **Direct**. To answer someone on a channel, click the arrow on their message.
 3. Write the message and click **Send**.
 
 Any other browser asks you to sign in once, then can transmit from then on. Changing the password signs out every browser but the one you change it from: do that if you lose a device. The login is only for transmitting. Without it, anyone on your network could transmit from your radio.
+
+### Direct messages
+
+A MeshCore radio can only write to, and read messages from, the people in its contacts, and the same goes for theirs. So both of you need the other:
+
+- **Them in yours:** sending someone a message adds them to your radio's contacts. **New message** lists everyone Sentinel has heard announce themselves.
+- **You in theirs:** click **Announce** in **Direct**. Your radio tells everyone in reach who it is, once. You can do this every 10 minutes at most, as every repeater passes it on. Some people's radios only add new contacts by hand.
+
+A message from someone who isn't in your contacts can't be read by your radio, so it doesn't appear.
 
 What it says under your message:
 

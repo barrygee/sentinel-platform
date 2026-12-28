@@ -187,6 +187,7 @@ Profile `sentinel`.
 | DELETE | `/api/comms/mesh/sending/scopes/{name}` | `browser` | `default` | Comms: removing a MeshCore scope, or a radio that isn't connected, from its list (only from a browser signed in to send). |
 | PUT | `/api/comms/mesh/sending/channel-scope` | `browser` | `mesh_transmit` | Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's default scope and location (only from a browser signed in to send). |
 | PUT | `/api/comms/mesh/sending/default-scope` | `browser` | `mesh_transmit` | Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's default scope and location (only from a browser signed in to send). |
+| POST | `/api/comms/mesh/sending/announcement` | `browser` | `mesh_transmit` | Comms: having the MeshCore companion radio announce itself, once (only from a browser signed in to send). |
 | GET | `/api/comms/mesh/sending/radios` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | DELETE | `/api/comms/mesh/sending/radios/{public_key}` | `browser` | `default` | Comms: removing a MeshCore scope, or a radio that isn't connected, from its list (only from a browser signed in to send). |
 | PUT | `/api/comms/mesh/sending/location` | `browser` | `mesh_transmit` | Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's default scope and location (only from a browser signed in to send). |
