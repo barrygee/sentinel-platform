@@ -3,7 +3,7 @@
     <path
       d="M6.6 7.4 12 2M9.2 4.8l1.9 1.9M7.4 9.7a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0Z"
       stroke="currentColor"
-      stroke-width="1.3"
+      stroke-width="0.95"
       stroke-linecap="round"
       stroke-linejoin="round"
     />

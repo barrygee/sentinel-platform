@@ -48,6 +48,12 @@ export interface TeleportedMenuOptions {
    * moment of the event.
    */
   menuElement?: Ref<HTMLElement | null>
+  /**
+   * `end` lines the menu up with the trigger's right edge and lets it grow
+   * leftwards to fit its options, for a trigger near the right of the screen.
+   * By default the menu is exactly as wide as its trigger.
+   */
+  align?: 'trigger' | 'end'
 }
 
 export function useTeleportedMenu(options: TeleportedMenuOptions = {}) {
@@ -65,11 +71,19 @@ export function useTeleportedMenu(options: TeleportedMenuOptions = {}) {
     if (!triggerElement) return
     /* v8 ignore stop */
     const rect = triggerElement.getBoundingClientRect()
-    menuStyle.value = {
-      left: rect.left + 'px',
-      top: rect.bottom + 'px',
-      width: rect.width + 'px',
-    }
+    menuStyle.value =
+      options.align === 'end'
+        ? {
+            right: document.documentElement.clientWidth - rect.right + 'px',
+            top: rect.bottom + 'px',
+            minWidth: rect.width + 'px',
+            maxWidth: rect.right + 'px',
+          }
+        : {
+            left: rect.left + 'px',
+            top: rect.bottom + 'px',
+            width: rect.width + 'px',
+          }
     menuOpen.value = true
     openedAtMs = Date.now()
   }
