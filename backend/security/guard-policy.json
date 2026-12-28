@@ -530,11 +530,12 @@
             "group": "mesh_transmit"
         },
         {
-            "note": "Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's default scope and location (only from a browser signed in to send).",
+            "note": "Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's name, default scope and location (only from a browser signed in to send).",
             "paths": [
                 "/api/comms/mesh/sending/channel-scope",
                 "/api/comms/mesh/sending/scopes",
                 "/api/comms/mesh/sending/default-scope",
+                "/api/comms/mesh/sending/name",
                 "/api/comms/mesh/sending/location"
             ],
             "methods": ["PUT", "POST"],

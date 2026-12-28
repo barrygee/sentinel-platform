@@ -420,6 +420,14 @@
     ]
   },
   {
+    "path": "/api/comms/mesh/sending/name",
+    "type": "Route",
+    "name": "set_radio_name",
+    "methods": [
+      "PUT"
+    ]
+  },
+  {
     "path": "/api/comms/mesh/sending/location",
     "type": "Route",
     "name": "set_radio_location",

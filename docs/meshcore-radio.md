@@ -19,6 +19,15 @@ COMMS can show the MeshCore mesh your own companion radio hears: nodes on the ma
 
 Once the radio is connected, the line under its name in **Settings › COMMS › MESH › Companion Radio** gives its battery. Click the pencil beside it for its storage, model, firmware, how long it has been running and the radio noise around it. Sentinel asks the radio for these every five minutes, and nothing is transmitted. The percentage is worked out from the voltage, so it is only a guide, and reads high while the radio is charging. What a radio doesn't report is left out.
 
+## Rename the radio
+
+With [transmit on](#transmit-messages) and the radio connected:
+
+1. Open **Settings › COMMS › MESH › Companion Radio** and click the pencil beside the radio.
+2. Change its **Name**, up to 31 characters (accents and emoji count as more than one), and click **SAVE NAME TO RADIO**.
+
+The radio keeps the name, and saving it transmits nothing. Others see it when the radio next announces itself, and on the channel messages you transmit from then on. A Bluetooth scan may show the old name until the radio restarts.
+
 ## Set your radios' locations
 
 The map shows a radio where the radio itself says it is; Sentinel's own location isn't used. Set it in the MeshCore app, or in Sentinel once [transmit is on](#transmit-messages):
