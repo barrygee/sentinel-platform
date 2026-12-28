@@ -89,18 +89,18 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 - Sentinel's own locations, yours and your other hosts', aren't on this map. They are on every other one.
 - **Mesh Label Fields** chooses what each node's label on the map shows: its symbol and name to begin with, and its role, when it was last heard, the start of its key and its position if you want them. Labels show from zoom 9; further out there are only the dots, and the label of a node you point at or click.
 
-## The panel under the map
+## The lists beside the map
 
-**COMMS › MESH** has a panel along the bottom of the map with two tabs, **Traffic** and **Nodes**. Your messages are in the [chat](#the-chat), in the left menu. Drag its top edge to resize it, or fold it away with the arrow at its end. The key button, under **Map layers** in the right-hand menu, opens what the colours and symbols mean, and the mesh's figures, at the top right of the map. It stays open while you use the map, until you click it again or press Escape.
+**Traffic**, under **MESH** in the left menu, opens the packets in the panel beside it, and your messages are in the [chat](#the-chat) under it. Click the open one again, or **MESH**, to close it. The **Nodes** are in a bar along the bottom of the map: open it with the arrow at its end, and drag its top edge to resize it. The key button, under **Map layers** in the right-hand menu, opens what the colours and symbols mean, and the mesh's figures, at the top right of the map. It stays open while you use the map, until you click it again or press Escape.
 
-**Traffic** lists every packet heard, newest first. At the end of the list, **Show older packets** goes further back, as far as **Mesh History** keeps them.
+**Traffic** lists every packet heard, newest first: when, what it is, who sent it, how many hops it made and how many heard it. At the end of the list, **Show older packets** goes further back, as far as **Mesh History** keeps them.
 
 The search and the filter button beside it narrow the packets, in the list and on the map, by name, channel, message, node or type.
 
-- **Click a repeater, companion or other node on the map** to list only the packets it sent, passed on or received. Each one says which. **Show all traffic** goes back to everything. While the list is for one node, the map draws only its traffic too.
+- **Click a repeater, companion or other node on the map** to open **Traffic** with only the packets it sent, passed on or received. Each one says which. **Show all traffic** goes back to everything. While the list is for one node, the map draws only its traffic too.
 - **Messages you transmit** show as rings spreading from your radio, if its location is set. A channel message is also listed as **Transmitted**, and drawn along its path each time your radio or an MQTT broker hears a repeater pass it on.
 - **The dashed lines out from your radio** are the way a message you transmit is expected to go, by which nodes have heard each other lately: from repeater to repeater for a channel message, and the shortest way to the person for a direct one. They stay on the map for a few seconds, then fade. Your radio can't tell how far a message really went, so they are a best guess. A solid line is a step that was heard. **Mesh Uncertain Hops** turns the dashed ones off.
-- **Click a packet** to draw its path on the map and see its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. **Decoded payload** has what the packet says, such as a channel message's whole text or a node's advert, and says so when it is encrypted. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
+- **Click a packet** to draw its path on the map and see its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. Each heading opens and closes, and stays that way for the next packet. **Decoded payload** has what the packet says, such as a channel message's whole text or a node's advert, and says so when it is encrypted. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
 - **Replay on map**, in a packet's details, draws its whole way on the map again, step by step. Every step stays on the map until the last is made, then they fade together. It works when at least two places on the packet's path are known.
 
 ## Zoom in on an area
