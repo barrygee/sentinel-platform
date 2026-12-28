@@ -82,7 +82,7 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 
 ## The panel under the map
 
-**COMMS › MESH** has a panel along the bottom of the map with two tabs, **Traffic** and **Nodes**, and a button for the [chat](#the-chat). Drag its top edge to resize it, or fold it away with the arrow at its end. The key button, at the top left of the map, opens what the colours and symbols mean, and the mesh's figures. It stays open while you use the map, until you click it again or press Escape.
+**COMMS › MESH** has a panel along the bottom of the map with two tabs, **Traffic** and **Nodes**. Your messages are in the [chat](#the-chat), in the left menu. Drag its top edge to resize it, or fold it away with the arrow at its end. The key button, under **Map layers** in the right-hand menu, opens what the colours and symbols mean, and the mesh's figures, at the top right of the map. It stays open while you use the map, until you click it again or press Escape.
 
 **Traffic** lists every packet heard, newest first. At the end of the list, **Show older packets** goes further back, as far as **Mesh History** keeps them.
 
@@ -96,12 +96,11 @@ The search and the filter button beside it narrow the packets, in the list and o
 
 ## The chat
 
-**Chat**, at the end of the panel under the map, opens your messages down the right of the map, with a tab each for **Channels** and **Direct** messages. The number on it is how many messages this browser hasn't shown you yet.
+**Channels** and **Direct**, under **MESH** in the left menu, open your messages in the panel beside it. Click the open one again, or **MESH**, to close it. The number on each is how many messages this browser hasn't shown you yet; with the menu folded, **FILTER** has the total.
 
 - Choose a channel or a person to read their messages, and use the arrow beside the name to go back to the list. A line marked **New** shows where you left off.
 - **Jump to latest** appears while you are reading further up.
-- Drag the chat's left edge to resize it. When it is wide enough, the list stays beside the messages.
-- On a phone, or in a narrow window, the chat takes the map's place until you close it.
+- On a phone, or in a narrow window, the chat takes the map's place until you close it. Open the left menu with the button in the footer.
 
 ## In the config file
 
@@ -117,7 +116,7 @@ Edits to the config don't ask for the transmit login. Passwords, the radio's PIN
 Transmit is off until you set a username and password.
 
 1. Open **Settings › COMMS › MESH › Transmit**, type a **Username** and a **Password** of at least 8 characters, and click **TURN ON TRANSMIT**. There are no default ones. The browser you set them from can now transmit.
-2. In **COMMS › MESH**, click **Chat**, open **Channels** or **Direct** and choose a channel or contact. They are the ones set up on your radio; add more in the MeshCore app.
+2. In **COMMS › MESH**, click **Channels** or **Direct** in the left menu and choose a channel or contact. They are the ones set up on your radio; add more in the MeshCore app.
 3. Write the message and click **Send**.
 
 Any other browser asks you to sign in once, then can transmit from then on. Changing the password signs out every browser but the one you change it from: do that if you lose a device. The login is only for transmitting. Without it, anyone on your network could transmit from your radio.
@@ -141,7 +140,7 @@ What it says under your message:
 A repeater can be set to pass on only the messages of certain MeshCore regions. A **scope** is the name of one, so a channel's messages may need the right scope to travel further than the first repeater. Ask whoever runs your local repeaters which they use.
 
 1. Open **Settings › COMMS › MESH › Channels & Scopes**. Sign in if it asks, then type the scope's name, with or without its `#`, and click **Add**. Scopes are always saved in lower case.
-2. Choose one for each channel, under **Channels** in the same place or at the top of the channel in **COMMS › MESH › Chat**, where **Add a scope…** adds one and chooses it. It is saved at once, for every browser.
+2. Choose one for each channel, under **Channels** in the same place or at the top of the channel in **COMMS › MESH › Channels**, where **Add a scope…** adds one and chooses it. It is saved at once, for every browser.
 3. Under **Radio's own setting**, choose the scope the radio falls back on, or **None**. The radio keeps this one itself, so the MeshCore app shows it too.
 
 **The radio's own setting** leaves a channel to that default. Direct messages always use it. If the radio's firmware is too old for scopes, a message that needs one isn't transmitted, and Sentinel says so. A scope that a channel uses can't be removed until the channel has another. Private regions, whose names start with `$`, aren't supported.
