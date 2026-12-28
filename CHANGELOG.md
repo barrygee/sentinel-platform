@@ -123,6 +123,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Keep the whole path of a replay or sent message on the map
 - Sharpen the main nav and side menu text
 - Keep a mesh node's label on its dot
+- Leave the map credit off the mesh's zoomed area
 
 ### Chores
 
@@ -197,6 +198,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #914 from barrygee/feat/mesh-area-zoom
 - Merge pull request #915 from barrygee/feat/mesh-chat-tidy
 - Merge pull request #916 from barrygee/feat/mesh-area-window
+- Merge pull request #917 from barrygee/fix/mesh-area-map-credit
 
 ### Refactoring
 
@@ -265,6 +267,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the mesh map's zoomed area
 - Rebuild for the tidied mesh chat
 - Rebuild for the mesh's zoomed area
+- Rebuild without the zoomed area's map credit
 
 ### Continuous Integration
 
