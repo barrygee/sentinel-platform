@@ -431,12 +431,6 @@ describe('App', () => {
       expect(sidebarSpies.switchTab).not.toHaveBeenCalled()
     })
 
-    it('opens the FILTER pane when a section has something to show in it', () => {
-      mountApp()
-      document.dispatchEvent(new CustomEvent('sentinel:show-filter-pane'))
-      expect(sidebarSpies.switchTab).toHaveBeenCalledExactlyOnceWith('search')
-    })
-
     it('opens the search tab on comms-open-repeater, so the clicked marker’s row is on screen', () => {
       mountApp()
       document.dispatchEvent(

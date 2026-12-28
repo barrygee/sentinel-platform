@@ -630,11 +630,20 @@ test.describe('Comms MESH messages', () => {
 test.describe('Comms MESH zoomed area', () => {
   const zoomedArea = (page: Page) => page.getByRole('region', { name: 'Zoomed area', exact: true })
   const areaButton = (page: Page) => page.getByRole('button', { name: 'Zoom in on area' })
+  const layersButton = (page: Page) => page.getByRole('button', { name: 'Map layers' })
   const boxOf = async (page: Page) => (await zoomedArea(page).boundingBox())!
+
+  async function dragBy(page: Page, from: [number, number], by: [number, number]): Promise<void> {
+    await page.mouse.move(...from)
+    await page.mouse.down()
+    await page.mouse.move(from[0] + by[0], from[1] + by[1], { steps: 5 })
+    await page.mouse.up()
+  }
 
   /** Draw the middle of the map, from the keyboard. */
   async function openZoomedArea(page: Page): Promise<void> {
     await openMesh(page)
+    await layersButton(page).click()
     await areaButton(page).focus()
     await page.keyboard.press('Enter')
     await expect(page.getByText('Drag over an area')).toBeVisible()
@@ -652,69 +661,83 @@ test.describe('Comms MESH zoomed area', () => {
     page,
   }) => {
     await openMesh(page)
+    await expect(areaButton(page)).toBeHidden()
+    await layersButton(page).click()
     await areaButton(page).click()
-    await page.mouse.move(400, 200)
-    await page.mouse.down()
-    await page.mouse.move(600, 330, { steps: 4 })
-    await page.mouse.up()
-    const box = await boxOf(page)
-    // In the shape that was drawn, inside its frame.
-    expect((box.width - 12) / (box.height - 12)).toBeCloseTo(200 / 130, 1)
+    await dragBy(page, [400, 200], [200, 130])
+    await expect(zoomedArea(page)).toBeFocused()
+    // Out of sight again, so the keyboard goes to the button it is under.
+    await layersButton(page).click()
     await page.getByRole('button', { name: 'Close the zoomed area' }).click()
     await expect(zoomedArea(page)).toHaveCount(0)
-    await expect(areaButton(page)).toBeFocused()
+    await expect(layersButton(page)).toBeFocused()
   })
 
-  test('is moved anywhere on the screen by its frame, and resized by its corner', async ({
-    page,
-  }) => {
+  test('is moved by its frame and resized by its sides, within the map alone', async ({ page }) => {
     await openZoomedArea(page)
     const opened = await boxOf(page)
-    await page.mouse.move(opened.x + 60, opened.y + 3)
-    await page.mouse.down()
-    // Far past the screen's top left corner, where it stops.
-    await page.mouse.move(-400, -400, { steps: 5 })
-    await page.mouse.up()
-    expect(await boxOf(page)).toMatchObject({ x: 0, y: 0, width: opened.width })
+    const nav = (await page.getByRole('banner').boundingBox())!
+    // Far past the map's top left corner, where it stops.
+    await dragBy(page, [opened.x + 60, opened.y + 3], [-3000, -3000])
+    const cornered = await boxOf(page)
+    expect(cornered).toMatchObject({ width: opened.width, height: opened.height })
+    expect(cornered.x).toBeCloseTo(44 + 12, 0)
+    expect(cornered.y).toBeCloseTo(nav.y + nav.height + 12, 0)
 
-    await page.mouse.move(opened.width - 5, opened.height - 5)
-    await page.mouse.down()
-    await page.mouse.move(opened.width + 45, opened.height + 25, { steps: 5 })
-    await page.mouse.up()
+    const right = cornered.x + cornered.width
+    await dragBy(page, [right + 3, cornered.y + 60], [40, 0])
+    expect((await boxOf(page)).width).toBeCloseTo(cornered.width + 40, 0)
+    await dragBy(page, [cornered.x - 3, cornered.y + 60], [50, 0])
     const resized = await boxOf(page)
-    expect(resized.width).toBeCloseTo(opened.width + 50, 0)
-    expect(resized.height).toBeCloseTo(opened.height + 30, 0)
+    expect(resized.x).toBeCloseTo(cornered.x + 50, 0)
+    expect(resized.x + resized.width).toBeCloseTo(right + 40, 0)
+
+    // Far past the map's bottom right corner.
+    await dragBy(page, [resized.x + 3, resized.y + 60], [3000, 3000])
+    const last = await boxOf(page)
+    expect(last.x + last.width).toBeCloseTo(page.viewportSize()!.width - 44 - 12, 0)
+    expect(last.y + last.height).toBeLessThan((await traffic(page).boundingBox())!.y)
   })
 
   test('is moved and resized with the arrow keys', async ({ page }) => {
     await openZoomedArea(page)
     const opened = await boxOf(page)
-    await page.getByRole('button', { name: 'Move the zoomed area' }).press('ArrowDown')
-    await page.getByRole('button', { name: 'Resize the zoomed area' }).press('ArrowLeft')
+    await page.keyboard.press('Shift+ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
     expect(await boxOf(page)).toMatchObject({
-      x: opened.x,
-      y: opened.y + 20,
+      x: opened.x - 20,
+      y: opened.y,
       width: opened.width - 20,
     })
   })
 
-  test('is pinned in the left panel, still there on returning to MESH, and unpinned', async ({
+  test('moves aside while the key is open', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await openZoomedArea(page)
+    const opened = await boxOf(page)
+    const keyButton = page.getByRole('button', { name: 'Key', exact: true })
+    await keyButton.click()
+    const key = (await page.locator('#comms-mesh-key').boundingBox())!
+    await expect(async () => {
+      const aside = await boxOf(page)
+      expect(aside.x + aside.width).toBeCloseTo(key.x - 16, 0)
+    }).toPass()
+    await keyButton.click()
+    await expect(async () => expect(await boxOf(page)).toEqual(opened)).toPass()
+  })
+
+  test('comes back on returning to MESH, its outline shown or not as it was left', async ({
     page,
   }) => {
     await openZoomedArea(page)
-    await page.getByRole('button', { name: 'Pin the zoomed area' }).press('Enter')
-    const pane = page.locator('#msb-pane-search')
-    await expect(pane.getByRole('region', { name: 'Zoomed area', exact: true })).toBeVisible()
-    const unpin = page.getByRole('button', { name: 'Unpin the zoomed area' })
-    await expect(unpin).toBeFocused()
-
+    const outline = page.getByRole('button', { name: 'Outline on the main map' })
+    await expect(outline).toHaveAttribute('aria-pressed', 'false')
+    await outline.press('Enter')
     await page.getByRole('button', { name: 'REPEATERS', exact: true }).click()
     await expect(zoomedArea(page)).toHaveCount(0)
     await page.getByRole('button', { name: 'MESH', exact: true }).click()
-    await expect(pane.getByRole('region', { name: 'Zoomed area', exact: true })).toBeVisible()
-    await unpin.click()
-    await expect(pane.getByRole('region', { name: 'Zoomed area', exact: true })).toHaveCount(0)
     await expect(zoomedArea(page)).toBeVisible()
+    await expect(outline).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('has no WCAG 2.2 AA violations in any theme', async ({ page }) => {
