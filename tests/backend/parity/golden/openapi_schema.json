@@ -4641,7 +4641,7 @@
     },
     "/api/comms/mesh/packets": {
       "get": {
-        "description": "The latest packets that meet every filter given, each with the first hearing that does.\n\n``node`` is one with any part in a packet: it sent it, passed it on, was to\nreceive it or heard it. ``sender`` is the node a packet came from, and ``senderName`` the name a\nchannel message's sender claims (given both, either will do).\n``receiver`` is the node it is for, or one that heard it. ``via`` is a\nrepeater on its path. Packets often name nodes by a byte or two of their\nkey: one that may well be the node asked for is included, marked ambiguous.",
+        "description": "The latest packets that meet every filter given, each with the first hearing that does.\n\n``node`` is one with any part in a packet: it sent it, passed it on, was to\nreceive it or heard it. ``sender`` is the node a packet came from, and ``senderName`` the name a\nchannel message's sender claims (given both, either will do).\n``receiver`` is the node it is for, or one that heard it. ``via`` is a\nrepeater on its path. Packets often name nodes by a byte or two of their\nkey: one that may well be the node asked for is included, marked ambiguous.\n\n``outboundFrom`` and ``inboundTo`` are the operator's own radios, and any one of\nthem will do: a packet one of the first sent, or that came in to one of the second, which is one\naddressed to it or a readable channel message it heard from someone else.",
         "operationId": "list_packets_api_comms_mesh_packets_get",
         "parameters": [
           {
@@ -4740,6 +4740,46 @@
                 }
               ],
               "title": "Observer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outboundFrom",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 32,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outboundfrom"
+            }
+          },
+          {
+            "in": "query",
+            "name": "inboundTo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 32,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inboundto"
             }
           },
           {
@@ -4929,6 +4969,45 @@
           }
         },
         "summary": "Sending State",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/sending/announcement": {
+      "post": {
+        "description": "Have the companion radio tell everyone in reach who it is, once. It can only be written to by those who heard.\n\nThe errors are those of sending a message, with the reason; 429 is also one too soon after the last.",
+        "operationId": "announce_radio_api_comms_mesh_sending_announcement_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mesh_sending",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Mesh Sending",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Announce Radio",
         "tags": [
           "comms",
           "meshcore"
