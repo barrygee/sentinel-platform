@@ -91,9 +91,11 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 
 ## The lists beside the map
 
-**Traffic**, under **MESH** in the left menu, opens the packets in the panel beside it, and your messages are in the [chat](#the-chat) under it. Click the open one again, or **MESH**, to close it. The **Nodes** are in a bar along the bottom of the map: open it with the arrow at its end, and drag its top edge to resize it. The key button, under **Map layers** in the right-hand menu, opens what the colours and symbols mean, and the mesh's figures, at the top right of the map. It stays open while you use the map, until you click it again or press Escape.
+**Traffic**, under **MESH** in the left menu, opens the packets in the panel beside it, your messages are in the [chat](#the-chat) under it, and **Nodes** is under that. Click the open one again, or **MESH**, to close it. The key button, under **Map layers** in the right-hand menu, opens what the colours and symbols mean, and the mesh's figures, at the top right of the map. It stays open while you use the map, until you click it again or press Escape.
 
 **Traffic** lists every packet heard, newest first: when, what it is, who sent it, how many hops it made and how many heard it. At the end of the list, **Show older packets** goes further back, as far as **Mesh History** keeps them.
+
+**Nodes** lists every node heard, by name, with its role and when it was last active, also those that are no longer on the map. Open one for its position, its key, and buttons that list its packets or show it on the map.
 
 The search and the filter button beside it narrow the packets, in the list and on the map, by name, channel, message, node or type.
 

@@ -116,25 +116,25 @@ async function mockMeshApi(page: Page): Promise<void> {
   )
 }
 
-/** The nodes, in the bar along the bottom of the map. */
-const nodesPanel = (page: Page) => page.getByRole('region', { name: 'Mesh nodes' })
+/** The nodes, in the sidebar. */
+const nodes = (page: Page) => page.getByRole('region', { name: 'Mesh nodes' })
 /** The traffic, in the sidebar. */
 const traffic = (page: Page) => page.getByRole('region', { name: 'Mesh traffic' })
 /** The chat, on whichever kind of conversation is chosen. */
 const chat = (page: Page) => page.getByRole('region', { name: /^Mesh (channels|direct messages)$/ })
 /** A button under MESH in the sidebar's rail. */
-const paneButton = (page: Page, name: 'TRAFFIC' | 'CHANNELS' | 'DIRECT') =>
+const paneButton = (page: Page, name: 'TRAFFIC' | 'CHANNELS' | 'DIRECT' | 'NODES') =>
   page.getByRole('button', { name, exact: true })
 /** The key's button, among the map rail's layers. */
 const keyButton = (page: Page) => page.getByRole('button', { name: 'Key', exact: true })
 
-/** Open `/comms/`, choose MESH in the FILTER pane, and wait for its nodes. */
+/** Open `/comms/`, choose MESH in the FILTER pane, and wait for the buttons under it. */
 async function openMesh(page: Page): Promise<void> {
   await page.goto('/comms/')
   await waitForShellHydration(page)
   await page.locator('[data-tab="search"]').click()
   await page.getByRole('button', { name: 'MESH', exact: true }).click()
-  await expect(nodesPanel(page)).toBeVisible({ timeout: 10_000 })
+  await expect(paneButton(page, 'NODES')).toBeVisible({ timeout: 10_000 })
 }
 
 /** Open the traffic beside the map. */
@@ -144,7 +144,7 @@ async function openTraffic(page: Page): Promise<void> {
   await expect(traffic(page)).toBeVisible()
 }
 
-/** The same on a phone, where the sidebar MESH is chosen in covers the map. */
+/** `openMesh` on a phone, where the sidebar MESH is chosen in covers the map. */
 async function openMeshOnPhone(page: Page): Promise<void> {
   await page.setViewportSize({ width: 375, height: 667 })
   await page.goto('/comms/')
@@ -230,6 +230,14 @@ test.describe('Comms MESH key', () => {
 
 test.describe('Comms MESH traffic and nodes', () => {
   const packetRow = (page: Page) => traffic(page).getByRole('button', { name: /Alice/ })
+  /** What axe finds wrong with the list in the sidebar. */
+  const listViolations = async (page: Page) => {
+    const results = await new AxeBuilder({ page })
+      .withTags(WCAG_AA_TAGS)
+      .include('.mesh-list-pane')
+      .analyze()
+    return results.violations.map(({ id }) => id)
+  }
 
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
@@ -251,14 +259,14 @@ test.describe('Comms MESH traffic and nodes', () => {
         .getByRole('button', { name: /^Raw bytes/ })
         .click()
       await expect(traffic(page).getByText('Passed on by')).toBeVisible()
-      await nodesPanel(page).getByRole('button', { name: 'Open panel' }).click()
-      await expect(nodesPanel(page).getByRole('button', { name: /^Hilltop/ })).toBeVisible()
-      const results = await new AxeBuilder({ page })
-        .withTags(WCAG_AA_TAGS)
-        .include('.mesh-traffic-pane')
-        .include('.mesh-panel')
-        .analyze()
-      expect(results.violations.map(({ id }) => id)).toEqual([])
+      expect(await listViolations(page)).toEqual([])
+      await paneButton(page, 'NODES').click()
+      await expect(traffic(page)).toHaveCount(0)
+      await nodes(page)
+        .getByRole('button', { name: /^Hilltop/ })
+        .click()
+      await expect(nodes(page).getByText('Public key')).toBeVisible()
+      expect(await listViolations(page)).toEqual([])
     })
   }
 
@@ -268,15 +276,14 @@ test.describe('Comms MESH traffic and nodes', () => {
     await traffic(page).getByRole('button', { name: 'Show older packets' }).press('Enter')
     await expect(traffic(page).getByText('Bob', { exact: true })).toBeVisible()
 
-    // Shut, so that asking for the node's packets has to open it.
-    await paneButton(page, 'TRAFFIC').click()
+    // Asking for the node's packets brings the traffic back.
+    await paneButton(page, 'NODES').click()
     await expect(traffic(page)).toHaveCount(0)
-    await nodesPanel(page).getByRole('button', { name: 'Open panel' }).click()
-    await nodesPanel(page)
+    await nodes(page)
       .getByRole('button', { name: /^Hilltop/ })
       .click()
     const request = page.waitForRequest(/\/mesh\/packets\?.*node=a{64}/)
-    await nodesPanel(page).getByRole('button', { name: 'All', exact: true }).click()
+    await nodes(page).getByRole('button', { name: 'All', exact: true }).click()
     await request
     const showAll = traffic(page).getByRole('button', { name: 'Show all traffic' })
     await expect(showAll).toBeVisible()
@@ -285,12 +292,7 @@ test.describe('Comms MESH traffic and nodes', () => {
       await page.evaluate((value) => {
         document.documentElement.dataset.mapTheme = value
       }, theme)
-      const results = await new AxeBuilder({ page })
-        .withTags(WCAG_AA_TAGS)
-        .include('.mesh-traffic-pane')
-        .include('.mesh-panel')
-        .analyze()
-      expect(results.violations.map(({ id }) => `${theme}: ${id}`)).toEqual([])
+      expect(await listViolations(page), theme).toEqual([])
     }
     await showAll.click()
     await expect(showAll).toBeHidden()
@@ -317,33 +319,62 @@ test.describe('Comms MESH traffic and nodes', () => {
     await expect(packetRow(page)).toBeVisible()
   })
 
-  test('is opened, resized and folded from the keyboard', async ({ page }) => {
+  test('finds and opens a node from the keyboard, beside the map', async ({ page }) => {
     await openMesh(page)
-    const heightNow = async () => (await nodesPanel(page).boundingBox())!.height
-    const hilltop = nodesPanel(page).getByRole('button', { name: /^Hilltop/ })
-    expect(await heightNow()).toBeLessThan(60)
-    await expect(hilltop).toHaveCount(0)
-    await nodesPanel(page).getByRole('button', { name: 'Open panel' }).press('Enter')
+    await paneButton(page, 'NODES').press('Enter')
+    const hilltop = nodes(page).getByRole('button', { name: /^Hilltop/ })
     await expect(hilltop).toBeVisible()
+    const list = (await nodes(page).boundingBox())!
+    const nav = (await page.getByRole('banner').boundingBox())!
+    const footer = (await page.locator('footer').first().boundingBox())!
+    expect(list.y).toBeCloseTo(nav.y + nav.height, 0)
+    expect(list.y + list.height).toBeCloseTo(footer.y, 0)
 
-    const before = await heightNow()
-    await nodesPanel(page).getByRole('separator', { name: 'Panel height' }).press('ArrowUp')
-    await expect.poll(heightNow).toBeCloseTo(before + 30, 0)
+    const search = nodes(page).getByRole('searchbox', { name: 'Search nodes' })
+    await search.fill('nobody')
+    await expect(nodes(page).getByText('No node matches.')).toBeVisible()
+    await search.fill('hill')
+    await hilltop.press('Enter')
+    await expect(hilltop).toHaveAttribute('aria-expanded', 'true')
+    // As BaseDataGrid and BaseDataCell set the opened rows of the other sections.
+    const typeOf = (selector: string) =>
+      nodes(page)
+        .locator(selector)
+        .first()
+        .evaluate((element) => {
+          const { fontSize, fontWeight, letterSpacing } = getComputedStyle(element)
+          return [fontSize, fontWeight, letterSpacing]
+        })
+    expect(await typeOf('h3')).toEqual(['9px', '700', '1.62px'])
+    expect(await typeOf('dt')).toEqual(['9px', '700', '1.26px'])
+    expect((await typeOf('dd'))[0]).toBe('13px')
 
-    await nodesPanel(page).getByRole('button', { name: 'Fold panel' }).press('Enter')
-    await expect(hilltop).toHaveCount(0)
-    expect(await heightNow()).toBeLessThan(60)
+    await paneButton(page, 'NODES').press('Enter')
+    await expect(nodes(page)).toHaveCount(0)
+    await expect(page.locator('body')).not.toHaveAttribute('data-sidebar-open')
   })
 
-  test('sit beside each other, above the footer', async ({ page }) => {
-    await openTraffic(page)
-    const nodes = (await nodesPanel(page).boundingBox())!
-    const pane = (await page.locator('#map-sidebar').boundingBox())!
-    const footer = (await page.locator('footer').first().boundingBox())!
-    expect(nodes.x).toBeGreaterThanOrEqual(pane.x + pane.width)
-    expect(nodes.y + nodes.height).toBeLessThanOrEqual(footer.y + 1)
-    const list = (await traffic(page).boundingBox())!
-    expect(list.y + list.height).toBeCloseTo(footer.y, 0)
+  test('the nodes fit a phone, and make way for one shown on the map', async ({ page }) => {
+    await openMeshOnPhone(page)
+    await page.getByRole('button', { name: 'Toggle map sidebar' }).click()
+    await paneButton(page, 'NODES').click()
+    await nodes(page)
+      .getByRole('button', { name: /^Hilltop/ })
+      .click()
+    const box = (await nodes(page).boundingBox())!
+    expect(box.x + box.width).toBeLessThanOrEqual(375)
+    expect(
+      await nodes(page)
+        .locator('.mesh-node-list')
+        .evaluate((list) => list.scrollWidth - list.clientWidth),
+    ).toBeLessThanOrEqual(0)
+    // The sidebar's own close button is beside the search, not over it.
+    const search = (await nodes(page).getByRole('searchbox').boundingBox())!
+    const close = (await page.getByRole('button', { name: 'Close panel' }).boundingBox())!
+    expect(search.x + search.width).toBeLessThanOrEqual(close.x)
+    await nodes(page).getByRole('button', { name: 'Show on map' }).click()
+    await expect(page.locator('body')).not.toHaveAttribute('data-sidebar-open')
+    await expect(nodes(page)).toHaveCount(0)
   })
 
   test('the traffic fits a phone, and makes way for a replay on the map', async ({ page }) => {
@@ -362,7 +393,7 @@ test.describe('Comms MESH traffic and nodes', () => {
     ).toBeLessThanOrEqual(0)
     await replay.click()
     await expect(page.locator('body')).not.toHaveAttribute('data-sidebar-open')
-    await expect(nodesPanel(page)).toBeVisible()
+    await expect(traffic(page)).toHaveCount(0)
   })
 })
 
@@ -591,10 +622,8 @@ test.describe('Comms MESH messages', () => {
     const rail = (await page.locator('#map-sidebar-rail').boundingBox())!
     const pane = (await chat(page).boundingBox())!
     expect([pane.x, pane.x + pane.width]).toEqual([rail.x + rail.width, 375])
-    await expect(nodesPanel(page)).toBeHidden()
     await page.getByRole('button', { name: 'Close panel' }).click()
     await expect(chat(page)).toHaveCount(0)
-    await expect(nodesPanel(page)).toBeVisible()
   })
 
   test('opens beside the map from the rail, one kind at a time, in the type of other panes', async ({
@@ -609,7 +638,6 @@ test.describe('Comms MESH messages', () => {
     const footer = (await page.locator('footer').first().boundingBox())!
     expect(box.y).toBeCloseTo(nav.y + nav.height, 0)
     expect(box.y + box.height).toBeCloseTo(footer.y, 0)
-    expect((await nodesPanel(page).boundingBox())!.x).toBeGreaterThanOrEqual(box.x + box.width)
     const row = chat(page).getByRole('button', { name: /^Public/ })
     const typeOf = (selector: string) =>
       row.locator(selector).evaluate((element) => {
@@ -706,7 +734,8 @@ test.describe('Comms MESH zoomed area', () => {
     await dragBy(page, [resized.x + 3, resized.y + 60], [3000, 3000])
     const last = await boxOf(page)
     expect(last.x + last.width).toBeCloseTo(page.viewportSize()!.width - 44 - 12, 0)
-    expect(last.y + last.height).toBeLessThan((await nodesPanel(page).boundingBox())!.y)
+    const footer = (await page.locator('footer').first().boundingBox())!
+    expect(last.y + last.height).toBeCloseTo(footer.y - 12, 0)
   })
 
   test('is moved and resized with the arrow keys', async ({ page }) => {

@@ -70,7 +70,7 @@
            shows. Comms = its two data layers (APRS / repeaters),
            also single-select: the chosen tab is the one layer the map draws
            (each is hundreds of markers, so they are never stacked) and the
-           pane lists it, with MESH's TRAFFIC, CHANNELS and DIRECT opening their lists in the pane. They sit on the
+           pane lists it, with MESH's TRAFFIC, CHANNELS, DIRECT and NODES opening their lists in the pane. They sit on the
            rail's own dark ground like the tabs, and whichever is open or
            selected is a touch lighter (`.msb-rail-btn-active` below). -->
       <BaseIconButton
@@ -193,7 +193,7 @@ const open = ref(_restoreOpen())
 const activeTab = ref<SidebarTab>(_restoreTab(_activeDomain))
 
 // Whether there is a panel beside the rail. Open on FILTER in a section with nothing to put
-// there just now (Comms's MESH with its chat shut), the rail has its sub-tabs and the map keeps the panel's room.
+// there just now (Comms's MESH with its lists shut), the rail has its sub-tabs and the map keeps the panel's room.
 const isPanelShown = computed(
   () =>
     open.value &&
