@@ -250,6 +250,7 @@ useDocumentEvent('open-space-search', () => sidebarRef.value?.switchTab('search'
 // (CommsFilter expands the matching row).
 useDocumentEvent('aprs-station-selected', () => sidebarRef.value?.switchTab('search'))
 useDocumentEvent('comms-open-repeater', () => sidebarRef.value?.switchTab('search'))
+useDocumentEvent('comms-open-mesh-traffic', () => sidebarRef.value?.switchTab('search'))
 useDocumentEvent('sea-open-vessel', () => sidebarRef.value?.switchTab('search'))
 // A section is about to show something on a map the sidebar covers (a phone).
 useDocumentEvent('sentinel:hide-sidebar', () => sidebarRef.value?.hide())
