@@ -135,6 +135,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Make the traffic bar as tall as the rail buttons
 - Line up the radio's latitude and longitude fields
 - Put the radio's save buttons at the end of their fields
+- Leave times out of the channels list
 
 ### Chores
 
@@ -220,6 +221,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #922 from barrygee/feat/mesh-chat-times-outside
 - Merge branch 'main' into feat/mesh-nodes-side-panel
 - Merge pull request #923 from barrygee/feat/mesh-nodes-side-panel
+- Merge pull request #924 from barrygee/fix/mesh-channel-list-times
 
 ### Refactoring
 
@@ -295,6 +297,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild with the mesh's traffic in the side panel
 - Rebuild for the mesh's nodes in the side panel
 - Rebuild with the message times beside their boxes
+- Rebuild without times in the channels list
 
 ### Continuous Integration
 
