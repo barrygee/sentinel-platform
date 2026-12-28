@@ -4618,7 +4618,7 @@
     },
     "/api/comms/mesh/packets": {
       "get": {
-        "description": "The latest packets that meet every filter given, each with the first hearing that does.\n\n``node`` is one with any part in a packet: it sent it, passed it on, was to\nreceive it or heard it. ``sender`` is the node a packet came from, and ``senderName`` the name a\nchannel message's sender claims (given both, either will do).\n``receiver`` is the node it is for, or one that heard it. ``via`` is a\nrepeater on its path. Packets often name nodes by a byte or two of their\nkey: one that may well be the node asked for is included, marked ambiguous.",
+        "description": "The latest packets that meet every filter given, each with the first hearing that does.\n\n``node`` is one with any part in a packet: it sent it, passed it on, was to\nreceive it or heard it. ``sender`` is the node a packet came from, and ``senderName`` the name a\nchannel message's sender claims (given both, either will do).\n``receiver`` is the node it is for, or one that heard it. ``via`` is a\nrepeater on its path. Packets often name nodes by a byte or two of their\nkey: one that may well be the node asked for is included, marked ambiguous.\n\n``outboundFrom`` and ``inboundTo`` are the operator's own radios, and any one of\nthem will do: a packet one of the first sent, or that came in to one of the second, which is one\naddressed to it or a readable channel message it heard from someone else.",
         "operationId": "list_packets_api_comms_mesh_packets_get",
         "parameters": [
           {
@@ -4717,6 +4717,46 @@
                 }
               ],
               "title": "Observer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outboundFrom",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 32,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outboundfrom"
+            }
+          },
+          {
+            "in": "query",
+            "name": "inboundTo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 32,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inboundto"
             }
           },
           {
