@@ -83,6 +83,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Draw moving packets as lines without a symbol on the end
 - Move the mesh chat to the sidebar and its key to Map layers
 - Show a drawn area of the mesh map closer up, live
+- Tidy the mesh chat and its sidebar buttons
+- Drag and resize the mesh's zoomed area by its frame
 
 ### Bug Fixes
 
@@ -120,6 +122,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Drop First from who heard a packet, and even out the details' text
 - Keep the whole path of a replay or sent message on the map
 - Sharpen the main nav and side menu text
+- Keep a mesh node's label on its dot
 
 ### Chores
 
@@ -192,6 +195,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #912 from barrygee/style/mesh-chat-controls
 - Merge pull request #913 from barrygee/feat/mesh-chat-rail-buttons
 - Merge pull request #914 from barrygee/feat/mesh-area-zoom
+- Merge pull request #915 from barrygee/feat/mesh-chat-tidy
+- Merge pull request #916 from barrygee/feat/mesh-area-window
 
 ### Refactoring
 
@@ -258,6 +263,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the mesh map and chat styles
 - Rebuild for the mesh chat in the sidebar
 - Rebuild for the mesh map's zoomed area
+- Rebuild for the tidied mesh chat
+- Rebuild for the mesh's zoomed area
 
 ### Continuous Integration
 
