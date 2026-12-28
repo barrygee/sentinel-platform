@@ -590,33 +590,34 @@ describe('MapSidebar', () => {
         expect(litCategories).toEqual(['aprs', 'aprs:all'])
       })
 
-      it('says how much is unread in CHANNELS and DIRECT, and on FILTER while they are folded away', async () => {
+      it('shows no count of unread messages, on MESH’s sub-buttons or on FILTER', async () => {
         vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
         const wrapper = await openCommsFilter()
         await wrapper.get('[data-filter-cat="mesh"]').trigger('click')
         const messages = useMeshMessagesStore()
         messages.receive([meshMessage(1)], meshSending())
         messages.messages = [
-          meshMessage(4, { channelName: null, peerPublicKey: ALICE_KEY }),
-          meshMessage(3),
+          meshMessage(3, { channelName: null, peerPublicKey: ALICE_KEY }),
           meshMessage(2),
         ]
         await flushPromises()
-        /** A button's accessible name, and the count drawn on it. */
+        expect(messages.conversations.map(messages.unreadIn)).toContain(1)
+        /** A button's accessible name, and any text drawn on it. */
         const shownOn = (selector: string) => {
           const button = wrapper.get(selector)
           return [button.attributes('aria-label'), button.text()]
         }
-        expect(shownOn('[data-filter-cat="mesh:channels"]')).toEqual(['CHANNELS, 2 unread', '2'])
-        expect(shownOn('[data-filter-cat="mesh:direct"]')).toEqual(['DIRECT, 1 unread', '1'])
-        expect(shownOn('[data-tab="search"]')).toEqual(['FILTER', ''])
+        for (const [kind, label] of [
+          ['channels', 'CHANNELS'],
+          ['direct', 'DIRECT'],
+        ]) {
+          const selector = `[data-filter-cat="mesh:${kind}"]`
+          expect(shownOn(selector)).toEqual([label, ''])
+          expect(wrapper.get(selector).classes()).toContain('msb-rail-subbtn-nested')
+        }
         expect(await axe(wrapper.element)).toHaveNoViolations()
-
         await wrapper.get('[data-tab="alerts"]').trigger('click')
-        expect(shownOn('[data-tab="search"]')).toEqual(['FILTER, 3 unread', '3'])
-        expect(shownOn('[data-tab="alerts"]')).toEqual(['ALERTS', ''])
-        await wrapper.get('[data-tab="alerts"]').trigger('click')
-        expect(shownOn('[data-tab="search"]')).toEqual(['FILTER, 3 unread', '3'])
+        expect(shownOn('[data-tab="search"]')).toEqual(['FILTER', ''])
       })
 
       it('tells the sections which pane is on screen', async () => {

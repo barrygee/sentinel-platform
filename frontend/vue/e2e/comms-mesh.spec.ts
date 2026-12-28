@@ -119,9 +119,9 @@ async function mockMeshApi(page: Page): Promise<void> {
 const traffic = (page: Page) => page.getByRole('region', { name: 'Mesh traffic' })
 /** The chat, on whichever kind of conversation is chosen. */
 const chat = (page: Page) => page.getByRole('region', { name: /^Mesh (channels|direct messages)$/ })
-/** A button under MESH in the sidebar's rail, whose name may end in how much is unread. */
+/** A button under MESH in the sidebar's rail. */
 const chatButton = (page: Page, name: 'CHANNELS' | 'DIRECT') =>
-  page.getByRole('button', { name: new RegExp(`^${name}`) })
+  page.getByRole('button', { name, exact: true })
 /** The key's button, among the map rail's layers. */
 const keyButton = (page: Page) => page.getByRole('button', { name: 'Key', exact: true })
 
@@ -512,7 +512,13 @@ test.describe('Comms MESH messages', () => {
     await chat(page)
       .getByRole('button', { name: /^Public/ })
       .click()
-    await chat(page).getByRole('combobox', { name: 'Scope of Public' }).press('Enter')
+    // The way back, the name and the scope are one strip, where the search was.
+    const scope = chat(page).getByRole('combobox', { name: 'Scope of Public' })
+    await expect(scope).toHaveText('Default')
+    const back = (await chat(page).getByRole('button', { name: 'All channels' }).boundingBox())!
+    expect((await chat(page).locator('.mesh-conversation-header').boundingBox())!.height).toBe(40)
+    expect((await scope.boundingBox())!.y).toBeCloseTo(back.y, 0)
+    await scope.press('Enter')
     await expect(page.getByRole('option', { name: 'northeast' })).toBeVisible()
     expect(
       await violationsByTheme(
@@ -603,6 +609,14 @@ test.describe('Comms MESH messages', () => {
     // As BaseFilterPanel sets a row's name and the line under it.
     expect(await typeOf('.mesh-conversation-row-name')).toEqual(['13px', '600', '1.3px'])
     expect(await typeOf('.mesh-conversation-row-latest')).toEqual(['10px', '400', '0.8px'])
+    // On the sidebar's own ground, with as much above the first row as between two.
+    await expect(chat(page)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(chat(page)).toHaveCSS('background-image', 'none')
+    const search = (await chat(page).locator('.mesh-chat-search').boundingBox())!
+    const paddingTop = await row.evaluate((element) =>
+      parseFloat(getComputedStyle(element).paddingTop),
+    )
+    expect((await row.boundingBox())!.y - (search.y + search.height)).toBeCloseTo(paddingTop, 0)
 
     await direct.press('Enter')
     await expect(chat(page)).toHaveAccessibleName('Mesh direct messages')

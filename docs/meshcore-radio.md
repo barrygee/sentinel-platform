@@ -108,7 +108,7 @@ Draw an area of the MESH map to see it closer up in a window of its own, with th
 
 ## The chat
 
-**Channels** and **Direct**, under **MESH** in the left menu, open your messages in the panel beside it. Click the open one again, or **MESH**, to close it. The number on each is how many messages this browser hasn't shown you yet; with the menu folded, **FILTER** has the total.
+**Channels** and **Direct**, under **MESH** in the left menu, open your messages in the panel beside it. Click the open one again, or **MESH**, to close it. In the lists, the number on a conversation is how many of its messages this browser hasn't shown you yet.
 
 - Choose a channel or a person to read their messages, and use the arrow beside the name to go back to the list. A line marked **New** shows where you left off.
 - **Jump to latest** appears while you are reading further up.
