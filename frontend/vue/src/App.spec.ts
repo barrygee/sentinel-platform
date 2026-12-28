@@ -438,6 +438,12 @@ describe('App', () => {
       )
       expect(sidebarSpies.switchTab).toHaveBeenCalledExactlyOnceWith('search')
     })
+
+    it('opens the search tab on comms-open-mesh-traffic, so the chosen node’s packets are on screen', () => {
+      mountApp()
+      document.dispatchEvent(new CustomEvent('comms-open-mesh-traffic'))
+      expect(sidebarSpies.switchTab).toHaveBeenCalledExactlyOnceWith('search')
+    })
   })
 
   describe('footer ↔ sidebar wiring', () => {

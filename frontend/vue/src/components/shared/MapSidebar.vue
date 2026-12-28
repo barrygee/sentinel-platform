@@ -70,7 +70,7 @@
            shows. Comms = its two data layers (APRS / repeaters),
            also single-select: the chosen tab is the one layer the map draws
            (each is hundreds of markers, so they are never stacked) and the
-           pane lists it, with MESH's CHANNELS and DIRECT opening its chat in the pane. They sit on the
+           pane lists it, with MESH's TRAFFIC, CHANNELS and DIRECT opening their lists in the pane. They sit on the
            rail's own dark ground like the tabs, and whichever is open or
            selected is a touch lighter (`.msb-rail-btn-active` below). -->
       <BaseIconButton
