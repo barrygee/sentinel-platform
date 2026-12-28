@@ -14,7 +14,7 @@
         :data-tab="tab.id"
         tooltip-side="right"
         :tooltip="tab.label"
-        :accessible-name="withUnread(tab.label, tab.id === 'search' ? foldedUnread : 0)"
+        :accessible-name="tab.label"
         :aria-expanded="activeTab === tab.id && open"
         :aria-controls="SIDEBAR_PANE_IDS[tab.id]"
         @click="toggleRailTab(tab.id)"
@@ -61,7 +61,6 @@
         </svg>
         <!-- a section-only tab (e.g. Space's PASSES) brings its own glyph -->
         <component :is="tab.icon" v-else-if="tab.icon" />
-        <SidebarUnreadCount v-if="tab.id === 'search' && foldedUnread" :count="foldedUnread" />
       </BaseIconButton>
 
       <!-- Category sub-tabs: rail buttons shown beneath the FILTER tab while it
@@ -85,12 +84,11 @@
         :data-filter-cat="sub.id"
         tooltip-side="right"
         :tooltip="sub.label"
-        :accessible-name="withUnread(sub.label, sub.unread)"
+        :accessible-name="sub.label"
         :aria-pressed="sub.active"
         @click="selectFilterSubTab(sub)"
       >
         <component :is="sub.icon" :category="sub.id" />
-        <SidebarUnreadCount v-if="sub.unread" :count="sub.unread" />
       </BaseIconButton>
     </template>
   </div>
@@ -146,7 +144,6 @@
 <script setup lang="ts">
 import { ref, computed, watchEffect, type Component } from 'vue'
 import NotificationsPanel from './NotificationsPanel.vue'
-import SidebarUnreadCount from './SidebarUnreadCount.vue'
 import TrackingPanel from './TrackingPanel.vue'
 import FilterFunnelIcon from '@sentinel/ui/icons/FilterFunnelIcon.vue'
 import BaseIconButton from '@sentinel/ui/base/BaseIconButton.vue'
@@ -254,17 +251,6 @@ const filterSubTabs = computed<RailFilterSubTab[]>(() => {
 })
 
 const areFilterSubTabsShown = computed(() => activeTab.value === 'search' && open.value)
-// While the sub-tabs are folded away, FILTER says what is unread in them.
-const foldedUnread = computed(() =>
-  areFilterSubTabsShown.value
-    ? 0
-    : filterSubTabs.value.reduce((total, { unread = 0 }) => total + unread, 0),
-)
-
-/** A button's accessible name, with how much in it is unread. */
-function withUnread(label: string, unread = 0): string {
-  return unread > 0 ? `${label}, ${unread} unread` : label
-}
 
 // Pick a FILTER category from a rail sub-tab: open the panel on the FILTER tab,
 // then let the section apply it (show just that list, or draw that layer).
@@ -446,6 +432,20 @@ defineExpose({
    the accent. The same step as the map rail's nested strips (`IconRailSubPanel`). */
 .msb-rail-btn-active {
   --msb-btn-bg: color-mix(in srgb, var(--rail-surface) 35%, var(--rail-bg));
+}
+
+/* A sub-button shares its open parent's ground, so the two read as one section, and
+   its smaller glyph says which of them is the parent. */
+.msb-rail-subbtn-nested {
+  --msb-btn-bg: color-mix(in srgb, var(--rail-surface) 35%, var(--rail-bg));
+}
+
+.msb-rail-subbtn-nested.msb-rail-btn-active {
+  --msb-btn-bg: var(--rail-surface);
+}
+
+#map-sidebar-rail .msb-rail-subbtn-nested svg {
+  height: 16px;
 }
 
 /* NIGHT WATCH has no second hue to mark the icon with, so the ground says it: half
