@@ -612,3 +612,114 @@ test.describe('Comms MESH messages', () => {
     await expect(page.locator('body')).not.toHaveAttribute('data-sidebar-open')
   })
 })
+
+test.describe('Comms MESH zoomed area', () => {
+  const zoomedArea = (page: Page) => page.getByRole('region', { name: 'Zoomed area', exact: true })
+  const areaButton = (page: Page) => page.getByRole('button', { name: 'Zoom in on area' })
+  const boxOf = async (page: Page) => (await zoomedArea(page).boundingBox())!
+
+  /** Draw the middle of the map, from the keyboard. */
+  async function openZoomedArea(page: Page): Promise<void> {
+    await openMesh(page)
+    await areaButton(page).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('Drag over an area')).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(zoomedArea(page)).toBeFocused()
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await clearPersistedState(page)
+    await installDefaultMocks(page)
+    await mockMeshApi(page)
+  })
+
+  test('opens for an area dragged out on the map, and gives focus back when closed', async ({
+    page,
+  }) => {
+    await openMesh(page)
+    await areaButton(page).click()
+    await page.mouse.move(400, 200)
+    await page.mouse.down()
+    await page.mouse.move(600, 330, { steps: 4 })
+    await page.mouse.up()
+    const box = await boxOf(page)
+    // In the shape that was drawn, inside its frame.
+    expect((box.width - 12) / (box.height - 12)).toBeCloseTo(200 / 130, 1)
+    await page.getByRole('button', { name: 'Close the zoomed area' }).click()
+    await expect(zoomedArea(page)).toHaveCount(0)
+    await expect(areaButton(page)).toBeFocused()
+  })
+
+  test('is moved anywhere on the screen by its frame, and resized by its corner', async ({
+    page,
+  }) => {
+    await openZoomedArea(page)
+    const opened = await boxOf(page)
+    await page.mouse.move(opened.x + 60, opened.y + 3)
+    await page.mouse.down()
+    // Far past the screen's top left corner, where it stops.
+    await page.mouse.move(-400, -400, { steps: 5 })
+    await page.mouse.up()
+    expect(await boxOf(page)).toMatchObject({ x: 0, y: 0, width: opened.width })
+
+    await page.mouse.move(opened.width - 5, opened.height - 5)
+    await page.mouse.down()
+    await page.mouse.move(opened.width + 45, opened.height + 25, { steps: 5 })
+    await page.mouse.up()
+    const resized = await boxOf(page)
+    expect(resized.width).toBeCloseTo(opened.width + 50, 0)
+    expect(resized.height).toBeCloseTo(opened.height + 30, 0)
+  })
+
+  test('is moved and resized with the arrow keys', async ({ page }) => {
+    await openZoomedArea(page)
+    const opened = await boxOf(page)
+    await page.getByRole('button', { name: 'Move the zoomed area' }).press('ArrowDown')
+    await page.getByRole('button', { name: 'Resize the zoomed area' }).press('ArrowLeft')
+    expect(await boxOf(page)).toMatchObject({
+      x: opened.x,
+      y: opened.y + 20,
+      width: opened.width - 20,
+    })
+  })
+
+  test('is pinned in the left panel, still there on returning to MESH, and unpinned', async ({
+    page,
+  }) => {
+    await openZoomedArea(page)
+    await page.getByRole('button', { name: 'Pin the zoomed area' }).press('Enter')
+    const pane = page.locator('#msb-pane-search')
+    await expect(pane.getByRole('region', { name: 'Zoomed area', exact: true })).toBeVisible()
+    const unpin = page.getByRole('button', { name: 'Unpin the zoomed area' })
+    await expect(unpin).toBeFocused()
+
+    await page.getByRole('button', { name: 'REPEATERS', exact: true }).click()
+    await expect(zoomedArea(page)).toHaveCount(0)
+    await page.getByRole('button', { name: 'MESH', exact: true }).click()
+    await expect(pane.getByRole('region', { name: 'Zoomed area', exact: true })).toBeVisible()
+    await unpin.click()
+    await expect(pane.getByRole('region', { name: 'Zoomed area', exact: true })).toHaveCount(0)
+    await expect(zoomedArea(page)).toBeVisible()
+  })
+
+  test('has no WCAG 2.2 AA violations in any theme', async ({ page }) => {
+    await openZoomedArea(page)
+    for (const theme of ['dark', 'light', 'night', 'mint']) {
+      await page.evaluate((value) => {
+        document.documentElement.dataset.mapTheme = value
+      }, theme)
+      const results = await new AxeBuilder({ page })
+        .withTags(WCAG_AA_TAGS)
+        .include('.comms-mesh-area-window')
+        .analyze()
+      expect(results.violations.map(({ id }) => `${theme}: ${id}`)).toEqual([])
+    }
+  })
+
+  test('is not offered on a phone', async ({ page }) => {
+    await openMeshOnPhone(page)
+    await expect(page.getByRole('button', { name: 'Map layers' })).toBeVisible()
+    await expect(areaButton(page)).toHaveCount(0)
+  })
+})

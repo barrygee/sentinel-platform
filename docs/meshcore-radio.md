@@ -94,6 +94,18 @@ The search and the filter button beside it narrow the packets, in the list and o
 - **Click a packet** to draw its path on the map and see its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. **Decoded payload** has what the packet says, such as a channel message's whole text or a node's advert, and says so when it is encrypted. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
 - **Replay on map**, in a packet's details, draws its whole way on the map again, step by step. Every step stays on the map until the last is made, then they fade together. It works when at least two places on the packet's path are known.
 
+## Zoom in on an area
+
+Draw an area of the MESH map to see it closer up in a window of its own, with the same live traffic. A packet that only crosses the area shows too. A phone's screen has no room for it.
+
+1. Click **Zoom in on area** in the right-hand menu, or right-click the map and choose **ZOOM IN ON AREA**.
+2. Drag across the area, or click two opposite corners. Enter takes the middle of the map, and Escape gives up.
+
+- **Move the window** anywhere on the screen by its black frame or the dotted button, and **resize it** by its bottom right corner, with the mouse or the arrow keys.
+- **Pin it to the left panel** with the pin button. An open chat goes below it. Click the pin again to put it back where it was.
+- **Pan and zoom the map in it** as you like. The dashed outline on the main map shows what it covers.
+- Drawing another area replaces the first. The area is remembered in this browser until you close the window.
+
 ## The chat
 
 **Channels** and **Direct**, under **MESH** in the left menu, open your messages in the panel beside it. Click the open one again, or **MESH**, to close it. The number on each is how many messages this browser hasn't shown you yet; with the menu folded, **FILTER** has the total.

@@ -62,7 +62,7 @@
  */
 import { computed, ref, useId } from 'vue'
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
-import type { LngLatBounds } from './rectangleDrawHandler'
+import type { LngLatBounds } from '@sentinel/map-kit/utils/rectangleDrawHandler'
 import '@sentinel/shell-api/settings/styles/locationFields.css'
 
 const props = defineProps<{

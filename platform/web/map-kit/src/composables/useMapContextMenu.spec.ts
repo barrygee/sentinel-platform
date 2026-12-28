@@ -77,6 +77,44 @@ describe('useMapContextMenu', () => {
     window.removeEventListener('sentinel:setUserLocation', onSet)
   })
 
+  describe('a section’s own items', () => {
+    const itemButton = () => document.body.querySelector('button')!
+
+    it('shows them under SET LOCATION, asked for each time it opens', () => {
+      let items = [{ label: 'ZOOM IN', onSelect: vi.fn() }]
+      const menu = useMapContextMenu(() => items)
+      menu.show(fakeMouseEvent(1, 1))
+      const [setLocation, extraItem] = document.body.firstElementChild!.children
+      expect(setLocation!.textContent).toContain('SET LOCATION')
+      expect(extraItem).toBe(itemButton())
+      expect(itemButton().textContent).toBe('ZOOM IN')
+      items = []
+      menu.show(fakeMouseEvent(1, 1))
+      expect(itemButton()).toBeNull()
+    })
+
+    it('closes the menu and does what the chosen one says, unseen by the map', () => {
+      const onSelect = vi.fn(() => {
+        expect(document.body.children).toHaveLength(0)
+      })
+      const onPageClick = vi.fn()
+      document.addEventListener('click', onPageClick)
+      useMapContextMenu(() => [{ label: 'ZOOM IN', onSelect }]).show(fakeMouseEvent(1, 1))
+      itemButton().click()
+      expect(onSelect).toHaveBeenCalledOnce()
+      expect(onPageClick).not.toHaveBeenCalled()
+      document.removeEventListener('click', onPageClick)
+    })
+
+    it('fades the one under the mouse', () => {
+      useMapContextMenu(() => [{ label: 'ZOOM IN', onSelect: vi.fn() }]).show(fakeMouseEvent(1, 1))
+      itemButton().dispatchEvent(new MouseEvent('mouseenter'))
+      expect(itemButton().style.opacity).toBe('0.85')
+      itemButton().dispatchEvent(new MouseEvent('mouseleave'))
+      expect(itemButton().style.opacity).toBe('')
+    })
+  })
+
   describe('keyboard operability', () => {
     it('makes every item a named, focusable button', () => {
       const menu = useMapContextMenu()

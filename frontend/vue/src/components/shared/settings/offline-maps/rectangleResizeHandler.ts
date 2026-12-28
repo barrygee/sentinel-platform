@@ -1,5 +1,5 @@
 import type { Map as MapLibreGlMap, MapMouseEvent, MapTouchEvent } from 'maplibre-gl'
-import type { LngLatBounds } from './rectangleDrawHandler'
+import type { LngLatBounds } from '@sentinel/map-kit/utils/rectangleDrawHandler'
 
 /** How close (in screen pixels) a pointer must be to a corner to grab it. Touch
  *  gets a bigger target, since a fingertip covers far more than a cursor tip. */
