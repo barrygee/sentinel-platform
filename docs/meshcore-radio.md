@@ -98,12 +98,11 @@ The search and the filter button beside it narrow the packets, in the list and o
 
 Draw an area of the MESH map to see it closer up in a window of its own, with the same live traffic. A packet that only crosses the area shows too. A phone's screen has no room for it.
 
-1. Click **Zoom in on area** in the right-hand menu, or right-click the map and choose **ZOOM IN ON AREA**.
+1. Click **Zoom in on area** under **Map layers** in the right-hand menu, or right-click the map and choose **ZOOM IN ON AREA**.
 2. Drag across the area, or click two opposite corners. Enter takes the middle of the map, and Escape gives up.
 
-- **Move the window** anywhere on the screen by its black frame or the dotted button, and **resize it** by its bottom right corner, with the mouse or the arrow keys.
-- **Pin it to the left panel** with the pin button. An open chat goes below it. Click the pin again to put it back where it was.
-- **Pan and zoom the map in it** as you like. The dashed outline on the main map shows what it covers.
+- **Move the window** anywhere over the map by dragging its black frame, and **resize it** by dragging any side or corner. From the keyboard, the arrow keys move it once its frame is selected, and Shift with an arrow key resizes it. While the key is open, it moves aside.
+- **Pan and zoom the map in it** as you like. The dashed square button outlines what it covers on the main map, or hides the outline.
 - Drawing another area replaces the first. The area is remembered in this browser until you close the window.
 
 ## The chat
