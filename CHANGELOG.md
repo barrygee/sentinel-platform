@@ -80,6 +80,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Make the mesh map's labels the size of AIR's
 - Give the mesh its own chat column and a key on the map
 - Show a key icon on the mesh map's key button
+- Draw moving packets as lines without a symbol on the end
 
 ### Bug Fixes
 
@@ -184,6 +185,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #908 from barrygee/fix/decoder-stub-test-ports
 - Merge pull request #909 from barrygee/feat/mesh-key-icon
 - Merge pull request #910 from barrygee/style/mesh-chat-tabs
+- Merge pull request #911 from barrygee/feat/mesh-lines-without-symbols
 
 ### Refactoring
 
@@ -246,6 +248,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the app with the mesh chat, key and larger labels
 - Rebuild the app with the key icon and fainter messages
 - Rebuild the app with the larger chat lists
+- Rebuild the app with plain packet lines
 
 ### Continuous Integration
 
