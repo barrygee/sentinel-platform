@@ -79,6 +79,8 @@
     /* The groove of a range slider. The surface grey in dark and light; its
        own token so NIGHT can light it, where the surface is all but black. */
     --slider-track: #26292e;
+    /* Every scroll bar in the app (set below, under BASE RESET). */
+    --scrollbar-thumb: #000000;
     --surface-raised: #13171f; /* popovers and dropdown menus */
     /* A flat card one step up from the canvas, read as a surface without a
        border: the Settings group cards and the no-data card. */
@@ -215,6 +217,7 @@
     --panel-bg: rgba(var(--canvas-rgb), 0.98);
     --surface: #dcdfe3;
     --slider-track: #dcdfe3;
+    --scrollbar-thumb: #000000;
     --surface-raised: #ffffff;
     --surface-sunken: #e3e5e8;
     --surface-sunken-hover: #d8dbdf;
@@ -291,6 +294,8 @@
     --panel-bg: rgba(var(--canvas-rgb), 0.98);
     --surface: #1c0505;
     --slider-track: rgba(255, 48, 48, 0.4);
+    /* Black can't be seen on this ground. */
+    --scrollbar-thumb: rgba(var(--ink-rgb), 0.22);
     --surface-raised: #100202;
     /* Unchanged from dark: the page's red filter tints the cards, as it
        always has on the Settings page. */
@@ -443,6 +448,7 @@
     --panel-bg: rgba(var(--canvas-rgb), 0.98);
     --surface: #36373c;
     --slider-track: #5d614c;
+    --scrollbar-thumb: #000000;
     --surface-raised: #242529;
     --surface-card: #26272b;
     --surface-sunken: rgba(0, 0, 0, 0.32);
@@ -523,6 +529,12 @@
 *::before,
 *::after {
     box-sizing: border-box;
+}
+
+/* Inherited, so whatever scrolls has it without saying so. A list that hides
+   its scroll bar still does (`scrollbar-width: none`). */
+:root {
+    scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 body,

@@ -266,7 +266,6 @@ defineExpose({
   max-height: 220px;
   box-sizing: border-box;
   scrollbar-width: thin;
-  scrollbar-color: var(--rule) transparent;
 }
 
 .base-select-menu-popup::-webkit-scrollbar {
@@ -276,12 +275,9 @@ defineExpose({
   background: transparent;
 }
 .base-select-menu-popup::-webkit-scrollbar-thumb {
-  background: var(--rule);
+  background: var(--scrollbar-thumb);
   border-radius: 4px;
   border: 2px solid var(--surface-raised);
-}
-.base-select-menu-popup::-webkit-scrollbar-thumb:hover {
-  background: rgba(var(--ink-rgb), 0.32);
 }
 
 .base-select-menu-popup.base-select-menu-popup--open {

@@ -305,7 +305,6 @@ function onTriggerKeydown(keyboardEvent: KeyboardEvent): void {
   overflow-y: auto;
   max-height: 240px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(var(--ink-rgb), 0.15) transparent;
 }
 
 .settings-dropdown-menu::-webkit-scrollbar {
@@ -315,7 +314,7 @@ function onTriggerKeydown(keyboardEvent: KeyboardEvent): void {
   background: transparent;
 }
 .settings-dropdown-menu::-webkit-scrollbar-thumb {
-  background: rgba(var(--ink-rgb), 0.15);
+  background: var(--scrollbar-thumb);
   border-radius: 2px;
 }
 

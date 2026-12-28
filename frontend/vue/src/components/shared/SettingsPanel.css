@@ -131,14 +131,13 @@
   flex: 1;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(var(--ink-rgb), 0.12) transparent;
 }
 
 #settings-body::-webkit-scrollbar {
   width: 10px;
 }
 #settings-body::-webkit-scrollbar-thumb {
-  background: rgba(var(--ink-rgb), 0.12);
+  background: var(--scrollbar-thumb);
   border-radius: 8px;
 }
 #settings-body::-webkit-scrollbar-track {
