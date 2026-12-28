@@ -82,6 +82,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show a key icon on the mesh map's key button
 - Draw moving packets as lines without a symbol on the end
 - Move the mesh chat to the sidebar and its key to Map layers
+- Show a drawn area of the mesh map closer up, live
 
 ### Bug Fixes
 
@@ -190,6 +191,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge remote-tracking branch 'origin/main' into style/mesh-chat-controls
 - Merge pull request #912 from barrygee/style/mesh-chat-controls
 - Merge pull request #913 from barrygee/feat/mesh-chat-rail-buttons
+- Merge pull request #914 from barrygee/feat/mesh-area-zoom
 
 ### Refactoring
 
@@ -255,6 +257,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the app with plain packet lines
 - Rebuild for the mesh map and chat styles
 - Rebuild for the mesh chat in the sidebar
+- Rebuild for the mesh map's zoomed area
 
 ### Continuous Integration
 
