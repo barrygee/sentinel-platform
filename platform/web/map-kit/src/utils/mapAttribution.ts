@@ -12,7 +12,8 @@
 import type { AttributionControlOptions, Map as MapLibreMap, MapLibreEvent } from 'maplibre-gl'
 
 /**
- * Options for MapLibre's attribution control on every Sentinel map.
+ * Options for MapLibre's attribution control on every section's map. A second map over
+ * one (`embedded`) has no credit of its own.
  *
  * `compact: false` keeps MapLibre from ever collapsing the credit to its (i)
  * button: the credit shows in full when the map loads, and

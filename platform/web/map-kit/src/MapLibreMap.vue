@@ -6,7 +6,6 @@
   <div
     ref="containerRef"
     class="map-container"
-    :class="{ 'map-container--embedded': embedded }"
     role="region"
     :aria-label="regionLabel"
     :aria-describedby="regionDescription ? descriptionId : undefined"
@@ -45,7 +44,7 @@ const props = defineProps<{
   bearing?: number
   /**
    * A second map, in an element of its own over a section's map. It leaves
-   * `window.map` to that one, and its credit sits in its own corner.
+   * `window.map` to that one, and the map credit too, which covers them both.
    */
   embedded?: boolean
 }>()
@@ -80,7 +79,7 @@ onMounted(() => {
     pitch: props.pitch ?? 0,
     bearing: props.bearing ?? 0,
     // OpenStreetMap's licence requires a visible credit: see mapAttribution.
-    attributionControl: MAP_ATTRIBUTION_CONTROL,
+    attributionControl: props.embedded ? false : MAP_ATTRIBUTION_CONTROL,
     // MapLibre cross-fades symbol layers over 300ms by default, so toggling the
     // LOCATION NAMES layer made the labels drift in rather than snap on. Zero
     // makes every symbol layer (labels included) appear instantly.
@@ -92,7 +91,7 @@ onMounted(() => {
     maxCanvasSize: [MAX_CANVAS_SIZE_PX, MAX_CANVAS_SIZE_PX],
   })
   setMapStyle(map, props.styleUrl)
-  hideMapCreditOnFirstMove(map)
+  if (!props.embedded) hideMapCreditOnFirstMove(map)
   ignoreOfflineTileErrors(map)
 
   map.on('load', () => {
@@ -230,12 +229,6 @@ defineExpose({ getMap })
 .map-container .maplibregl-ctrl-bottom-right {
   bottom: calc(var(--footer-height) + var(--map-foot-cover, 0px));
   right: 44px;
-}
-
-/* Nothing of the shell's frame is over a map in an element of its own. */
-.map-container--embedded .maplibregl-ctrl-bottom-right {
-  bottom: 0;
-  right: 0;
 }
 
 /* Drawn straight on the map in plain black, with no box or glow, so it stays

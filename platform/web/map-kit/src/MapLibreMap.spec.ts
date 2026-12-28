@@ -72,12 +72,12 @@ describe('MapLibreMap', () => {
   it('leaves window.map to the main map when it is a second one', () => {
     const pageMap = () => (window as unknown as { map?: unknown }).map
     mount(MapLibreMap, { props: { styleUrl: STYLE, regionLabel: 'Main map' } })
-    const second = mount(MapLibreMap, {
+    mount(MapLibreMap, {
       props: { styleUrl: STYLE, regionLabel: 'Second map', embedded: true },
     })
     expect(mapRegistry.instances).toHaveLength(2)
     expect(pageMap()).toBe(mapRegistry.instances[0])
-    expect(second.get('[role="region"]').classes()).toContain('map-container--embedded')
+    expect(mapRegistry.instances[1]!.options.attributionControl).toBe(false)
   })
 
   // A wide display at 2× overflows MapLibre's 4096² default canvas cap, which
