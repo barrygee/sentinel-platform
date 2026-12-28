@@ -186,6 +186,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #909 from barrygee/feat/mesh-key-icon
 - Merge pull request #910 from barrygee/style/mesh-chat-tabs
 - Merge pull request #911 from barrygee/feat/mesh-lines-without-symbols
+- Merge remote-tracking branch 'origin/main' into style/mesh-chat-controls
+- Merge pull request #912 from barrygee/style/mesh-chat-controls
 
 ### Refactoring
 
@@ -249,6 +251,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the app with the key icon and fainter messages
 - Rebuild the app with the larger chat lists
 - Rebuild the app with plain packet lines
+- Rebuild for the mesh map and chat styles
 
 ### Continuous Integration
 
@@ -263,6 +266,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Even out the text in the MESH messages and tabs
 - Make the chat's message backgrounds fainter
 - Enlarge the chat's lists and drop the strip behind its tabs
+- Tidy the mesh map's key, dots, status and chat
 
 ### Dependencies
 
