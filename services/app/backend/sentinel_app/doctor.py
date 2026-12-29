@@ -45,7 +45,7 @@ from sentinel_app.launcher import (
     HTTP_CREDENTIALS_FILE,
     SDR_MANAGER_REMOTE_CREDENTIALS_FOLDER,
 )
-from sentinel_app.native_paths import NativeAppPaths
+from sentinel_app.native_paths import NativeAppPaths, installation_roots
 from sentinel_app.service_control.control import ServiceControl
 from sentinel_app.service_units.layout import ServiceLayout
 
@@ -170,6 +170,7 @@ def check_checkout(context: DoctorContext) -> CheckResult:
     """The services run the checkout's code with its venv's Python, so both must be there and, on Linux, reachable
     by the service account (uv may keep that Python in the installing user's home)."""
     layout = ServiceLayout(context.checkout, context.paths)
+    roots = installation_roots(context.checkout)
     if not os.access(context.checkout / "backend" / "pyproject.toml", os.R_OK):
         return CheckResult("Checkout", "problem", f"{context.checkout} is not a readable Sentinel checkout")
     if not layout.sentinel_executable.is_file():
@@ -177,7 +178,9 @@ def check_checkout(context: DoctorContext) -> CheckResult:
             "Checkout",
             "problem",
             f"{layout.sentinel_executable} is missing",
-            f"Run `uv sync --project backend --group decoders` in {context.checkout}",
+            f"Run {roots.app_root / 'install.sh'}"
+            if roots.is_mounted
+            else f"Run `uv sync --project backend --group decoders` in {context.checkout}",
         )
     if context.is_linux:
         interpreter = (layout.sentinel_executable.parent / "python").resolve()

@@ -13,7 +13,7 @@ Unlike `sentinel run app` it:
   `services/` restarts the worker when a `.py` file changes. The reloader is
   `backend.platform.dev_reload`'s, which also exits when the worker dies,
   rather than holding the port open with nothing behind it;
-- keeps its data in a dev data folder, `<checkout>/.dev-data/` (git-ignored)
+- keeps its data in a dev data folder, `<app root>/.dev-data/` (git-ignored)
   unless `--data-directory` or `SENTINEL_DATA_DIRECTORY` says otherwise, with
   its own `sentinel.env` inside, so it never touches an installed Sentinel's
   data or settings;
@@ -36,7 +36,7 @@ from collections.abc import Mapping, MutableMapping
 from pathlib import Path
 
 from sentinel_app.launcher import find_checkout, prepare_process
-from sentinel_app.native_paths import DATA_DIRECTORY_VARIABLE, native_app_paths
+from sentinel_app.native_paths import DATA_DIRECTORY_VARIABLE, installation_roots, native_app_paths
 
 logger = logging.getLogger("sentinel.dev")
 
@@ -60,9 +60,9 @@ SDR_MANAGER_PORT_VARIABLE = "SDR_MANAGER_LOCAL_HTTP_PORT"
 SDR_MANAGER_STOP_SECONDS = 10.0
 
 
-def dev_data_directory(checkout: Path, requested: Path | None, environment: Mapping[str, str] = os.environ) -> Path:
+def dev_data_directory(app_root: Path, requested: Path | None, environment: Mapping[str, str] = os.environ) -> Path:
     """The dev data folder: `--data-directory`, else an exported `SENTINEL_DATA_DIRECTORY`,
-    else `<checkout>/.dev-data`.
+    else `<app root>/.dev-data`.
 
     Never the OS default: a dev run must not share an installed Sentinel's
     database, credentials or settings.
@@ -72,7 +72,7 @@ def dev_data_directory(checkout: Path, requested: Path | None, environment: Mapp
     exported = environment.get(DATA_DIRECTORY_VARIABLE, "").strip()
     if exported:
         return Path(exported).expanduser().resolve()
-    return checkout / DEV_DATA_FOLDER_NAME
+    return app_root / DEV_DATA_FOLDER_NAME
 
 
 def reload_directories(checkout: Path) -> list[str]:
@@ -170,7 +170,7 @@ def run_dev(host: str, port: int, data_directory: Path | None, with_local_sdrs: 
     them against, are among them.
     """
     checkout = find_checkout()
-    resolved_data_directory = dev_data_directory(checkout, data_directory)
+    resolved_data_directory = dev_data_directory(installation_roots(checkout).app_root, data_directory)
     launch_environment = dict(os.environ)
     prepare_dev_process(resolved_data_directory, port, checkout)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")

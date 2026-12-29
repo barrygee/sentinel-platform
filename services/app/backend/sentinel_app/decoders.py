@@ -1,6 +1,6 @@
 """Running one decoder natively: `sentinel run decoder <kind>` (ADR 0009, plan task 2.5).
 
-The decoder's entrypoint runs from the checkout with the backend venv's Python
+The decoder's entrypoint runs from the platform checkout with the app venv's Python
 (the `decoders` dependency group adds aprslib and pyais), and this module gives
 it what it needs:
 
@@ -58,10 +58,10 @@ ADSB_JSON_FOLDER = "data"
 
 @dataclass(frozen=True)
 class DecoderProgram:
-    """One decoder kind: its entrypoint in the checkout and what it reads at startup."""
+    """One decoder kind: its entrypoint in the platform checkout and what it reads at startup."""
 
     entrypoint: str
-    """Relative to the checkout."""
+    """Relative to the platform checkout."""
     has_credential: bool
     """It registers with the hub and posts events, so it needs `credentials/<kind>-decoder/`."""
     tuning_variables: Mapping[str, str]

@@ -24,6 +24,7 @@ sections, but each ships a UI remote that adds its group to the shared
 
 from pathlib import Path
 
+from backend.config import resolved_spa_dist_dir
 from backend.core.service_registry import ServiceRegistry, registry
 
 # RemotesStaticFiles is re-exported: core mounts it at /remotes (backend/core/spa_serving.py).
@@ -33,7 +34,7 @@ from pydantic import BaseModel
 
 router = APIRouter(prefix="/api/app", tags=["app"])
 
-SPA_DIR = Path(__file__).resolve().parents[2] / "frontend" / "spa-dist"
+SPA_DIR = resolved_spa_dist_dir()
 REMOTES_DIR = SPA_DIR / "remotes"
 
 UI_REMOTE_KINDS = frozenset({"section", "sdr-manager-local", "sdr-manager-remote"})
