@@ -86,7 +86,9 @@ def _environment_int(name: str, default: int) -> int:
         return default
 
 
-def resolve_source(config_url: str, fallback: tuple[str, int]) -> tuple[str, int] | None:
+def resolve_source(
+    config_url: str, fallback: tuple[str, int]
+) -> tuple[str, int] | None:
     """Ask Sentinel where this decoder's I/Q lives, falling back to the environment.
 
     The source belongs to the operator's choice in Sentinel, not to this
@@ -129,7 +131,9 @@ def report_source_tuning(api_base: str, rtl_tcp_port: int) -> None:
     likely cause.
     """
     try:
-        with urllib.request.urlopen(f"{api_base.rstrip('/')}/api/v1/sdrs", timeout=5) as response:
+        with urllib.request.urlopen(
+            f"{api_base.rstrip('/')}/api/v1/sdrs", timeout=5
+        ) as response:
             payload = json.load(response)
     except (urllib.error.URLError, OSError, ValueError) as error:
         log(f"could not read the SDR host's device list ({error}); continuing")
@@ -153,7 +157,9 @@ def report_source_tuning(api_base: str, rtl_tcp_port: int) -> None:
             )
         return
 
-    log(f"no SDR Manager device is publishing on port {rtl_tcp_port}; is it enabled and public?")
+    log(
+        f"no SDR Manager device is publishing on port {rtl_tcp_port}; is it enabled and public?"
+    )
 
 
 def build_pipeline(host: str, port: int, json_dir: str) -> subprocess.Popen[bytes]:
@@ -194,7 +200,9 @@ def build_pipeline(host: str, port: int, json_dir: str) -> subprocess.Popen[byte
     # Own process group, so stop_pipeline can end socat and readsb along with the
     # shell: SIGTERM to bash alone leaves them running, still holding the old
     # source's socket.
-    return subprocess.Popen(["/bin/bash", "-o", "pipefail", "-c", pipeline], start_new_session=True)
+    return subprocess.Popen(
+        ["/bin/bash", "-o", "pipefail", "-c", pipeline], start_new_session=True
+    )
 
 
 def stop_pipeline(process: subprocess.Popen[bytes]) -> None:
@@ -209,7 +217,9 @@ def stop_pipeline(process: subprocess.Popen[bytes]) -> None:
         pass  # already gone
 
 
-def serve_json(json_dir: str, http_port: int, http_host: str = "127.0.0.1") -> ThreadingHTTPServer:
+def serve_json(
+    json_dir: str, http_port: int, http_host: str = "127.0.0.1"
+) -> ThreadingHTTPServer:
     """Serve `json_dir` read-only on `http_host`:`http_port`, in a background thread.
 
     Loopback by default, where only Air on this machine reads it.
@@ -311,7 +321,9 @@ def main() -> int:
         if source_moved:
             stop_pipeline(process)
             continue
-        log(f"pipeline exited ({process.returncode}); retrying in {RESTART_DELAY_SECONDS}s")
+        log(
+            f"pipeline exited ({process.returncode}); retrying in {RESTART_DELAY_SECONDS}s"
+        )
         stopping.wait(RESTART_DELAY_SECONDS)
 
     return 0

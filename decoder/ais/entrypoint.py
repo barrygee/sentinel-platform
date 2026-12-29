@@ -244,7 +244,9 @@ class HubLink:
         """The hub answered: say so the first time, and after every outage."""
         if self._unreachable_since is not None:
             waited = self._clock() - self._unreachable_since
-            _log_hub(f"connected to the radio hub through {_origin(url)} after {waited:.1f} s")
+            _log_hub(
+                f"connected to the radio hub through {_origin(url)} after {waited:.1f} s"
+            )
         elif not self._connected:
             _log_hub(f"connected to the radio hub through {_origin(url)}")
         self._connected = True
@@ -255,7 +257,9 @@ class HubLink:
         if self._unreachable_since is not None:
             return
         self._unreachable_since = self._clock()
-        _log_hub(f"waiting for the radio hub through {_origin(url)} ({error}); retrying quietly")
+        _log_hub(
+            f"waiting for the radio hub through {_origin(url)} ({error}); retrying quietly"
+        )
 
 
 def _origin(url: str) -> str:
@@ -282,7 +286,9 @@ def fetch_decode_config(config_url: str, secret: str) -> dict:
     serving PCM. Network/parse failures are non-fatal — the supervisor simply
     keeps idling until the hub is reachable.
     """
-    request = urllib.request.Request(config_url, headers={"X-Decode-Secret": secret}, method="GET")
+    request = urllib.request.Request(
+        config_url, headers={"X-Decode-Secret": secret}, method="GET"
+    )
     try:
         with urllib.request.urlopen(request, timeout=5) as response:
             body = response.read()
@@ -318,7 +324,12 @@ def pcm_feed_address(config: dict) -> tuple[str, int] | None:
         return None
     host = endpoint.get("host")
     port = endpoint.get("port")
-    if not isinstance(host, str) or not host or isinstance(port, bool) or not isinstance(port, int):
+    if (
+        not isinstance(host, str)
+        or not host
+        or isinstance(port, bool)
+        or not isinstance(port, int)
+    ):
         return None
     return host, port
 
@@ -364,7 +375,9 @@ def describe_direwolf_exit(status: int, ran_seconds: float) -> str | None:
     return None
 
 
-def pump_pcm(pcm_sock: socket.socket, process: subprocess.Popen) -> None:  # pragma: no cover - thread/socket I/O
+def pump_pcm(
+    pcm_sock: socket.socket, process: subprocess.Popen
+) -> None:  # pragma: no cover - thread/socket I/O
     """Copy PCM bytes from the backend socket into Direwolf's stdin until EOF.
 
     When the backend stops serving (session ended / bounced), the socket closes,
@@ -389,7 +402,9 @@ def pump_pcm(pcm_sock: socket.socket, process: subprocess.Popen) -> None:  # pra
             pass
 
 
-def _event_worker(ingest_url: str, secret: str, events: queue.Queue) -> None:  # pragma: no cover - thread
+def _event_worker(
+    ingest_url: str, secret: str, events: queue.Queue
+) -> None:  # pragma: no cover - thread
     """Drain parsed events and POST them, off the Direwolf read path."""
     while True:
         event = events.get()
@@ -424,7 +439,9 @@ def handle_line(line: str, events: queue.Queue) -> None:
             pass
 
 
-def run_direwolf_once(events: queue.Queue, pcm_host: str, pcm_port: int) -> None:  # pragma: no cover - drives a subprocess
+def run_direwolf_once(
+    events: queue.Queue, pcm_host: str, pcm_port: int
+) -> None:  # pragma: no cover - drives a subprocess
     """Run Direwolf once against the backend PCM feed until the feed ends.
 
     Connects to the backend PCM socket first; if the backend isn't serving yet
@@ -435,7 +452,11 @@ def run_direwolf_once(events: queue.Queue, pcm_host: str, pcm_port: int) -> None
     try:
         pcm_sock = socket.create_connection((pcm_host, pcm_port), timeout=10)
     except OSError as exc:
-        print(f"[ais] PCM connect to {pcm_host}:{pcm_port} failed: {exc}", file=sys.stderr, flush=True)
+        print(
+            f"[ais] PCM connect to {pcm_host}:{pcm_port} failed: {exc}",
+            file=sys.stderr,
+            flush=True,
+        )
         return
 
     command = build_direwolf_command()
@@ -497,7 +518,9 @@ def main() -> int:  # pragma: no cover - container entrypoint loop
     # One background poster for the whole process lifetime (bounded queue, drops
     # when full so it never backpressures Direwolf).
     events: queue.Queue = queue.Queue(maxsize=256)
-    threading.Thread(target=_event_worker, args=(ingest_url, secret, events), daemon=True).start()
+    threading.Thread(
+        target=_event_worker, args=(ingest_url, secret, events), daemon=True
+    ).start()
 
     # Launch Direwolf only while an AIS session is serving PCM (config["active"]);
     # otherwise idle-poll so we don't spin connecting to a closed PCM port.

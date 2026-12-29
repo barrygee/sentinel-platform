@@ -158,7 +158,9 @@ class HubLink:
         """The hub answered: say so the first time, and after every outage."""
         if self._unreachable_since is not None:
             waited = self._clock() - self._unreachable_since
-            _log_hub(f"connected to the radio hub through {_origin(url)} after {waited:.1f} s")
+            _log_hub(
+                f"connected to the radio hub through {_origin(url)} after {waited:.1f} s"
+            )
         elif not self._connected:
             _log_hub(f"connected to the radio hub through {_origin(url)}")
         self._connected = True
@@ -169,7 +171,9 @@ class HubLink:
         if self._unreachable_since is not None:
             return
         self._unreachable_since = self._clock()
-        _log_hub(f"waiting for the radio hub through {_origin(url)} ({error}); retrying quietly")
+        _log_hub(
+            f"waiting for the radio hub through {_origin(url)} ({error}); retrying quietly"
+        )
 
 
 def _origin(url: str) -> str:
@@ -196,7 +200,9 @@ def fetch_decode_config(config_url: str, secret: str) -> dict:
     serving PCM. Network/parse failures are non-fatal — the supervisor simply
     keeps idling until the hub is reachable.
     """
-    request = urllib.request.Request(config_url, headers={"X-Decode-Secret": secret}, method="GET")
+    request = urllib.request.Request(
+        config_url, headers={"X-Decode-Secret": secret}, method="GET"
+    )
     try:
         with urllib.request.urlopen(request, timeout=5) as response:
             body = response.read()
@@ -232,7 +238,12 @@ def pcm_feed_address(config: dict) -> tuple[str, int] | None:
         return None
     host = endpoint.get("host")
     port = endpoint.get("port")
-    if not isinstance(host, str) or not host or isinstance(port, bool) or not isinstance(port, int):
+    if (
+        not isinstance(host, str)
+        or not host
+        or isinstance(port, bool)
+        or not isinstance(port, int)
+    ):
         return None
     return host, port
 
