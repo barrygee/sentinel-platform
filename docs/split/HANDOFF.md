@@ -159,7 +159,8 @@
   after merging it, and move Space's pin.
 - **Checked** with `sentinel dev` and a temporary data folder: it starts on 8120, Space's routes answer, and Air's and
   SDR's don't exist. `/api/app/sections` is empty until step 11 builds the web app.
-- **Tests:** 74 pass and 6 skip, as in the baseline plus the lifecycle test. The 6 skip because their fixed 2024 orbit is
+- **Tests:** 77 pass and 6 skip: the baseline's, the lifecycle test, and `app_tests/` for the app's own `conftest.py`
+  (copy it to each app, changing the route it asks for). The 6 skip because their fixed 2024 orbit is
   too old to propagate, so nothing tests satellite positions. Checked by hand with a current orbit.
 - **`satellite_radio.json`** and `fetch_amateur_radio_data.py` are Space's but still live in the platform's `backend/`.
 - **Not done:** CI (step 11).

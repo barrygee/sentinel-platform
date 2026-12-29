@@ -66,6 +66,27 @@ class TestReloadDirectories:
 
         assert dev_server.reload_directories(tmp_path) == [str(tmp_path / "services")]
 
+    @pytest.mark.parametrize("sections_folder", ["section", "sections"])
+    def test_also_watches_the_sections_of_the_app_that_mounts_the_checkout(
+        self, tmp_path: Path, sections_folder: str
+    ) -> None:
+        checkout = tmp_path / "sentinel"
+        (checkout / "backend").mkdir(parents=True)
+        (tmp_path / sections_folder).mkdir()
+        (tmp_path / "sentinel-app.json").write_text("{}")
+
+        assert dev_server.reload_directories(checkout) == [
+            str(checkout / "backend"),
+            str(tmp_path / sections_folder),
+        ]
+
+    def test_ignores_a_section_folder_beside_a_checkout_no_app_mounts(self, tmp_path: Path) -> None:
+        checkout = tmp_path / "sentinel"
+        (checkout / "backend").mkdir(parents=True)
+        (tmp_path / "section").mkdir()
+
+        assert dev_server.reload_directories(checkout) == [str(checkout / "backend")]
+
 
 class TestSdrManagerEnvironment:
     def test_points_sdr_manager_at_the_dev_listener_data_folder_and_port(self, tmp_path: Path) -> None:
