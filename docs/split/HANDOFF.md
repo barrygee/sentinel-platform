@@ -2,13 +2,11 @@
 
 - **Done:** step 1 (parity baseline, `parity/README.md`), step 2 (this repo), step 3 (optional components),
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
-  step 7 (web build), step 8 (single-section shell) and step 8b (radio split).
-- **Next:** step 9, platform tests, CI and the first tag.
+  step 7 (web build), step 8 (single-section shell), step 8b (radio split) and step 9 (platform tests and CI).
+- **Next:** step 10, the Space repo and its backend. Check first that `v0.1.0` is tagged; apps mount that tag.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
-- **Expected to fail for now:** the web specs and type check listed under step 7, and the root `npm run lint` (step 9).
-- **Workflows** run only when started by hand until step 9. `ci.yml` still names the removed folders.
 
 ## What step 3 left behind
 - `sentinel_app/composition.py` lists components by name (`LIFECYCLE_ORDER`, `MANIFEST_ORDER`,
@@ -82,10 +80,7 @@
 - **Not checked:** `npm ci` on Linux beyond a dry run. (Step 8 ran the build on the real backend.)
 - **Lock file:** `npm install` on a Mac drops `@emnapi/core`, `@emnapi/runtime` and `yaml`, and leaves removed workspaces
   marked `extraneous`. Both were put right by hand; look for them after changing workspaces.
-- **Tests:** the new code is covered; `appLayout.ts` is held to 100%. Nine of the shell's 79 spec files still fail
-  because they need section code, and six of those fail `vue-tsc --noEmit` too; step 9 sorts them. `sections.spec.ts`
-  no longer registers the five real sections, as they aren't here: step 20 should bring that check back in the suite.
-- The root `npm run lint` reports 23 errors in `docs/split/parity/*.cjs`. They were there before this step.
+- **Tests:** `appLayout.ts` is held to 100%.
 
 ## What step 8 left behind
 - **App name:** the manifest's `title` is now required by the web build too. It sets the page titles, the name beside
@@ -100,8 +95,6 @@
 - **Unchanged:** the app icon is the same for every app; only the name differs.
 - **Checked** on the real backend with a dummy Space app: titles, nav, landing from `/`, `/air/` and `/land/`, closing
   Settings, export, no failed requests, and a 320 px phone width.
-- **Tests:** the new code is fully covered. `App.spec.ts` now uses stand-in sections, so only one of its tests still
-  needs section code (the Air and Space alert services).
 
 ## What step 8b left behind
 - **The `radio` capability is gone.** It is now two:
@@ -132,13 +125,21 @@
 - **Checked** on the real backend with a dummy Sea app (Sea adapted as above, no SDR section) and a pretend `rtl_tcp`
   radio: added the radio in Settings, picked it for AIS, saw decoding start, then released it.
 - **Not checked:** a real dongle, a Sentinel host with its SDRs, and APRS in a browser.
-- **Tests:** `@sentinel/radio` is held to 100% coverage; the moved code kept its specs. Eight of the shell's 82 spec
-  files still fail because they need section code (step 9).
+- **Tests:** `@sentinel/radio` is held to 100% coverage.
 
-## Backend tests in this repo
-Run `uv run --project backend pytest --continue-on-collection-errors`. Baseline on `main`
-after step 5: 5218 pass, 39 fail and 17 files don't import. After step 6, on Linux: 5221, 38 and 17. They need a section, the goldens of the whole app, or `spa-dist`;
-step 9 sorts them. One does not: the real ADS-B decoder launch also fails in the baseline on this Mac.
+## What step 9 left behind
+- **Every check passes without section code.** Tests that need a section are listed in `set-aside.md`, with the step that
+  takes each and how to fetch it.
+- **Build first:** the backend tests and `guard_policy_artifacts --check` need `frontend/spa-dist`
+  (`npm run build:spa`). Without it 5 backend tests fail, and the access matrix loses four rows.
+- **Stand-ins for sections:** `frontend/vue/src/test/standInSections.ts` for the shell's specs, and
+  `installUnavailableSections` for its browser specs.
+- **CI** runs on PRs and pushes to `main`. The native install smoke is skipped on PRs; start it for a branch with
+  `gh workflow run ci.yml --ref <branch>`. The macOS smoke runs only when started.
+- **`changelog.yml` is still manual.** It needs a write deploy key and its `CHANGELOG_DEPLOY_KEY` secret, which only
+  Barry can add.
+- **A test that starts a decoder must set `CONFIG_URL`.** Without it the ADS-B decoder asks `127.0.0.1:8080`, which on a
+  developer's machine may be a running Sentinel, and connects to its radio.
 
 ## For later steps
 - **Step 11 (app `package.json`):** its workspaces are `section/frontend`, `sentinel/frontend/vue`,
@@ -161,6 +162,3 @@ step 9 sorts them. One does not: the real ADS-B decoder launch also fails in the
   Take `backend/scripts/refresh_repeaters.py`, its test and its import-linter exception.
 - **Steps 18 and 20 (SDR, suite):** bring back the `isolate_sdr_data_files` fixture from the baseline's root
   `conftest.py`. Without it, tests can overwrite the SDR seed files.
-
-## Step 9 scope
-See step 9 in `PLAN.md`: make the platform's own tests and CI pass without section code, then tag `v0.1.0`.
