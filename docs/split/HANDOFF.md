@@ -2,9 +2,9 @@
 
 - **Done:** step 1 (parity baseline, `parity/README.md`), step 2 (this repo), step 3 (optional components),
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
-  step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI) and
-  step 10 (the Space repo and its backend).
-- **Next:** step 11, the Space web app, in `~/code/sentinel-space`. Read its `CLAUDE.md` too.
+  step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI),
+  step 10 (the Space repo and its backend) and step 11 (the Space web app).
+- **Next:** step 12, Space's native install and README, in `~/code/sentinel-space`. Read its `CLAUDE.md` too.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -165,10 +165,29 @@
 - **`satellite_radio.json`** and `fetch_amateur_radio_data.py` are Space's but still live in the platform's `backend/`.
 - **Not done:** CI (step 11).
 
+## What step 11 left behind
+- **To give the next app its web build**, copy from `sentinel-space`: `package.json`, `.npmrc`, `.nvmrc`, `tsconfig.json`,
+  `eslint.config.ts`, `playwright.config.ts` (change its port), `.github/workflows/ci.yml` and `e2e/`.
+- **Workspaces:** every app needs all four platform service packages, `sentinel/services/radio/frontend` included, even
+  without a radio: the shell's `package.json` depends on them. Only the listed components are built.
+- **Lock file:** start from the platform's `package-lock.json`, so the versions stay the tested ones: put `sentinel/` before
+  each workspace path and link, replace the root entry, then run `npm install`. On a Mac, copy `@emnapi/core` and
+  `@emnapi/runtime` back in afterwards. Compare what it added with the baseline's lock.
+- **Browser specs** import the platform's stubs from `sentinel/frontend/vue/e2e/support/`; `e2e/support/spaceApp.ts` lists
+  only this app's section and adds its API. They run against `spa-dist/` on port 4120, not Vite's 4173.
+- **Listening:** the pass scheduler and `SatelliteActionRow.vue` now use `listening`. Without the SDR section, auto-tune,
+  record and the overlap warning are hidden, and no tuning alert appears (G4 and G5 for Space).
+- **Set-aside tests:** `space.spec.ts` and Space's parts of the settings, accessibility and settings catalogue specs were
+  taken. The sidebar's Space test was not: `spaceSidebarFilter.spec.ts` already covers it, and the suite gets the full spec.
+- **New tests:** `e2e/standalone.spec.ts` checks the app's name, the missing section links and the hidden radio controls.
+  Copy it to each app.
+- **Checked** on the real backend beside the baseline, with current orbits and real map tiles, at desktop and phone widths:
+  filter, satellite details, passes, pass alerts, globe, settings groups and EXPORT ALL match, apart from the hidden
+  controls. No failed requests, and no requests to other hosts.
+- **Not checked:** CI, which needs the `PLATFORM_READ_TOKEN` secret (`ci.yml` says what it must be). Nor whether a Linux
+  build is identical to a Mac's; CI only warns when `spa-dist/` differs from its own build.
+
 ## For later steps
-- **Step 11 (app `package.json`):** its workspaces are `section/frontend`, `sentinel/frontend/vue`,
-  `sentinel/platform/web/*` and `sentinel/services/sdr-manager-{local,remote}/frontend`. Copy the platform's `overrides`:
-  npm reads them only from the root. Build with `npm run build --prefix sentinel/frontend/vue`.
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
   other apps' logs. Browsers share the `sdr_manager_session` cookie between ports of one host.
 - **Section repos** must declare the dependencies removed here: `cryptography`,
