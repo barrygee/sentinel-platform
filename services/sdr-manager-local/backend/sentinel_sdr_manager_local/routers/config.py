@@ -36,6 +36,7 @@ from sentinel_sdr_manager_local.dependencies import (
     get_settings_dependency,
 )
 from sentinel_sdr_manager_local.interfaces.clock import Clock
+from sentinel_sdr_manager_local.native import app_command
 from sentinel_sdr_manager_local.routers.auth import set_session_cookie
 from sentinel_sdr_manager_local.routers.devices import apply_device_configuration
 from sentinel_sdr_manager_local.schemas.config import (
@@ -316,7 +317,7 @@ async def _import_console_password(password: str, console_auth: ConsoleAuthServi
     if await console_auth.is_password_set():
         return False, (
             "This SDR Manager controller already has a password, and a file cannot replace one. "
-            "Change it in Settings, or clear it on this machine with `sentinel reset-password`."
+            f"Change it in Settings, or clear it on this machine with `{app_command()} reset-password`."
         )
     try:
         await console_auth.set_password(password, current_password=None)

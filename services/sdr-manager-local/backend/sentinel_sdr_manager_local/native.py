@@ -4,8 +4,9 @@ Natively (ADR 0009) Sentinel is one main process plus this one and the
 decoders, all on the same machine and all run as the same user. This module
 sets, before any `backend` module reads them, the variables it runs with:
 
-  - core at the main process's loopback service listener, `http://127.0.0.1:8081`
-    (plain HTTP: it never leaves the machine);
+  - core at the main process's loopback service listener, `http://127.0.0.1:8081`,
+    or the port of the app that mounts the platform (`sentinel_app.app_identity`;
+    plain HTTP: it never leaves the machine);
   - this process registered as `https://127.0.0.1:<port>`, which the main
     process dials (and verifies with the deployment CA) to proxy browsers here;
   - the main process as its one trusted proxy: it reaches this process from
@@ -29,6 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import dotenv_values
+from sentinel_app.app_identity import app_identity
 from sentinel_app.native_paths import installation_roots, native_app_paths
 
 SERVICE_ID = "sdr-manager-local"
@@ -45,8 +47,6 @@ CREDENTIAL_FILES = (
     TLS_CERTIFICATE_FILE,
     TLS_PRIVATE_KEY_FILE,
 )
-CORE_SERVICE_URL = "http://127.0.0.1:8081"
-"""The main process's service listener: loopback only, where `/internal/*` and settings are served."""
 LOOPBACK_ADDRESS = "127.0.0.1"
 DEFAULT_HTTP_PORT = 8000
 GUARD_PROFILE = "sdr_manager_local"
@@ -59,6 +59,11 @@ CREDENTIALS_FIX = (
     "<Sentinel's data folder>/credentials (Sentinel writes them when it starts)"
 )
 """How to write missing credential files, quoted when one is missing."""
+
+
+def app_command() -> str:
+    """The command that manages this machine's services, for messages: `sentinel`, or the mounting app's own."""
+    return app_identity().command
 
 
 @dataclass(frozen=True)
@@ -141,7 +146,8 @@ def fixed_environment(paths: NativePaths, port: int) -> dict[str, str]:
         "DB_PATH": str(paths.database),
         # Its own UI remote is part of the app's web build.
         "SPA_DIST_DIRECTORY": str(installation_roots(paths.checkout).spa_dist_directory),
-        "SENTINEL_CORE_URL": CORE_SERVICE_URL,
+        # The main process's service listener, where `/internal/*` and settings are served.
+        "SENTINEL_CORE_URL": f"http://{LOOPBACK_ADDRESS}:{app_identity(paths.checkout).ports.service}",
         # The address it registers: the main process dials it to proxy
         # `/api/sdr-manager/local/`, over HTTPS verified with the deployment CA.
         "SERVICE_INTERNAL_URL": f"https://{LOOPBACK_ADDRESS}:{port}",

@@ -8,6 +8,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
 
+from sentinel_app.app_identity import app_identity
 from sentinel_app.native_paths import NativeAppPaths
 from sentinel_app.service_commands import EXIT_FAILED, EXIT_OK
 
@@ -36,20 +37,26 @@ def config_edit(
 ) -> int:
     """Open `sentinel.env` in `$VISUAL`, `$EDITOR` or vi, then say how to apply the change."""
     env_file = paths.env_file
+    identity = app_identity()
     if not env_file.is_file():
-        print(f"sentinel: there is no {env_file} yet; `sentinel install` creates it", file=sys.stderr)
+        print(
+            f"{identity.command}: there is no {env_file} yet; `{identity.command} install` creates it", file=sys.stderr
+        )
         return EXIT_FAILED
     if not can_write(str(env_file)):
-        print(f"sentinel: you can't change {env_file}; run it with sudo", file=sys.stderr)
+        print(f"{identity.command}: you can't change {env_file}; run it with sudo", file=sys.stderr)
         return EXIT_FAILED
     editor = shlex.split(environment.get("VISUAL") or environment.get("EDITOR") or DEFAULT_EDITOR)
     try:
         exit_code = run_editor([*editor, str(env_file)])
     except FileNotFoundError:
-        print(f"sentinel: the editor `{editor[0]}` is not installed; set $EDITOR to one that is", file=sys.stderr)
+        print(
+            f"{identity.command}: the editor `{editor[0]}` is not installed; set $EDITOR to one that is",
+            file=sys.stderr,
+        )
         return EXIT_FAILED
     if exit_code != 0:
-        print(f"sentinel: the editor exited with code {exit_code}", file=sys.stderr)
+        print(f"{identity.command}: the editor exited with code {exit_code}", file=sys.stderr)
         return EXIT_FAILED
-    print("Run `sentinel restart` so every process reads the change.")
+    print(f"Run `{identity.command} restart` so every process reads the change.")
     return EXIT_OK

@@ -34,8 +34,9 @@ def enable_decoder(context: CommandContext, decoder_kind: str, start: bool) -> i
         print(f"wrote {written_file}")
     for tool in missing_decoder_tools([decoder_kind], context.find_program).get(decoder_kind, []):
         print(f"warning: {decoder_kind} needs {tool}, which isn't built yet: {TOOL_FIXES[tool]}", file=sys.stderr)
-    state = "is starting" if start else "starts with the rest at the next `sentinel start`"
-    print(f"The {decoder_kind} decoder {state}; `sentinel status` shows it.")
+    command = layout.identity.command
+    state = "is starting" if start else f"starts with the rest at the next `{command} start`"
+    print(f"The {decoder_kind} decoder {state}; `{command} status` shows it.")
     return EXIT_OK
 
 

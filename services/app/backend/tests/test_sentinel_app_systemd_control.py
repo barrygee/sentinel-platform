@@ -14,9 +14,11 @@ import pytest
 from sentinel_app.native_paths import NativeAppPaths
 from sentinel_app.service_control.commands import CommandResult
 from sentinel_app.service_control.control import ProcessStatus, ServiceControlError
-from sentinel_app.service_control.systemd_control import UNIT_FILE_NAMES, SystemdControl, unit_for_process
+from sentinel_app.service_control.systemd_control import SystemdControl
 from sentinel_app.service_units.layout import ServiceLayout
-from sentinel_app.service_units.systemd import systemd_units
+from sentinel_app.service_units.systemd import UnitNames, systemd_units
+
+UNIT_FILE_NAMES = UnitNames("sentinel").files
 
 LAYOUT = ServiceLayout(
     Path("/opt/sentinel"),
@@ -238,7 +240,7 @@ class TestLogs:
     @pytest.mark.parametrize(("process", "kind"), [("decoder", None), ("radio", None), ("decoder", "morse")])
     def test_an_unknown_process_or_kind_is_refused(self, process: str, kind: str | None) -> None:
         with pytest.raises(ValueError):
-            unit_for_process(process, kind)
+            SystemdControl().logs_command(process, kind, False, 10)
 
 
 class TestDecoders:

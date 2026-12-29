@@ -14,6 +14,7 @@ from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
 
+from sentinel_app.app_identity import app_identity
 from sentinel_app.native_paths import NativeAppPaths, native_app_paths
 from sentinel_app.password_reset import become_owner
 from sentinel_app.service_commands import EXIT_FAILED
@@ -43,7 +44,11 @@ def reset_transmit_login(
     """Remove the login after asking; 0 removed or none set, 1 left unchanged or no database."""
     database = (paths or native_app_paths()).database
     if not database.is_file():
-        print(f"sentinel: no database at {database}; it is made when Sentinel first starts", file=sys.stderr)
+        identity = app_identity()
+        print(
+            f"{identity.command}: no database at {database}; it is made when {identity.title} first starts",
+            file=sys.stderr,
+        )
         return EXIT_FAILED
     print(
         "This removes the MeshCore transmit username and password, and turns transmit off. Anyone who can open\n"

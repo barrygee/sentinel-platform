@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 
 from sentinel_app import launcher
+from sentinel_app.app_identity import STANDALONE_IDENTITY
 from sentinel_app.launcher import (
     ADSB_DECODER_HOST,
-    ADSB_DECODER_PORT,
     find_checkout,
     fixed_environment,
     native_environment,
@@ -148,7 +148,7 @@ class TestNativeEnvironment:
         from backend.config import Settings
 
         # The code's default is where `sentinel run decoder adsb` serves it.
-        expected = f"http://{ADSB_DECODER_HOST}:{ADSB_DECODER_PORT}/data/aircraft.json"
+        expected = f"http://{ADSB_DECODER_HOST}:{STANDALONE_IDENTITY.ports.adsb_decoder}/data/aircraft.json"
 
         assert Settings(_env_file=None).adsb_offgrid_url == expected
 

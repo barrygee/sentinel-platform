@@ -20,6 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from sentinel_app.app_identity import app_identity
 from sentinel_app.service_control.commands import (
     CommandNotFoundError,
     CommandRunner,
@@ -104,5 +105,6 @@ def run_update(context: UpdateContext) -> int:
     try:
         return update(context)
     except (UpdateFailure, CommandNotFoundError) as error:
-        print(f"sentinel: {error}", file=sys.stderr)
+        identity = app_identity()
+        print(f"{identity.command}: {identity.name_commands(str(error))}", file=sys.stderr)
         return EXIT_FAILED

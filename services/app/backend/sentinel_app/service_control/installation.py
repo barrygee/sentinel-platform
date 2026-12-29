@@ -23,6 +23,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from sentinel_app.app_identity import app_identity
 from sentinel_app.launcher import read_env_file
 from sentinel_app.native_paths import NativeAppPaths
 from sentinel_app.service_units.layout import SDR_MANAGER_LOCAL_DATA_FOLDER
@@ -122,7 +123,7 @@ def ensure_env_file(paths: NativeAppPaths, owner: ServiceOwner | None) -> bool:
         paths.env_file.parent.mkdir(parents=True)
         paths.env_file.parent.chmod(CONFIG_DIRECTORY_MODE)
     if created:
-        paths.env_file.write_text(STARTER_ENV_FILE)
+        paths.env_file.write_text(app_identity().name_commands(STARTER_ENV_FILE))
         paths.env_file.chmod(ENV_FILE_MODE)
     if owner is not None:
         # Root keeps it, so a compromised process can't rewrite its own settings.

@@ -34,14 +34,12 @@ from sentinel_sdr_manager_local.native import native_paths as sdr_manager_native
 from sentinel_sdr_manager_local.native_checks import CheckContext, CheckResult, format_report, run_checks
 from sentinel_sdr_manager_local.run_server import port_is_free
 
+from sentinel_app.app_identity import AppIdentity, AppPorts, app_identity
 from sentinel_app.decoder_tools import TOOL_FIXES, ProgramFinder, missing_decoder_tools, program_finder
 from sentinel_app.launcher import (
     ACCEPTED_CALLERS_FILE,
     APP_CREDENTIALS_FOLDER,
     CERTIFICATE_AUTHORITY_FILE,
-    DEFAULT_HTTPS_PORT,
-    DEFAULT_PORT,
-    DEFAULT_SERVICE_PORT,
     HTTP_CREDENTIALS_FILE,
     SDR_MANAGER_REMOTE_CREDENTIALS_FOLDER,
 )
@@ -49,12 +47,9 @@ from sentinel_app.native_paths import NativeAppPaths, installation_roots
 from sentinel_app.service_control.control import ServiceControl
 from sentinel_app.service_units.layout import ServiceLayout
 
-REPORT_TITLE = "Sentinel on this machine"
 HTTP_TIMEOUT_S = 3.0
 LOOPBACK = "127.0.0.1"
 ANY_ADDRESS = "0.0.0.0"
-APP_HEALTH_URL = f"http://{LOOPBACK}:{DEFAULT_SERVICE_PORT}/health"
-"""The service listener's `/health`: loopback and plain HTTP, so it answers whatever the HTTPS state."""
 
 LOOP_LAG_WARNING_MS = 100.0
 """p95 lag above this means something blocks the one event loop (`backend/platform/loop_lag.py` warns at the same)."""
@@ -131,9 +126,19 @@ class DoctorContext:
     certificate_expiry: Callable[[Path], datetime] = _certificate_expiry
 
     @cached_property
+    def identity(self) -> AppIdentity:
+        """The app being checked: its ports are the ones looked at, and its command the one fixes name."""
+        return app_identity(self.checkout)
+
+    @property
+    def app_health_url(self) -> str:
+        """The service listener's `/health`: loopback and plain HTTP, so it answers whatever the HTTPS state."""
+        return f"http://{LOOPBACK}:{self.identity.ports.service}/health"
+
+    @cached_property
     def app_health(self) -> Mapping[str, Any] | None:
         """The app's `/health` body, or None when it doesn't answer 200; asked once per report."""
-        status_code, body = self.http_json(APP_HEALTH_URL, None)
+        status_code, body = self.http_json(self.app_health_url, None)
         return body if status_code == 200 and isinstance(body, dict) else None
 
     @property
@@ -215,11 +220,11 @@ def check_services(context: DoctorContext) -> CheckResult:
 
 def check_app(context: DoctorContext) -> CheckResult:
     if context.app_health is not None:
-        return CheckResult("Sentinel app", "ok", f"answering on port {DEFAULT_SERVICE_PORT}")
+        return CheckResult("Sentinel app", "ok", f"answering on port {context.identity.ports.service}")
     return CheckResult(
         "Sentinel app",
         "problem",
-        f"not answering at {APP_HEALTH_URL}",
+        f"not answering at {context.app_health_url}",
         "Run `sentinel start`, or `sentinel run app` to see it start in this window. Its log: `sentinel logs app`",
     )
 
@@ -367,30 +372,40 @@ def _sdr_manager_check(check: native_checks.StatusCheck, fix: str) -> Callable[[
 
 DoctorCheck = Callable[[DoctorContext], CheckResult]
 
-DOCTOR_CHECKS: tuple[DoctorCheck, ...] = (
-    check_platform,
-    check_checkout,
-    check_services,
-    check_app,
-    port_check("web page", ANY_ADDRESS, DEFAULT_PORT),
-    port_check("HTTPS", ANY_ADDRESS, DEFAULT_HTTPS_PORT, "https"),
-    port_check("decoders and SDR Manager", LOOPBACK, DEFAULT_SERVICE_PORT),
-    check_loop_lag,
-    check_app_credentials,
-    check_app_certificate,
-    _sdr_manager_check(native_checks.check_certificate, REPAIR_CREDENTIALS_FIX),
-    _sdr_manager_check(native_checks.check_api, SDR_MANAGER_FIX),
-    _sdr_manager_check(native_checks.check_credentials, REPAIR_CREDENTIALS_FIX),
-    _sdr_manager_check(native_checks.check_library, LIBRTLSDR_FIX),
-    _sdr_manager_check(native_checks.check_library_version, LIBRTLSDR_FIX),
-    check_decoders,
-)
+
+def doctor_checks(ports: AppPorts) -> tuple[DoctorCheck, ...]:
+    """Every check, in report order, for an app on `ports`."""
+    return (
+        check_platform,
+        check_checkout,
+        check_services,
+        check_app,
+        port_check("web page", ANY_ADDRESS, ports.web),
+        port_check("HTTPS", ANY_ADDRESS, ports.https, "https"),
+        port_check("decoders and SDR Manager", LOOPBACK, ports.service),
+        check_loop_lag,
+        check_app_credentials,
+        check_app_certificate,
+        _sdr_manager_check(native_checks.check_certificate, REPAIR_CREDENTIALS_FIX),
+        _sdr_manager_check(native_checks.check_api, SDR_MANAGER_FIX),
+        _sdr_manager_check(native_checks.check_credentials, REPAIR_CREDENTIALS_FIX),
+        _sdr_manager_check(native_checks.check_library, LIBRTLSDR_FIX),
+        _sdr_manager_check(native_checks.check_library_version, LIBRTLSDR_FIX),
+        check_decoders,
+    )
 
 
 def doctor(context: DoctorContext) -> int:
     """Print the report; exit 1 when anything needs fixing, else 0."""
     # run_checks is typed for SDR Manager's CheckContext but only hands each check the context it is given,
     # so a list of DoctorContext checks runs the same; hence the ignore.
-    results = run_checks(DOCTOR_CHECKS, context)  # type: ignore[arg-type]
-    print(format_report(results, REPORT_TITLE))
+    results = [
+        replace(
+            result,
+            detail=context.identity.name_commands(result.detail),
+            fix=context.identity.name_commands(result.fix),
+        )
+        for result in run_checks(doctor_checks(context.identity.ports), context)  # type: ignore[arg-type]
+    ]
+    print(format_report(results, f"{context.identity.title} on this machine"))
     return 1 if any(result.outcome == "problem" for result in results) else 0

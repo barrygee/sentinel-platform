@@ -33,6 +33,7 @@ import uvicorn
 
 from sentinel_sdr_manager_local.config import Settings, get_settings
 from sentinel_sdr_manager_local.logging_config import SDR_MANAGER_LOCAL_LOGGING_CONFIG
+from sentinel_sdr_manager_local.native import app_command
 from sentinel_sdr_manager_local.routers.tls import read_certificate_authority
 
 # uvicorn's logger: before the app starts, it is the only one with a handler
@@ -75,8 +76,8 @@ def tls_arguments(settings: Settings) -> dict[str, Any]:
     ]
     if missing:
         sys.exit(
-            f"sdr-manager-local: can't serve HTTPS, missing {', '.join(missing)}. Run `sentinel start`, which "
-            "writes this machine's certificate, then start SDR Manager again."
+            f"sdr-manager-local: can't serve HTTPS, missing {', '.join(missing)}. Run "
+            f"`{app_command()} start`, which writes this machine's certificate, then start SDR Manager again."
         )
     return {"ssl_certfile": certificate, "ssl_keyfile": private_key}
 

@@ -27,7 +27,8 @@
 
 - `app`: the main app on its three listeners (`listeners.py`): HTTP on :8080
   and HTTPS on :8444 on every address, and the service listener on
-  127.0.0.1:8081;
+  127.0.0.1:8081. An app that mounts the platform has its own ports, and its
+  own name for this command (`app_identity.py`);
 - `sdr-manager-local`: SDR Manager for this machine's dongles
   (`sentinel_sdr_manager_local.native`);
 - `decoder <kind>`: one decoder (`sentinel_app.decoders`).
@@ -52,15 +53,13 @@ from functools import partial
 from pathlib import Path
 
 from sentinel_app import config_commands, decoder_commands, service_commands
+from sentinel_app.app_identity import STANDALONE_COMMAND, AppIdentity, AppManifestError, app_identity
 from sentinel_app.decoder_tools import program_finder
 from sentinel_app.decoders import DECODER_PROGRAMS, run_decoder
-from sentinel_app.dev_server import DEFAULT_SDR_MANAGER_PORT, DEV_HOST, DEV_PORT, run_dev
+from sentinel_app.dev_server import DEFAULT_SDR_MANAGER_PORT, DEV_HOST, run_dev
 from sentinel_app.guard_command import run_guard
 from sentinel_app.launcher import (
     DEFAULT_HOST,
-    DEFAULT_HTTPS_PORT,
-    DEFAULT_PORT,
-    DEFAULT_SERVICE_PORT,
     find_checkout,
     prepare_process,
 )
@@ -130,14 +129,12 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:  # type
     )
 
 
-def _add_dev_command(commands: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
+def _add_dev_command(commands: argparse._SubParsersAction, web_port: int) -> None:  # type: ignore[type-arg]
     dev_command = commands.add_parser(
         "dev", help="run the main app for development: one listener, reloaded when the Python code changes"
     )
     dev_command.add_argument("--host", default=DEV_HOST, help=f"address to listen on (default {DEV_HOST})")
-    dev_command.add_argument(
-        "--port", type=int, default=DEV_PORT, help=f"port to listen on (default {DEV_PORT}, which Vite proxies to)"
-    )
+    dev_command.add_argument("--port", type=int, default=web_port, help=f"port to listen on (default {web_port})")
     dev_command.add_argument(
         "--data-directory",
         type=Path,
@@ -157,7 +154,7 @@ def _add_dev_command(commands: argparse._SubParsersAction) -> None:  # type: ign
     )
 
 
-def _add_maintenance_commands(commands: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
+def _add_maintenance_commands(commands: argparse._SubParsersAction, identity: AppIdentity) -> None:  # type: ignore[type-arg]
     commands.add_parser("doctor", help="check every part of this install, with a fix for each problem")
     decoders_command = commands.add_parser("decoders", help="choose which decoders run with the rest")
     decoder_actions = decoders_command.add_subparsers(dest="decoder_action", required=True)
@@ -174,7 +171,7 @@ def _add_maintenance_commands(commands: argparse._SubParsersAction) -> None:  # 
     # Listed for --help only: `main` hands everything after `guard` to the guard's own command line.
     commands.add_parser(
         GUARD_COMMAND,
-        help="the request guard's commands: check-policy, routes (`sentinel guard --help` lists them)",
+        help=f"the request guard's commands: check-policy, routes (`{identity.command} guard --help` lists them)",
         add_help=False,
     )
     config_command = commands.add_parser("config", help="find or change sentinel.env")
@@ -190,25 +187,27 @@ def build_parser() -> argparse.ArgumentParser:
     """The command line: the service commands, then `sentinel run app [--host HOST] [--port PORT]
     [--https-port PORT | --no-https] [--service-port PORT]`, `sentinel run sdr-manager-local` or
     `sentinel run decoder KIND`, and `sentinel dev`."""
-    parser = argparse.ArgumentParser(prog="sentinel", description="Run Sentinel on this machine.")
+    identity = app_identity()
+    ports = identity.ports
+    parser = argparse.ArgumentParser(prog=identity.command, description=f"Run {identity.title} on this machine.")
     commands = parser.add_subparsers(dest="command", required=True)
     _add_service_commands(commands)
-    _add_dev_command(commands)
-    _add_maintenance_commands(commands)
-    run_command = commands.add_parser("run", help="run one Sentinel process in the foreground")
+    _add_dev_command(commands, ports.web)
+    _add_maintenance_commands(commands, identity)
+    run_command = commands.add_parser("run", help=f"run one {identity.title} process in the foreground")
     _add_process_arguments(run_command, "the process to run", required=True)
     run_command.add_argument(
         "--host", default=DEFAULT_HOST, help=f"address the web page listens on, HTTP and HTTPS (default {DEFAULT_HOST})"
     )
     run_command.add_argument(
-        "--port", type=int, default=DEFAULT_PORT, help=f"the web page's HTTP port (default {DEFAULT_PORT})"
+        "--port", type=int, default=ports.web, help=f"the web page's HTTP port (default {ports.web})"
     )
     https_options = run_command.add_mutually_exclusive_group()
     https_options.add_argument(
         "--https-port",
         type=int,
-        default=DEFAULT_HTTPS_PORT,
-        help=f"the web page's HTTPS port (default {DEFAULT_HTTPS_PORT})",
+        default=ports.https,
+        help=f"the web page's HTTPS port (default {ports.https})",
     )
     https_options.add_argument(
         "--no-https", dest="https_port", action="store_const", const=None, help="serve the web page over HTTP only"
@@ -216,8 +215,8 @@ def build_parser() -> argparse.ArgumentParser:
     run_command.add_argument(
         "--service-port",
         type=int,
-        default=DEFAULT_SERVICE_PORT,
-        help=f"port of the loopback listener for decoders and SDR Manager (default {DEFAULT_SERVICE_PORT})",
+        default=ports.service,
+        help=f"port of the loopback listener for decoders and SDR Manager (default {ports.service})",
     )
     return parser
 
@@ -281,7 +280,8 @@ def build_context() -> CommandContext:
         control=service_control_for(sys.platform),
         is_linux=sys.platform.startswith("linux"),
         find_program=program_finder(ServiceLayout(checkout, paths)),
-        legacy=legacy_paths(sys.platform, Path.home()),
+        # What an older install left behind is Sentinel's own, never another app's to move in.
+        legacy=None if installation_roots(checkout).is_mounted else legacy_paths(sys.platform, Path.home()),
     )
 
 
@@ -371,8 +371,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
             run_decoder(parsed.kind, native_app_paths())
             return 0
         return run_app(parsed.host, parsed.port, parsed.https_port, parsed.service_port)
-    except UnsupportedPlatformError as error:
-        print(f"sentinel: {error}", file=sys.stderr)
+    except (UnsupportedPlatformError, AppManifestError) as error:
+        print(f"{STANDALONE_COMMAND}: {error}", file=sys.stderr)
         return 2
 
 

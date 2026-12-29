@@ -13,14 +13,15 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable, Sequence
 
-from sentinel_app.launcher import DEFAULT_PORT, prepare_process
+from sentinel_app.app_identity import app_identity
+from sentinel_app.launcher import prepare_process
 from sentinel_app.native_paths import NativeAppPaths
 from sentinel_app.service_commands import EXIT_FAILED
 
 APP_REFERENCE = "sentinel_app.asgi:app"
 BAN_COMMANDS = frozenset({"bans", "ban", "unban"})
 NATIVE_BANS_MESSAGE = (
-    "sentinel: the native app keeps its bans in its own memory, which this command can't reach. "
+    "the native app keeps its bans in its own memory, which this command can't reach. "
     "Each ban ends by itself; `sentinel restart` lifts them all at once."
 )
 
@@ -37,7 +38,7 @@ def _security_cli(arguments: list[str]) -> int:
     """The guard's own command line; imported only now, after the environment is set."""
     from backend.platform.security.cli import main
 
-    return main(arguments, prog="sentinel guard")
+    return main(arguments, prog=f"{app_identity().command} guard")
 
 
 def run_guard(
@@ -47,8 +48,9 @@ def run_guard(
     security_cli: Callable[[list[str]], int] = _security_cli,
 ) -> int:
     """Run one guard command against the native app's policy and profile; returns its exit code."""
+    identity = app_identity()
     if arguments[:1] and arguments[0] in BAN_COMMANDS:
-        print(NATIVE_BANS_MESSAGE, file=sys.stderr)
+        print(f"{identity.command}: {identity.name_commands(NATIVE_BANS_MESSAGE)}", file=sys.stderr)
         return EXIT_FAILED
-    prepare(paths, DEFAULT_PORT)
+    prepare(paths, identity.ports.web)
     return security_cli(guard_arguments(arguments))

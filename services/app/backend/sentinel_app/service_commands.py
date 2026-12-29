@@ -21,6 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from sentinel_app.app_identity import AppIdentity, app_identity
 from sentinel_app.native_paths import LegacyPaths, NativeAppPaths
 from sentinel_app.service_control.commands import CommandNotFoundError, ProcessReplacer, replace_process
 from sentinel_app.service_control.control import ServiceControl, ServiceControlError
@@ -73,13 +74,18 @@ class CommandContext:
     legacy: LegacyPaths | None = None
     """Where an older install kept its data, for `install` to move it into the checkout; None looks nowhere."""
 
+    @property
+    def identity(self) -> AppIdentity:
+        return app_identity(self.checkout)
+
 
 class CommandFailure(RuntimeError):
     """A command stopped early; `main` prints the message and exits 1."""
 
 
 def _report(message: str) -> None:
-    print(f"sentinel: {message}", file=sys.stderr)
+    identity = app_identity()
+    print(f"{identity.command}: {identity.name_commands(message)}", file=sys.stderr)
 
 
 def require_root(context: CommandContext, command: str) -> None:
@@ -119,10 +125,13 @@ def install(context: CommandContext, user: str, group: str, start: bool) -> int:
         print(f"wrote {written_file}")
     if env_file_created:
         print(f"created {context.paths.env_file}: put this machine's settings there")
+    title, command = context.identity.title, context.identity.command
     print(
-        "Sentinel is running and starts at boot." if start else "Sentinel is installed; start it with `sentinel start`."
+        f"{title} is running and starts at boot."
+        if start
+        else f"{title} is installed; start it with `{command} start`."
     )
-    print("Check it with `sentinel status`; the page is on http://<this machine>:8080")
+    print(f"Check it with `{command} status`; the page is on http://<this machine>:{context.identity.ports.web}")
     return EXIT_OK
 
 
@@ -154,7 +163,7 @@ def uninstall(context: CommandContext, keep_data: bool, assume_yes: bool) -> int
     doomed = [] if keep_data else removable_paths(context.paths)
     if doomed:
         listing = "\n".join(f"  {path}" for path in doomed)
-        print(f"This deletes Sentinel's data, settings and logs:\n{listing}")
+        print(f"This deletes {context.identity.title}'s data, settings and logs:\n{listing}")
         if not (assume_yes or context.confirm("Delete them?")):
             raise CommandFailure("nothing removed; pass --keep-data to keep the data, or --yes to delete it")
     for removed_file in context.control.uninstall():
@@ -162,7 +171,7 @@ def uninstall(context: CommandContext, keep_data: bool, assume_yes: bool) -> int
     for removed_path in remove_data(context.paths) if doomed else []:
         print(f"deleted {removed_path}")
     kept = " Its data is kept in " + str(context.paths.data_directory) + "." if keep_data else ""
-    print(f"Sentinel's services are removed.{kept} The checkout {context.checkout} is left as it is.")
+    print(f"{context.identity.title}'s services are removed.{kept} The checkout {context.checkout} is left as it is.")
     return EXIT_OK
 
 
@@ -173,7 +182,7 @@ def start(context: CommandContext) -> int:
     require_installed(context)
     create_data_folders(context.paths, _data_folder_owner(context.paths) if context.is_linux else None)
     context.control.start()
-    print("Sentinel is starting; `sentinel status` shows each process.")
+    print(f"{context.identity.title} is starting; `{context.identity.command} status` shows each process.")
     return EXIT_OK
 
 
@@ -181,7 +190,10 @@ def stop(context: CommandContext) -> int:
     require_root(context, "stop")
     require_installed(context)
     context.control.stop()
-    print("Sentinel is stopped. It starts again at the next boot or login, or with `sentinel start`.")
+    print(
+        f"{context.identity.title} is stopped. It starts again at the next boot or login, "
+        f"or with `{context.identity.command} start`."
+    )
     return EXIT_OK
 
 
@@ -190,14 +202,14 @@ def restart(context: CommandContext) -> int:
     require_installed(context)
     create_data_folders(context.paths, _data_folder_owner(context.paths) if context.is_linux else None)
     context.control.restart()
-    print("Sentinel is restarting; `sentinel status` shows each process.")
+    print(f"{context.identity.title} is restarting; `{context.identity.command} status` shows each process.")
     return EXIT_OK
 
 
 def status(context: CommandContext) -> int:
     """One line per installed process; exit 3 unless every one is running."""
     if not context.control.is_installed():
-        print(NOT_INSTALLED_MESSAGE)
+        print(context.identity.name_commands(NOT_INSTALLED_MESSAGE))
         return EXIT_NOT_RUNNING
     statuses = context.control.statuses()
     width = max((len(process.name) for process in statuses), default=0)

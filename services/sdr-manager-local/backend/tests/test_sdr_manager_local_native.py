@@ -76,7 +76,7 @@ class TestNativePaths:
 
     def test_mounted_in_an_app_its_files_and_web_build_are_the_apps(self, checkout: Path) -> None:
         app_root = checkout.parent
-        (app_root / "sentinel-app.json").write_text("{}")
+        (app_root / "sentinel-app.json").write_text('{"id": "example", "title": "Sentinel Example", "portBase": 8900}')
 
         paths = native_paths(checkout, environment={}, platform_name="darwin")
 

@@ -10,7 +10,7 @@ it what it needs:
 | credential | `DECODER_CREDENTIALS_FILE` | yes | yes | none (it only serves `aircraft.json`) | yes |
 | extra | | `DIREWOLF_CONFIG`, `PYTHONPATH` (`aprs_packet`) | `DIREWOLF_CONFIG` | `JSON_DIR`, `HTTP_HOST`/`HTTP_PORT` | `PCM_PORT` |
 
-The hub is the main app's web listener on loopback (`:8080`): the decoder
+The hub is the main app's web listener on loopback (`AppPorts.web`): the decoder
 routes (`/api/sdr/decoders/*`, `/api/sdr/{decode,aprs,ais}/*`) are not on the
 service listener, which only serves `/internal/*`, `/api/settings*` and
 `/health`. Each decoder dials the hub's PCM socket at the host the hub
@@ -34,20 +34,13 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from sentinel_app.app_identity import app_identity
 from sentinel_app.launcher import (
     ADSB_DECODER_HOST,
-    ADSB_DECODER_PORT,
-    DEFAULT_PORT,
     find_checkout,
     read_env_file,
 )
 from sentinel_app.native_paths import NativeAppPaths
-
-HUB_URL = f"http://127.0.0.1:{DEFAULT_PORT}"
-"""The main app's web listener, where the radio hub (and Air's ADS-B config) answer."""
-
-STUB_PCM_PORT = 7370
-"""The stub's PCM port (`PCM_PORT`), clear of the hub's 7355/7357/7358."""
 
 CREDENTIALS_FOLDER = "credentials"
 HTTP_CREDENTIALS_FILE = "http-credentials.json"
@@ -127,18 +120,21 @@ def fixed_decoder_environment(
         ValueError: the ADS-B decoder without its JSON folder.
     """
     program = decoder_program(kind)
+    ports = app_identity(checkout).ports
+    # The main app's web listener, where the radio hub (and Air's ADS-B config) answer.
+    hub_url = f"http://127.0.0.1:{ports.web}"
     environment = {"PYTHONUNBUFFERED": "1"}
     if kind == "adsb":
         if adsb_json_directory is None:
             raise ValueError("the ADS-B decoder needs a folder to write aircraft.json in")
         environment |= {
-            "CONFIG_URL": f"{HUB_URL}/api/sdr/adsb/config",
+            "CONFIG_URL": f"{hub_url}/api/sdr/adsb/config",
             "JSON_DIR": str(adsb_json_directory),
             "HTTP_HOST": ADSB_DECODER_HOST,
-            "HTTP_PORT": str(ADSB_DECODER_PORT),
+            "HTTP_PORT": str(ports.adsb_decoder),
         }
     else:
-        environment["SENTINEL_HUB_URL"] = HUB_URL
+        environment["SENTINEL_HUB_URL"] = hub_url
     if program.has_credential:
         environment["DECODER_CREDENTIALS_FILE"] = str(decoder_credentials_file(paths, kind))
     if kind in ("aprs", "ais"):
@@ -146,7 +142,7 @@ def fixed_decoder_environment(
     if kind == "aprs":
         environment["PYTHONPATH"] = str(checkout / APRS_PACKET_PARENT)
     if kind == "stub":
-        environment["PCM_PORT"] = str(STUB_PCM_PORT)
+        environment["PCM_PORT"] = str(ports.stub_pcm)
     return environment
 
 

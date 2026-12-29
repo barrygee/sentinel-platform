@@ -17,14 +17,19 @@
   may be on any machine at any address (the LAN, a VPN, a public IP), so it may
   reach every address. It keeps the rest of the template's limits.
 
+An app that mounts the platform puts its own name in place of `sentinel`:
+`sentinel-air.target`, `sentinel-air-app.service` (`UnitNames`).
+
 The text is deterministic: the golden tests compare it byte for byte.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
+from sentinel_app.app_identity import STANDALONE_IDENTITY, AppIdentity
 from sentinel_app.service_units.layout import (
     APP_PROCESS,
     DECODER_PROCESS,
@@ -36,11 +41,55 @@ from sentinel_app.service_units.layout import (
 SYSTEMD_UNIT_DIRECTORY = Path("/etc/systemd/system")
 """Where `systemd_units` files go: the local administrator's units, above any package's."""
 
-TARGET_UNIT = "sentinel.target"
-APP_UNIT = "sentinel-app.service"
-SDR_MANAGER_LOCAL_UNIT = "sentinel-sdr-manager-local.service"
-DECODER_TEMPLATE_UNIT = "sentinel-decoder@.service"
-ADSB_ANY_ADDRESS_DROP_IN = "sentinel-decoder@adsb.service.d/sdr-hosts-anywhere.conf"
+ADSB_DROP_IN_FILE = "sdr-hosts-anywhere.conf"
+
+
+@dataclass(frozen=True)
+class UnitNames:
+    """The unit files of the app whose command is `prefix`, relative to the unit folder."""
+
+    prefix: str
+
+    @property
+    def target(self) -> str:
+        return f"{self.prefix}.target"
+
+    @property
+    def app(self) -> str:
+        return f"{self.prefix}-app.service"
+
+    @property
+    def sdr_manager_local(self) -> str:
+        return f"{self.prefix}-sdr-manager-local.service"
+
+    @property
+    def decoder_template(self) -> str:
+        return f"{self.prefix}-decoder@.service"
+
+    @property
+    def adsb_any_address_drop_in(self) -> str:
+        return f"{self.decoder_instance('adsb')}.d/{ADSB_DROP_IN_FILE}"
+
+    @property
+    def files(self) -> tuple[str, ...]:
+        """Every file `sentinel install` writes (`systemd_units`' keys)."""
+        return (
+            self.target,
+            self.app,
+            self.sdr_manager_local,
+            self.decoder_template,
+            self.adsb_any_address_drop_in,
+        )
+
+    def decoder_instance(self, decoder_kind: str) -> str:
+        """The unit to enable for one decoder, e.g. `sentinel-decoder@aprs.service`.
+
+        Raises:
+            ValueError: an unknown decoder kind.
+        """
+        run_arguments(DECODER_PROCESS, decoder_kind)
+        return self.decoder_template.replace("@", f"@{decoder_kind}")
+
 
 RESTART_DELAY_S = 5
 """Long enough that a crash at start can't spin the CPU; short enough to come back quickly."""
@@ -104,12 +153,12 @@ def escape_value(value: str) -> str:
     return escaped
 
 
-def render_unit(sections: Sequence[Section]) -> str:
+def render_unit(identity: AppIdentity, sections: Sequence[Section]) -> str:
     """The unit file text: the header, then each `[Section]` with its `Key=value` lines."""
     blocks = [
         "\n".join([f"[{name}]", *(f"{key}={value}" for key, value in directives)]) for name, directives in sections
     ]
-    return FILE_HEADER + "\n" + "\n\n".join(blocks) + "\n"
+    return identity.name_commands(FILE_HEADER) + "\n" + "\n\n".join(blocks) + "\n"
 
 
 def _command_line(layout: ServiceLayout, arguments: Sequence[str]) -> str:
@@ -149,31 +198,45 @@ def _service_section(
     return ("Service", directives)
 
 
-def _unit_section(description: str, after: str) -> Section:
+def _unit_section(identity: AppIdentity, description: str, after: str) -> Section:
+    """`[Unit]` for one service; `description` follows the app's title."""
     return (
         "Unit",
-        [("Description", description), ("PartOf", TARGET_UNIT), ("After", after)],
+        [
+            ("Description", f"{_escaped_title(identity)} {description}"),
+            ("PartOf", UnitNames(identity.command).target),
+            ("After", after),
+        ],
     )
 
 
-INSTALL_INTO_TARGET: Section = ("Install", [("WantedBy", TARGET_UNIT)])
+def _escaped_title(identity: AppIdentity) -> str:
+    """The app's title for `Description=`, which expands `%` specifiers but takes quotes and spaces as they are."""
+    return identity.title.replace("%", "%%")
 
 
-def target_unit() -> str:
+def _install_into_target(identity: AppIdentity) -> Section:
+    return ("Install", [("WantedBy", UnitNames(identity.command).target)])
+
+
+def target_unit(identity: AppIdentity = STANDALONE_IDENTITY) -> str:
     """`sentinel.target`: started at boot, and the handle that starts or stops every enabled process."""
     return render_unit(
+        identity,
         [
-            ("Unit", [("Description", "Sentinel"), ("After", "network.target")]),
+            ("Unit", [("Description", _escaped_title(identity)), ("After", "network.target")]),
             ("Install", [("WantedBy", "multi-user.target")]),
-        ]
+        ],
     )
 
 
 def app_unit(layout: ServiceLayout) -> str:
     """`sentinel-app.service`: the main app, writing only to the data folder and seeing no devices."""
+    identity = layout.identity
     return render_unit(
+        identity,
         [
-            _unit_section("Sentinel main app", "network.target"),
+            _unit_section(identity, "main app", "network.target"),
             _service_section(
                 layout,
                 _command_line(layout, run_arguments(APP_PROCESS)),
@@ -184,16 +247,18 @@ def app_unit(layout: ServiceLayout) -> str:
                     ("RestrictAddressFamilies", INTERNET_ADDRESS_FAMILIES),
                 ],
             ),
-            INSTALL_INTO_TARGET,
-        ]
+            _install_into_target(identity),
+        ],
     )
 
 
 def sdr_manager_local_unit(layout: ServiceLayout) -> str:
     """`sentinel-sdr-manager-local.service`: USB dongles through `plugdev`, writing only its own folder."""
+    identity = layout.identity
     return render_unit(
+        identity,
         [
-            _unit_section("Sentinel SDR Manager (this machine's dongles)", "network.target"),
+            _unit_section(identity, "SDR Manager (this machine's dongles)", "network.target"),
             _service_section(
                 layout,
                 _command_line(layout, run_arguments(SDR_MANAGER_LOCAL_PROCESS)),
@@ -207,18 +272,20 @@ def sdr_manager_local_unit(layout: ServiceLayout) -> str:
                     ("RestrictAddressFamilies", f"{INTERNET_ADDRESS_FAMILIES} AF_NETLINK"),
                 ],
             ),
-            INSTALL_INTO_TARGET,
-        ]
+            _install_into_target(identity),
+        ],
     )
 
 
 def decoder_template_unit(layout: ServiceLayout) -> str:
     """`sentinel-decoder@.service`: one decoder per instance name, limited to this machine and writing nowhere."""
+    identity = layout.identity
     return render_unit(
+        identity,
         [
             # After the app: a decoder registers with the hub inside it (and
             # retries, so this only saves a few failed attempts at boot).
-            _unit_section("Sentinel %i decoder", APP_UNIT),
+            _unit_section(identity, "%i decoder", UnitNames(identity.command).app),
             _service_section(
                 layout,
                 # `%i` is the instance (the decoder kind); `sentinel run`
@@ -231,33 +298,24 @@ def decoder_template_unit(layout: ServiceLayout) -> str:
                     ("RestrictAddressFamilies", INTERNET_ADDRESS_FAMILIES),
                 ],
             ),
-            INSTALL_INTO_TARGET,
-        ]
+            _install_into_target(identity),
+        ],
     )
 
 
-def adsb_any_address_drop_in() -> str:
+def adsb_any_address_drop_in(identity: AppIdentity = STANDALONE_IDENTITY) -> str:
     """The ADS-B decoder's drop-in: an allow list wins over the template's `IPAddressDeny=any`, so it may reach
     an SDR Manager at any address."""
-    return render_unit([("Service", [("IPAddressAllow", "any")])])
+    return render_unit(identity, [("Service", [("IPAddressAllow", "any")])])
 
 
 def systemd_units(layout: ServiceLayout) -> dict[str, str]:
     """Every file to put in `/etc/systemd/system/`, keyed by its path there."""
+    names = UnitNames(layout.identity.command)
     return {
-        TARGET_UNIT: target_unit(),
-        APP_UNIT: app_unit(layout),
-        SDR_MANAGER_LOCAL_UNIT: sdr_manager_local_unit(layout),
-        DECODER_TEMPLATE_UNIT: decoder_template_unit(layout),
-        ADSB_ANY_ADDRESS_DROP_IN: adsb_any_address_drop_in(),
+        names.target: target_unit(layout.identity),
+        names.app: app_unit(layout),
+        names.sdr_manager_local: sdr_manager_local_unit(layout),
+        names.decoder_template: decoder_template_unit(layout),
+        names.adsb_any_address_drop_in: adsb_any_address_drop_in(layout.identity),
     }
-
-
-def decoder_instance_unit(decoder_kind: str) -> str:
-    """The name to enable for one decoder, e.g. `sentinel-decoder@aprs.service`.
-
-    Raises:
-        ValueError: an unknown decoder kind.
-    """
-    run_arguments(DECODER_PROCESS, decoder_kind)
-    return DECODER_TEMPLATE_UNIT.replace("@", f"@{decoder_kind}")

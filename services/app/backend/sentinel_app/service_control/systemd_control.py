@@ -14,45 +14,35 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sentinel_app.app_identity import AppIdentity, app_identity
 from sentinel_app.service_control.commands import CommandResult, CommandRunner, run_command
 from sentinel_app.service_control.control import ProcessStatus, ServiceControlError
 from sentinel_app.service_units.layout import APP_PROCESS, DECODER_PROCESS, SDR_MANAGER_LOCAL_PROCESS, ServiceLayout
 from sentinel_app.service_units.systemd import (
-    ADSB_ANY_ADDRESS_DROP_IN,
-    APP_UNIT,
-    DECODER_TEMPLATE_UNIT,
-    SDR_MANAGER_LOCAL_UNIT,
     SYSTEMD_UNIT_DIRECTORY,
-    TARGET_UNIT,
-    decoder_instance_unit,
+    UnitNames,
     systemd_units,
 )
 from sentinel_app.service_units.unit_files import write_unit_files
 
-INSTALLED_UNITS = (TARGET_UNIT, APP_UNIT, SDR_MANAGER_LOCAL_UNIT)
-"""Enabled by `install`: the target (so it starts at boot), the app and SDR Manager. Decoders are opt-in."""
-
-UNIT_FILE_NAMES = (TARGET_UNIT, APP_UNIT, SDR_MANAGER_LOCAL_UNIT, DECODER_TEMPLATE_UNIT, ADSB_ANY_ADDRESS_DROP_IN)
-"""Every file `install` writes, relative to the unit folder (`systemd_units`' keys)."""
-
-ALL_SENTINEL_UNITS = "sentinel-*"
-"""journalctl's pattern for every process's log."""
-
-DECODER_UNIT_PREFIX = DECODER_TEMPLATE_UNIT.removesuffix(".service")
-"""`sentinel-decoder@`: what each decoder's instance name starts with (`decoder_instance_unit`)."""
-
 
 class SystemdControl:
-    """`ServiceControl` for systemd's system units in `unit_directory`."""
+    """`ServiceControl` for one app's systemd system units in `unit_directory` (default: this app's)."""
 
-    def __init__(self, unit_directory: Path = SYSTEMD_UNIT_DIRECTORY, runner: CommandRunner = run_command) -> None:
+    def __init__(
+        self,
+        unit_directory: Path = SYSTEMD_UNIT_DIRECTORY,
+        runner: CommandRunner = run_command,
+        identity: AppIdentity | None = None,
+    ) -> None:
         self.unit_directory = unit_directory
         self.runner = runner
+        self.unit_names = UnitNames((identity or app_identity()).command)
 
     @property
     def wants_directory(self) -> Path:
         """Where `systemctl enable` links each service the target pulls in."""
-        return self.unit_directory / f"{TARGET_UNIT}.wants"
+        return self.unit_directory / f"{self.unit_names.target}.wants"
 
     def _systemctl(self, *arguments: str) -> CommandResult:
         """Run `systemctl` and fail with its own message when it refuses."""
@@ -69,43 +59,44 @@ class SystemdControl:
         return sorted(entry.name for entry in self.wants_directory.iterdir() if entry.name.endswith(".service"))
 
     def is_installed(self) -> bool:
-        return (self.unit_directory / APP_UNIT).is_file()
+        return (self.unit_directory / self.unit_names.app).is_file()
 
     def install(self, layout: ServiceLayout, start: bool) -> list[Path]:
         written = write_unit_files(self.unit_directory, systemd_units(layout))
         self._systemctl("daemon-reload")
-        self._systemctl("enable", *INSTALLED_UNITS)
+        # The target too, so it starts at boot. Decoders are opt-in.
+        self._systemctl("enable", self.unit_names.target, self.unit_names.app, self.unit_names.sdr_manager_local)
         if start:
             # `restart`, not `start`: a reinstall (an update) must pick up the new code.
-            self._systemctl("restart", TARGET_UNIT)
+            self._systemctl("restart", self.unit_names.target)
         return written
 
     def uninstall(self) -> list[Path]:
         if self.is_installed():
-            self._systemctl("disable", "--now", TARGET_UNIT, *self.enabled_services())
+            self._systemctl("disable", "--now", self.unit_names.target, *self.enabled_services())
         removed: list[Path] = []
-        for relative_name in UNIT_FILE_NAMES:
+        for relative_name in self.unit_names.files:
             unit_file = self.unit_directory / relative_name
             if unit_file.is_file():
                 unit_file.unlink()
                 removed.append(unit_file)
-        drop_in_folder = (self.unit_directory / ADSB_ANY_ADDRESS_DROP_IN).parent
+        drop_in_folder = (self.unit_directory / self.unit_names.adsb_any_address_drop_in).parent
         if drop_in_folder.is_dir() and not any(drop_in_folder.iterdir()):
             drop_in_folder.rmdir()
         self._systemctl("daemon-reload")
         return removed
 
     def start(self) -> None:
-        self._systemctl("start", TARGET_UNIT)
+        self._systemctl("start", self.unit_names.target)
 
     def stop(self) -> None:
         # The services by name too: stopping only the target returns while
         # they are still shutting down, so `status` straight after shows them
         # "deactivating".
-        self._systemctl("stop", TARGET_UNIT, *self.enabled_services())
+        self._systemctl("stop", self.unit_names.target, *self.enabled_services())
 
     def restart(self) -> None:
-        self._systemctl("restart", TARGET_UNIT)
+        self._systemctl("restart", self.unit_names.target)
 
     def statuses(self) -> list[ProcessStatus]:
         statuses = []
@@ -117,41 +108,41 @@ class SystemdControl:
 
     def enabled_decoder_kinds(self) -> list[str]:
         """Each `sentinel-decoder@<kind>.service` the target pulls in, by kind."""
+        prefix = self.unit_names.decoder_template.removesuffix(".service")
         return [
-            unit.removeprefix(DECODER_UNIT_PREFIX).removesuffix(".service")
+            unit.removeprefix(prefix).removesuffix(".service")
             for unit in self.enabled_services()
-            if unit.startswith(DECODER_UNIT_PREFIX)
+            if unit.startswith(prefix)
         ]
 
     def enable_decoder(self, layout: ServiceLayout, decoder_kind: str, start: bool) -> list[Path]:
         """`systemctl enable` the template's instance: `install` already wrote the template, so nothing is written."""
-        unit = decoder_instance_unit(decoder_kind)
+        unit = self.unit_names.decoder_instance(decoder_kind)
         now = ["--now"] if start else []
         self._systemctl("enable", *now, unit)
         return []
 
     def disable_decoder(self, decoder_kind: str) -> list[Path]:
         """`systemctl disable --now` the instance; the template stays for the other decoders."""
-        self._systemctl("disable", "--now", decoder_instance_unit(decoder_kind))
+        self._systemctl("disable", "--now", self.unit_names.decoder_instance(decoder_kind))
         return []
 
     def logs_command(self, process: str | None, decoder_kind: str | None, follow: bool, lines: int) -> list[str]:
-        command = ["journalctl", "--unit", unit_for_process(process, decoder_kind), "--lines", str(lines)]
+        command = ["journalctl", "--unit", self._unit_for_process(process, decoder_kind), "--lines", str(lines)]
         return [*command, "--follow"] if follow else command
 
+    def _unit_for_process(self, process: str | None, decoder_kind: str | None) -> str:
+        """journalctl's `--unit` value for a process: its unit, or a pattern for every one of the app's when None.
 
-def unit_for_process(process: str | None, decoder_kind: str | None) -> str:
-    """journalctl's `--unit` value for a process: its unit, or every Sentinel unit when None.
-
-    Raises:
-        ValueError: an unknown process or decoder kind.
-    """
-    if process is None:
-        return ALL_SENTINEL_UNITS
-    if process == APP_PROCESS:
-        return APP_UNIT
-    if process == SDR_MANAGER_LOCAL_PROCESS:
-        return SDR_MANAGER_LOCAL_UNIT
-    if process == DECODER_PROCESS and decoder_kind is not None:
-        return decoder_instance_unit(decoder_kind)
-    raise ValueError(f"unknown process {process!r}")
+        Raises:
+            ValueError: an unknown process or decoder kind.
+        """
+        if process is None:
+            return f"{self.unit_names.prefix}-*"
+        if process == APP_PROCESS:
+            return self.unit_names.app
+        if process == SDR_MANAGER_LOCAL_PROCESS:
+            return self.unit_names.sdr_manager_local
+        if process == DECODER_PROCESS and decoder_kind is not None:
+            return self.unit_names.decoder_instance(decoder_kind)
+        raise ValueError(f"unknown process {process!r}")

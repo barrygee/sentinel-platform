@@ -15,6 +15,7 @@ from pathlib import Path
 
 from sentinel_sdr_manager_local.native import NativePaths, apply_native_environment, native_paths
 
+from sentinel_app.app_identity import app_identity
 from sentinel_app.service_commands import EXIT_FAILED
 
 
@@ -44,7 +45,7 @@ def reset_password(
     paths = paths or native_paths()
     if not paths.database.is_file():
         print(
-            f"sentinel: no SDR Manager database at {paths.database}; it is made when SDR Manager first starts",
+            f"{app_identity(paths.checkout).command}: no SDR Manager database at {paths.database}; it is made when SDR Manager first starts",
             file=sys.stderr,
         )
         return EXIT_FAILED

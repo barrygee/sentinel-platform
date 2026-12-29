@@ -20,6 +20,9 @@ The **platform root** is this repo; the **app root** is the folder above it when
 `sentinel-app.json`, else this repo itself. Data, `sentinel.env`, logs, venv and `spa-dist` belong to the
 app root. Never work either out by hand: use `sentinel_app.native_paths.installation_roots()`.
 
+The manifest also sets the app's command, service names and ports. Never hard-code `sentinel`, 8080 and so on in
+runtime code: use `sentinel_app.app_identity.app_identity()`.
+
 ## Where things are
 | Path | What |
 |---|---|
