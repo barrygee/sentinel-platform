@@ -292,6 +292,12 @@ test.describe('Comms MESH traffic and nodes', () => {
       await page.evaluate((value) => {
         document.documentElement.dataset.mapTheme = value
       }, theme)
+      // Not halfway through a button's fade from the last theme.
+      await page.evaluate(() =>
+        document.getAnimations().forEach((animation) => {
+          if (animation instanceof CSSTransition) animation.finish()
+        }),
+      )
       expect(await listViolations(page), theme).toEqual([])
     }
     await showAll.click()
@@ -694,8 +700,8 @@ test.describe('Comms MESH messages', () => {
     // As BaseFilterPanel sets a row's name and the line under it.
     expect(await typeOf('.mesh-conversation-row-name')).toEqual(['13px', '600', '1.3px'])
     expect(await typeOf('.mesh-conversation-row-latest')).toEqual(['10px', '400', '0.8px'])
-    // On the sidebar's own ground, with as much above the first row as between two.
-    await expect(chat(page)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    // On a solid ground, with as much above the first row as between two.
+    await expect(chat(page)).toHaveCSS('background-color', 'rgb(28, 29, 32)')
     await expect(chat(page)).toHaveCSS('background-image', 'none')
     const search = (await chat(page).locator('.mesh-chat-search').boundingBox())!
     const paddingTop = await row.evaluate((element) =>
