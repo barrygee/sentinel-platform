@@ -21,6 +21,7 @@
  * Mounted by `GuideRouteView` once the guides have loaded.
  */
 import { onMounted, ref, watch } from 'vue'
+import { pageTitle } from '@/shell/appTitle'
 import GuideArticle from './GuideArticle.vue'
 import GuideHeader from './GuideHeader.vue'
 import GuideSurface from './GuideSurface.vue'
@@ -47,7 +48,7 @@ watch(
   selectedGuide,
   (guide) => {
     const label = GUIDES.find((candidate) => candidate.key === guide)?.tabLabel ?? ''
-    document.title = `SENTINEL — GETTING STARTED: ${label.toUpperCase()}`
+    document.title = pageTitle(`GETTING STARTED: ${label.toUpperCase()}`)
   },
   { immediate: true },
 )

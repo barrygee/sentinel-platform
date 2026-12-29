@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import type { UserConfig } from 'vite'
 import { readAppLayout } from '@sentinel/web-config/app-layout'
@@ -43,6 +44,7 @@ describe('vite.config', () => {
 
     function resolveMountedConfig(): UserConfig {
       vi.mocked(readAppLayout).mockReturnValue({
+        title: 'Sentinel Space',
         platformRoot: '/app/sentinel',
         appRoot: '/app',
         spaDistDirectory: '/app/spa-dist',
@@ -67,6 +69,18 @@ describe('vite.config', () => {
 
     it("serves the app's files, whose sections are outside the platform, and nothing above", () => {
       expect(resolveMountedConfig().server?.fs?.allow).toEqual(['/app', '/app/sentinel'])
+    })
+
+    it("puts the app's name in the page", () => {
+      const plugins = resolveMountedConfig().plugins as Array<{
+        name?: string
+        transformIndexHtml?: { handler: (html: string) => string }
+      }>
+      const titlePlugin = plugins.find((plugin) => plugin?.name === 'sentinel-app-title')
+
+      expect(
+        titlePlugin?.transformIndexHtml?.handler(readFileSync('index.html', 'utf8')),
+      ).toContain('<title>SENTINEL SPACE</title>')
     })
 
     it("builds into the app's folder", () => {

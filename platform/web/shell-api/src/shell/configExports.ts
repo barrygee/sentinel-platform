@@ -1,11 +1,11 @@
 /**
  * Extra files for Settings › App Settings › Export All Configuration.
  *
- * Export All always writes core's own files (the settings and the SDR data
- * files). A configuration kept by another service — this machine's SDR
- * Manager config, held by sdr-manager-local — is registered here by that
- * service's remote, so Export All includes it exactly when that service is
- * deployed, without the shell importing the remote.
+ * Export All always writes core's own file, the settings. Whatever another part
+ * keeps outside them is registered here by that part's remote (the SDR
+ * section's frequencies and band plan, this machine's SDR Manager config), so
+ * Export All includes it exactly when that part is deployed, without the shell
+ * importing the remote.
  */
 
 /** One extra file Export All writes. */

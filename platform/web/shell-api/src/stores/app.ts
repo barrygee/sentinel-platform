@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { getNamespace } from '@sentinel/shell-api/services/settingsApi'
+import { getSectionRoutes } from '@sentinel/shell-api/shell/sectionRegistry'
 import {
   MACHINE_NAME_MAX_LENGTH,
   thisMachineLabel as formatThisMachineLabel,
@@ -68,8 +69,15 @@ export const useAppStore = defineStore('app', () => {
     enabledDomains.value = domains
   }
 
+  /**
+   * The section to land on: the first enabled one this app has. The enabled list
+   * starts as every section there is and keeps that until the settings are read.
+   */
   function firstEnabledDomain(): string {
-    return enabledDomains.value[0] ?? 'air'
+    const registeredIds = getSectionRoutes().map((route) => route.meta.domain)
+    const landingDomain =
+      enabledDomains.value.find((domain) => registeredIds.includes(domain)) ?? registeredIds[0]
+    return landingDomain ?? enabledDomains.value[0] ?? 'air'
   }
 
   return {

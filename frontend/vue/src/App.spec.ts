@@ -82,6 +82,20 @@ vi.mock('@/components/shared/settings/ExportAllControl.vue', () => ({
   default: { name: 'ExportAllControl' },
 }))
 
+// The sections in the nav bar, in order. Stand-ins: this repo holds no section.
+const ALL_NAV_ENTRIES: Array<[string, string]> = [
+  ['air', 'AIR'],
+  ['space', 'SPACE'],
+  ['sea', 'SEA'],
+  ['comms', 'COMMS'],
+  ['sdr', 'SDR'],
+]
+const registry = vi.hoisted(() => ({ navEntries: [] as Array<[string, string]> }))
+vi.mock('@sentinel/shell-api/shell/sectionRegistry', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@sentinel/shell-api/shell/sectionRegistry')>()),
+  getNavEntries: () => registry.navEntries,
+}))
+
 // ---- Child stubs ----------------------------------------------------------
 let sidebarSpies: {
   toggle: ReturnType<typeof vi.fn>
@@ -209,6 +223,7 @@ describe('App', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
+    registry.navEntries = ALL_NAV_ENTRIES
     shared.route = reactive({ path: '/air/', meta: { domain: 'air' } })
     if (shared.locationUnavailable) shared.locationUnavailable.value = false
     footerProps = null
@@ -273,6 +288,34 @@ describe('App', () => {
   describe('nav logo', () => {
     it('serves the white artwork — the chrome is dark, always', () => {
       expect(mountApp().get('#logo-img').attributes('src')).toBe('/assets/logo.svg')
+    })
+  })
+
+  describe('an app made of one section', () => {
+    beforeEach(() => {
+      registry.navEntries = [['space', 'SPACE']]
+      useAppStore().enabledDomains = ['space']
+      setRoute('/space/')
+    })
+
+    it('has no section links in the nav bar, only the menu button', () => {
+      const wrapper = mountApp()
+      expect(wrapper.find('#nav-right').exists()).toBe(false)
+      expect(wrapper.find('header [aria-label="Toggle navigation menu"]').exists()).toBe(true)
+    })
+
+    it('offers only Settings in the phone menu', () => {
+      const overlay = mountApp().get('#nav-overlay')
+      expect(overlay.findAll('a')).toHaveLength(0)
+      expect(overlay.findAll('button').map((button) => button.text())).toEqual(['SETTINGS'])
+    })
+
+    it("titles the section's page with the app's name alone, and other pages as usual", async () => {
+      mountApp()
+      expect(document.title).toBe('SENTINEL')
+      setRoute('/settings/space')
+      await nextTick()
+      expect(document.title).toBe('SENTINEL — SETTINGS')
     })
   })
 

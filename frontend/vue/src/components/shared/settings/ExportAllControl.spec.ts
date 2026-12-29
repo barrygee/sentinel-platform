@@ -10,9 +10,8 @@ import {
 const BUTTON = '.settings-config-btn'
 const STATUS = '.settings-export-all-status'
 
-// Each config EXPORT ALL writes; the order matters because the directory-write
-// test asserts the filenames are produced in this sequence.
-const EXPECTED_FILENAMES = ['sentinel_config.json', 'sdr_frequencies.json', 'sdr_bandplan.json']
+// Core's own file: all EXPORT ALL writes when no other part registers one.
+const SETTINGS_FILENAME = 'sentinel_config.json'
 
 function stubFetch(ok = true): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -37,7 +36,7 @@ describe('ExportAllControl', () => {
     delete (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker
   })
 
-  it('exports every config into the chosen directory in order', async () => {
+  it('exports the settings, and asks for nothing else, when no other file is registered', async () => {
     vi.useFakeTimers()
     const write = vi.fn()
     const close = vi.fn()
@@ -50,11 +49,12 @@ describe('ExportAllControl', () => {
     const wrapper = mount(ExportAllControl)
     await wrapper.find(BUTTON).trigger('click')
     await flushPromises()
-    expect(getFileHandle.mock.calls.map((call) => call[0])).toEqual(EXPECTED_FILENAMES)
+    expect(getFileHandle.mock.calls.map((call) => call[0])).toEqual([SETTINGS_FILENAME])
+    expect(vi.mocked(fetch).mock.calls).toEqual([['/api/settings/config/preview']])
     expect(getFileHandle).toHaveBeenCalledWith(expect.any(String), { create: true })
-    expect(write).toHaveBeenCalledTimes(3)
-    expect(close).toHaveBeenCalledTimes(3)
-    expect(wrapper.find(STATUS).text()).toBe('Exported 3 files')
+    expect(write).toHaveBeenCalledTimes(1)
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(wrapper.find(STATUS).text()).toBe('Exported 1 file')
     // The success status clears itself after its timeout.
     vi.advanceTimersByTime(3000)
     await flushPromises()
@@ -106,14 +106,14 @@ describe('ExportAllControl', () => {
     vi.useRealTimers()
   })
 
-  it('falls back to per-file downloads when no directory picker is available', async () => {
+  it('falls back to a download when no directory picker is available', async () => {
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     const wrapper = mount(ExportAllControl)
     await wrapper.find(BUTTON).trigger('click')
     await flushPromises()
-    expect(URL.createObjectURL).toHaveBeenCalledTimes(3)
-    expect(clickSpy).toHaveBeenCalledTimes(3)
-    expect(wrapper.find(STATUS).text()).toBe('Downloaded 3 files')
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+    expect(wrapper.find(STATUS).text()).toBe('Downloaded 1 file')
     clickSpy.mockRestore()
   })
 
@@ -162,9 +162,9 @@ describe('ExportAllControl', () => {
       const wrapper = mount(ExportAllControl)
       await wrapper.find(BUTTON).trigger('click')
       await flushPromises()
-      expect([...written.keys()]).toEqual([...EXPECTED_FILENAMES, EXTRA_FILENAME])
+      expect([...written.keys()]).toEqual([SETTINGS_FILENAME, EXTRA_FILENAME])
       expect(written.get(EXTRA_FILENAME)).toBe(JSON.stringify(EXTRA_CONFIG, null, 2))
-      expect(wrapper.find(STATUS).text()).toBe('Exported 4 files')
+      expect(wrapper.find(STATUS).text()).toBe('Exported 2 files')
       // A clean export clears at the success timeout.
       vi.advanceTimersByTime(3000)
       await flushPromises()
@@ -181,8 +181,8 @@ describe('ExportAllControl', () => {
       const wrapper = mount(ExportAllControl)
       await wrapper.find(BUTTON).trigger('click')
       await flushPromises()
-      expect([...written.keys()]).toEqual(EXPECTED_FILENAMES)
-      const message = `Exported 3 files — skipped ${EXTRA_FILENAME}: sign in to this machine’s SDR Manager first`
+      expect([...written.keys()]).toEqual([SETTINGS_FILENAME])
+      const message = `Exported 1 file — skipped ${EXTRA_FILENAME}: sign in to this machine’s SDR Manager first`
       expect(wrapper.find(STATUS).text()).toBe(message)
       vi.advanceTimersByTime(3000)
       await flushPromises()
@@ -206,7 +206,7 @@ describe('ExportAllControl', () => {
       await wrapper.find(BUTTON).trigger('click')
       await flushPromises()
       expect(wrapper.find(STATUS).text()).toBe(
-        'Exported 3 files — skipped first.json: down; skipped second.json: signed out',
+        'Exported 1 file — skipped first.json: down; skipped second.json: signed out',
       )
     })
 
@@ -220,8 +220,8 @@ describe('ExportAllControl', () => {
       const wrapper = mount(ExportAllControl)
       await wrapper.find(BUTTON).trigger('click')
       await flushPromises()
-      expect(clickSpy).toHaveBeenCalledTimes(4)
-      expect(wrapper.find(STATUS).text()).toBe('Downloaded 4 files — skipped unreadable.json: down')
+      expect(clickSpy).toHaveBeenCalledTimes(2)
+      expect(wrapper.find(STATUS).text()).toBe('Downloaded 2 files — skipped unreadable.json: down')
       clickSpy.mockRestore()
     })
 

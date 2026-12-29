@@ -2,7 +2,7 @@
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <AppNavBar>
-    <nav id="nav-right" aria-label="Domains">
+    <nav v-if="hasSectionChoice" id="nav-right" aria-label="Domains">
       <RouterLink
         v-for="[domain, label] in navDomains"
         :key="domain"
@@ -91,7 +91,7 @@
     @keydown.esc="menuOpen = false"
   >
     <RouterLink
-      v-for="[domain, label] in navDomains"
+      v-for="[domain, label] in hasSectionChoice ? navDomains : []"
       :key="domain"
       :to="`/${domain}/`"
       class="nav-overlay-link"
@@ -145,6 +145,7 @@ import AppFooter from '@/components/shared/AppFooter.vue'
 import AppNavBar from '@/components/shared/AppNavBar.vue'
 import SettingsPanel from '@/components/shared/SettingsPanel.vue'
 import { getNavEntries, isSectionUnavailable } from '@sentinel/shell-api/shell/sectionRegistry'
+import { pageTitle } from '@/shell/appTitle'
 import { usePersistentRadioPane } from '@/shell/sectionEngines'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
@@ -320,6 +321,11 @@ const sidebarOpen = computed(() => sidebarRef.value?.open ?? false)
 const ALL_NAV_DOMAINS = getNavEntries()
 const persistentRadioPane = usePersistentRadioPane()
 
+// An app made of one section has nothing to choose between, so it shows no
+// section links. By what is registered, not enabled: the full app with one
+// section left on still shows its link.
+const hasSectionChoice = ALL_NAV_DOMAINS.length > 1
+
 const navDomains = computed(() =>
   ALL_NAV_DOMAINS.filter(([d]) => appStore.enabledDomains.includes(d)),
 )
@@ -328,14 +334,15 @@ const navDomains = computed(() =>
 // and keyboard users land on the new view rather than staying on the old one.
 const mainRef = ref<HTMLElement | null>(null)
 
-/** Per-view document title (WCAG 2.4.2): "SENTINEL — AIR" etc., or "SENTINEL". */
+/** Per-view document title (WCAG 2.4.2): "SENTINEL — AIR" etc., or the app's name alone. */
 function titleForPath(path: string): string {
   const segment = path.split('/').filter(Boolean)[0] ?? ''
-  if (segment === 'settings') return 'SENTINEL — SETTINGS'
+  if (segment === 'settings') return pageTitle('SETTINGS')
   // The guide sets its own, more specific title (with the open tab) once shown.
-  if (segment === GUIDE_BASE_PATH.slice(1)) return 'SENTINEL — GETTING STARTED'
-  const entry = ALL_NAV_DOMAINS.find(([domain]) => domain === segment)
-  return entry ? `SENTINEL — ${entry[1]}` : 'SENTINEL'
+  if (segment === GUIDE_BASE_PATH.slice(1)) return pageTitle('GETTING STARTED')
+  // An app's only section is the app: "SENTINEL SPACE", not "SENTINEL SPACE — SPACE".
+  if (!hasSectionChoice) return pageTitle()
+  return pageTitle(ALL_NAV_DOMAINS.find(([domain]) => domain === segment)?.[1])
 }
 
 // Announce SPA navigation to assistive tech: set the page title immediately, and

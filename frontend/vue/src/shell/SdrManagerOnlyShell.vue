@@ -29,6 +29,7 @@ import SettingsPanel from '@/components/shared/SettingsPanel.vue'
 import { isDocsRoute } from '@/router/docsRoute'
 import SdrManagerOnlyHeader from '@/components/sdr-manager-only/SdrManagerOnlyHeader.vue'
 import SdrManagerUnavailableNotice from '@/components/sdr-manager-only/SdrManagerUnavailableNotice.vue'
+import { pageTitle } from '@/shell/appTitle'
 import { useSettingsRouteSync } from '@/composables/useSettingsRouteSync'
 import { useConfigFileSync } from '@/composables/useConfigFileSync'
 import { getSettingsSections } from '@sentinel/shell-api/shell/settingsRegistry'
@@ -52,5 +53,5 @@ const route = useRoute()
 const showingGuide = computed(() => isDocsRoute(route))
 
 // One page, so one title (WCAG 2.4.2); the guide sets its own while open.
-document.title = 'SENTINEL — SDR MANAGER'
+document.title = pageTitle('SDR MANAGER')
 </script>

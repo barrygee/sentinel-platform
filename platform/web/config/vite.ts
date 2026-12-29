@@ -108,6 +108,38 @@ export function webRemotesPlugin(remotes: WebRemote[]): Plugin {
   }
 }
 
+/** The id the shell imports to get the app's name. */
+export const APP_TITLE_ID = 'virtual:sentinel-app-title'
+
+/** Escapes text for use in HTML, inside an element or a quoted attribute. */
+function escapeHtml(text: string): string {
+  const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
+  return text.replace(/[&<>"]/g, (character) => entities[character]!)
+}
+
+/**
+ * Gives the shell the app's name: as `appTitle` from {@link APP_TITLE_ID}, and
+ * in index.html, in place of `%SENTINEL_PAGE_TITLE%` (capitals, as every page
+ * title is) and `%SENTINEL_APP_TITLE%`.
+ */
+export function appTitlePlugin(title: string): Plugin {
+  const resolvedId = `\0${APP_TITLE_ID}`
+  return {
+    name: 'sentinel-app-title',
+    resolveId: (id) => (id === APP_TITLE_ID ? resolvedId : undefined),
+    load: (id) =>
+      id === resolvedId ? `export const appTitle = ${JSON.stringify(title)}\n` : undefined,
+    transformIndexHtml: {
+      // Before Vite looks for its own `%NAME%` environment variables.
+      order: 'pre',
+      handler: (html) =>
+        html
+          .replaceAll('%SENTINEL_PAGE_TITLE%', () => escapeHtml(title.toUpperCase()))
+          .replaceAll('%SENTINEL_APP_TITLE%', () => escapeHtml(title)),
+    },
+  }
+}
+
 /** The SDR Manager remotes (ADR 0007): settings-only, never a map section. */
 const SDR_MANAGER_REMOTE_IDS = new Set(['sdr-manager-local', 'sdr-manager-remote'])
 

@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>SENTINEL</title>
+    <!-- Both titles are the app's name (appTitlePlugin in @sentinel/web-config/vite). -->
+    <title>%SENTINEL_PAGE_TITLE%</title>
     <link rel="shortcut icon" href="/favicon.ico" />
     <!-- The icon set of the default theme (scripts/build-app-icons.mts). Each link
          names its file in data-theme-icon, so the pre-paint script below and then
@@ -36,7 +37,7 @@
       href="/assets/app-icons/mint/manifest.webmanifest"
       data-theme-icon="manifest.webmanifest"
     />
-    <meta name="apple-mobile-web-app-title" content="Sentinel" />
+    <meta name="apple-mobile-web-app-title" content="%SENTINEL_APP_TITLE%" />
     <meta name="theme-color" content="#000000" />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/Barlow-400.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/Barlow-700.woff2" crossorigin />

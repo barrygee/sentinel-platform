@@ -37,6 +37,8 @@ tuning engine live in the SDR section, so they vanish without it.
 | G7 | EXPORT ALL fails: two of its three files get the HTML page instead of JSON | Air, Space, Sea, Comms | Endpoints checked; the failure itself is from code |
 | G8 | Title, logo and nav still say SENTINEL with a one-item nav | All | Seen in browser |
 
+**Status:** G7 and G8 are fixed (step 8). G1, G2 and G3 are step 8b. G4, G5 and G6 are hidden in each section's web step.
+
 ## Not checked
 Mobile widths, HTTPS, live decoding, the local SDR Manager's own cards, and notification click-through.
 These belong to each app's step and to the e2e suites.
