@@ -1,11 +1,11 @@
 /**
- * The `radio` capability — what other sections may ask of the SDR
- * (docs/plans/section-containers.md §3.6, F6). Provided by the sdr section
- * (`components/sdr/radioCapability.ts`); read through `getCapability('radio')`
- * or the `useRadio()` composable.
+ * The `listening` capability — what other sections may ask of the SDR section:
+ * tune, go back to what was playing, and save frequencies. Provided by the SDR
+ * section; read through `getCapability('listening')` or `useListening()`.
  *
- * It replaces the `sentinel:sdr-tune-external` / `sentinel:sdr-tune-restore`
- * document events and the Air/Sea/Comms filters' direct `stores/sdr` reads.
+ * It is absent in an app without the SDR section, even one with radios. Hide
+ * the controls that need it then. The radios themselves, and the decoders that
+ * run on them, are the `receivers` capability.
  */
 
 /** Ask the SDR to tune — a filter's TUNE button, or a satellite pass at AOS. */
@@ -60,51 +60,10 @@ export interface RadioFrequencies {
   ensureGroup(name: string): Promise<number>
 }
 
-/** A background decoder another section runs on a radio: Comms's APRS, Sea's AIS. */
-export type RadioDecoderKind = 'aprs' | 'ais'
-
-/**
- * The background decoders (F10). The radio platform runs one bridge per kind,
- * so starting a kind on another radio hands decode over rather than running
- * two.
- */
-export interface RadioDecoders {
-  /** The radio decoding `kind` right now, or null. Reactive. */
-  activeRadioId(kind: RadioDecoderKind): number | null
-  /** Re-read which radio decodes `kind` from the backend (it resumes decode on startup). */
-  refresh(kind: RadioDecoderKind): Promise<void>
-  /** Start `kind` on a radio. False when the radio platform refused. */
-  start(kind: RadioDecoderKind, radioId: number): Promise<boolean>
-  /** Stop `kind` on a radio. False when the radio platform refused. */
-  stop(kind: RadioDecoderKind, radioId: number): Promise<boolean>
-}
-
-/** A configured radio, as a picker in another section shows it. */
-export interface RadioSummary {
-  id: number
-  /** The operator's name for it; empty when unnamed. */
-  name: string
-  enabled: boolean
-  /** False when its device has gone away (e.g. an unplugged SDR Manager dongle). */
-  available: boolean
-  /** The SDR Manager host and device it streams from; null for a plain rtl_tcp radio. */
-  sdrManagerHostId?: number | null
-  sdrManagerDeviceId?: string | null
-  /** Where it answers (`rtl_tcp`). */
-  host?: string
-  port?: number
-  /** Where a plain rtl_tcp radio is, when the operator gave it a position; null otherwise. */
-  latitude?: number | null
-  longitude?: number | null
-}
-
-export interface RadioCapability {
+export interface ListeningCapability {
   /** True while an SDR is connected. Reactive. */
   readonly connected: boolean
   tune(request: RadioTuneRequest): void
   restore(request: RadioRestoreRequest): void
   frequencies: RadioFrequencies
-  decoders: RadioDecoders
-  /** Every configured radio. Rejects when the list cannot be read. */
-  listRadios(): Promise<RadioSummary[]>
 }

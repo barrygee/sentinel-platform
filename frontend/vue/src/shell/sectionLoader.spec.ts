@@ -284,7 +284,7 @@ describe('shell/sectionLoader', () => {
     )
   })
 
-  describe('SDR Manager remotes (ADR 0007), which add settings but no section', () => {
+  describe('platform services’ remotes, which add settings but no section', () => {
     it('registers no stand-in section when one fails to load', async () => {
       const { loader, registry } = await freshModules()
       const calls: string[] = []
@@ -308,6 +308,16 @@ describe('shell/sectionLoader', () => {
         '[sentinel] section "sdr-manager-remote" is unavailable:',
         loadError,
       )
+    })
+
+    it('registers no stand-in for the radio hub either', async () => {
+      const { loader, registry } = await freshModules()
+      const sources: SectionSource[] = [
+        { id: 'radio', kind: 'radio', load: () => Promise.reject(new Error('down')) },
+      ]
+
+      expect(await loader.loadSections(sources, shell)).toEqual(['radio'])
+      expect(registry.getRegisteredSections()).toEqual([])
     })
 
     it('registers no stand-in when its register() throws', async () => {

@@ -2,8 +2,8 @@
 
 - **Done:** step 1 (parity baseline, `parity/README.md`), step 2 (this repo), step 3 (optional components),
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
-  step 7 (web build) and step 8 (single-section shell).
-- **Next:** step 8b, the radio capability split.
+  step 7 (web build), step 8 (single-section shell) and step 8b (radio split).
+- **Next:** step 9, platform tests, CI and the first tag.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -71,7 +71,7 @@
 - **Sections** are found by package name, `@sentinel/section-<id>`, in `section/frontend` and
   `sections/*/section/frontend`, and kept if `components` lists them. A listed component that is neither the
   platform's nor found stops the build, so a new platform component must be added to `PLATFORM_COMPONENT_IDS`.
-- **SDR Manager remotes:** `sdr-manager-local` is built when the app has `radio`, `sdr-manager-remote` when it is listed.
+- **Platform remotes:** `radio` and `sdr-manager-local` are built when the app has `radio`, `sdr-manager-remote` when it is listed.
 - `shell/sections.ts` gets its list from the generated module `virtual:sentinel-web-remotes` (`webRemotesPlugin`).
   `npm run build` in `frontend/vue` builds the shell, then each remote (`scripts/build-web-remotes.mts`).
   The build type-checks the shell without its specs (`tsconfig.build.json`).
@@ -103,6 +103,38 @@
 - **Tests:** the new code is fully covered. `App.spec.ts` now uses stand-in sections, so only one of its tests still
   needs section code (the Air and Space alert services).
 
+## What step 8b left behind
+- **The `radio` capability is gone.** It is now two:
+
+  | Capability | Composable | Provided by | Holds |
+  |---|---|---|---|
+  | `receivers` | `useReceivers()` | `@sentinel/radio`, wherever the hub runs | `listRadios`, `decoders` |
+  | `listening` | `useListening()` | the SDR section | `connected`, `tune`, `restore`, `frequencies` |
+
+  Hide a listening control while `useListening().available` is false. Specs use `provideFakeReceivers` and
+  `provideFakeListening`.
+- **New web package** `services/radio/frontend` (`@sentinel/radio`): the Radios card of Settings › SDR and the
+  `receivers` capability. The hub's manifest now has a `ui`, so `/api/app/sections` lists it, with kind `radio`.
+- **Settings › SDR** shows wherever the hub runs, whether or not the SDR section is there or switched on. A card that
+  belongs to one section on a shared page sets `domain` on its `SettingItem`, and hides while that section is off.
+- **Shared by the hub's package and SDR:** `shell-api/services/radiosApi.ts` (was the SDR section's `sdrRadiosApi.ts`)
+  also holds `RADIOS_CHANGED_EVENT`.
+- **For the web steps of Air, Sea and Comms (11 onward):** replace `getCapability('radio')` and `useRadio()`. Lists of
+  radios and decoders use `receivers`; tuning and saved frequencies use `listening`.
+- **For every app with a radio:** add `sentinel/services/radio/frontend` to the workspaces in its `package.json`.
+- **For step 19 (SDR):**
+  - Provide `listening`, without `decoders` and `listRadios`.
+  - Delete what moved here: the Radios card and its parts in `settings/`, `services/sdrRadiosApi.ts`,
+    `services/sdrManagerHosts.ts`, `composables/sdrDeviceEvents.ts` and `testing/fakeSdrManagerHosts.ts`. Keep the options and
+    frequency cards, each with `domain: 'sdr'`.
+  - Drop the store's own APRS and AIS state. Read the decoding radio from `receivers.decoders.activeRadioId`, and
+    locked radios from `useRadioReservations()`. Two copies of that state would drift apart.
+- **Checked** on the real backend with a dummy Sea app (Sea adapted as above, no SDR section) and a pretend `rtl_tcp`
+  radio: added the radio in Settings, picked it for AIS, saw decoding start, then released it.
+- **Not checked:** a real dongle, a Sentinel host with its SDRs, and APRS in a browser.
+- **Tests:** `@sentinel/radio` is held to 100% coverage; the moved code kept its specs. Eight of the shell's 82 spec
+  files still fail because they need section code (step 9).
+
 ## Backend tests in this repo
 Run `uv run --project backend pytest --continue-on-collection-errors`. Baseline on `main`
 after step 5: 5218 pass, 39 fail and 17 files don't import. After step 6, on Linux: 5221, 38 and 17. They need a section, the goldens of the whole app, or `spa-dist`;
@@ -130,6 +162,5 @@ step 9 sorts them. One does not: the real ADS-B decoder launch also fails in the
 - **Steps 18 and 20 (SDR, suite):** bring back the `isolate_sdr_data_files` fixture from the baseline's root
   `conftest.py`. Without it, tests can overwrite the SDR seed files.
 
-## Step 8b scope
-See "Decision (radio scope)" in `PLAN.md`: split `radio` into receivers (platform) and listening (SDR section), with the
-Radios settings page in the platform. Done when gaps G1, G2 and G3 in `parity/README.md` are fixed.
+## Step 9 scope
+See step 9 in `PLAN.md`: make the platform's own tests and CI pass without section code, then tag `v0.1.0`.

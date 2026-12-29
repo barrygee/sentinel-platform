@@ -105,6 +105,12 @@ export interface SettingItem {
    */
   attention?: () => string | undefined
   /**
+   * The section this setting belongs to, when its page doesn't belong to that
+   * section alone: it is shown, and searched, only while the section is
+   * enabled, e.g. the SDR section's cards on Settings › SDR.
+   */
+  domain?: string
+  /**
    * The app modes this setting is offered in. Omitted = every mode. Core's own
    * App Settings use it to trim themselves to what SDR Manager-only mode has
    * (no map, no sections): a setting marked `['full']` isn't listed there.

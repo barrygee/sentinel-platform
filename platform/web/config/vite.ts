@@ -6,7 +6,7 @@ import vue from '@vitejs/plugin-vue'
 import { existsSync, readdirSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { defineConfig, type Plugin, type PluginOption, type UserConfig } from 'vite'
-import { readAppLayout, type WebRemote } from './appLayout.ts'
+import { readAppLayout, type PlatformRemoteId, type WebRemote } from './appLayout.ts'
 import {
   inRegistrationOrder,
   REMOTE_ENTRY_FILENAME,
@@ -140,8 +140,12 @@ export function appTitlePlugin(title: string): Plugin {
   }
 }
 
-/** The SDR Manager remotes (ADR 0007): settings-only, never a map section. */
-const SDR_MANAGER_REMOTE_IDS = new Set(['sdr-manager-local', 'sdr-manager-remote'])
+/** The platform services' remotes: settings and capabilities only, never a map section. */
+const PLATFORM_REMOTE_IDS: ReadonlySet<string> = new Set<PlatformRemoteId>([
+  'radio',
+  'sdr-manager-local',
+  'sdr-manager-remote',
+])
 
 /**
  * The section remotes built into `distDir/remotes/`, as `GET /api/app/sections`
@@ -158,8 +162,8 @@ export function builtSections(
     .filter((sectionId) => existsSync(resolve(remotesDir, sectionId, REMOTE_ENTRY_FILENAME)))
   return inRegistrationOrder(ids).map((sectionId) => ({
     id: sectionId,
-    // Like the backend's manifests: each SDR Manager service's id is its kind.
-    kind: SDR_MANAGER_REMOTE_IDS.has(sectionId) ? sectionId : 'section',
+    // Like the backend's manifests: each platform service's id is its kind.
+    kind: PLATFORM_REMOTE_IDS.has(sectionId) ? sectionId : 'section',
     remoteEntry: `${sectionRemoteBase(sectionId)}${REMOTE_ENTRY_FILENAME}`,
   }))
 }

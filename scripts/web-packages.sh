@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs one npm script in every web package: the shared @sentinel/* packages
-# (platform/web/*) and the SDR Manager packages (services/sdr-manager-*/frontend).
+# (platform/web/*) and the platform services' packages (services/*/frontend).
 # Sections are in repos of their own; scripts/build-web-remotes.mts builds them.
 # The SPA (frontend/vue) is not included; it has its own CI jobs.
 #
@@ -16,6 +16,6 @@ script_name="${1:?usage: npm run web-packages -- <script>}"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 shopt -s nullglob
-for package_dir in "$repo_root"/platform/web/*/ "$repo_root"/services/sdr-manager-*/frontend/; do
+for package_dir in "$repo_root"/platform/web/*/ "$repo_root"/services/*/frontend/; do
     (cd "$package_dir" && npm run "$script_name" --if-present)
 done

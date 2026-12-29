@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { getCapability } from '@sentinel/shell-api/shell/capabilities'
 import type { RadioSite } from '@sentinel/shell-api/shell/radioSitesCapability'
-import type { RadioSummary } from '@sentinel/shell-api/shell/radioCapability'
+import type { RadioSummary } from '@sentinel/shell-api/shell/receiversCapability'
 
 /**
  * How often the site list is refreshed while a map is open, in ms.
@@ -65,13 +65,13 @@ export const useSdrManagerSitesStore = defineStore('sdrManagerSites', () => {
     }
   }
 
-  /** Refresh the placed radios from the SDR section's `radio` capability; silent
-   *  on failure like the hosts, and none without an SDR section. */
+  /** Refresh the placed radios from the `receivers` capability; silent on
+   *  failure like the hosts, and none without a radio hub. */
   async function fetchRadioSites(): Promise<void> {
-    const radio = getCapability('radio')
-    if (!radio) return
+    const receivers = getCapability('receivers')
+    if (!receivers) return
     try {
-      radioSites.value = (await radio.listRadios()).flatMap(placedRadioSite)
+      radioSites.value = (await receivers.listRadios()).flatMap(placedRadioSite)
     } catch {
       /* offline / transient — keep the current list */
     }

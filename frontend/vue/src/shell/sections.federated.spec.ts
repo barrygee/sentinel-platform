@@ -175,6 +175,7 @@ describe('shell/sections.federated', () => {
       serveSectionList({
         sections: [
           { ...section('air'), kind: 'section' },
+          { ...section('radio'), kind: 'radio' },
           { ...section('sdr-manager-remote'), kind: 'sdr-manager-remote' },
           { ...section('sdr-manager-local'), kind: 'sdr-manager-local' },
         ],
@@ -184,6 +185,7 @@ describe('shell/sections.federated', () => {
 
       expect(sources.map((source) => [source.id, source.kind])).toEqual([
         ['air', 'section'],
+        ['radio', 'radio'],
         ['sdr-manager-remote', 'sdr-manager-remote'],
         ['sdr-manager-local', 'sdr-manager-local'],
       ])

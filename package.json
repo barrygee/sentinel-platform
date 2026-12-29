@@ -4,6 +4,7 @@
     "workspaces": [
         "frontend/vue",
         "platform/web/*",
+        "services/radio/frontend",
         "services/sdr-manager-local/frontend",
         "services/sdr-manager-remote/frontend"
     ],

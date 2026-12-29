@@ -35,7 +35,7 @@ describe('registerSdrManagerLocalSettings', () => {
 
       // The SDR section is still registered, for the radios card's This machine rows.
       expect(registry.getSettingsSections()).toEqual([
-        { key: 'sdr', label: 'SDR', order: 50, domain: true },
+        { key: 'sdr', label: 'SDR', order: 50, domain: false },
       ])
       for (const item of registry.getSettingItems()) {
         expect(item).toMatchObject({ section: 'app', sectionLabel: 'App Settings' })

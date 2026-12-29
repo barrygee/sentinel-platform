@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useSdrManagerSitesStore } from './sdrManagerSites'
 import type { RadioSite } from '../shell/radioSitesCapability'
-import { provideFakeRadio, provideFakeRadioSites } from '../testing/fakeRadio'
-import type { RadioSummary } from '../shell/radioCapability'
+import { provideFakeReceivers, provideFakeRadioSites } from '../testing/fakeRadio'
+import type { RadioSummary } from '../shell/receiversCapability'
 
 const SITE: RadioSite = {
   id: 1,
@@ -141,9 +141,9 @@ describe('sdrManagerSites store', () => {
       latitude: 54.95,
       longitude: -1.53,
     }
-    let radio: ReturnType<typeof provideFakeRadio>
+    let radio: ReturnType<typeof provideFakeReceivers>
     beforeEach(() => {
-      radio = provideFakeRadio()
+      radio = provideFakeReceivers()
     })
     afterEach(() => radio.withdraw())
 
@@ -202,7 +202,7 @@ describe('sdrManagerSites store', () => {
       const store = useSdrManagerSitesStore()
       await store.fetchSites()
       expect(store.radioSites).toEqual([])
-      radio = provideFakeRadio()
+      radio = provideFakeReceivers()
     })
   })
 })

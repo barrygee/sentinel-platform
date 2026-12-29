@@ -43,10 +43,10 @@ def test_every_manifest_points_at_this_process():
     assert {manifest.version for manifest in MANIFESTS} == {SENTINEL_VERSION}
 
 
-def test_each_section_and_sdr_manager_remote_has_a_remote_and_the_radio_hub_has_none():
-    # sdr-manager-remote's remote adds Settings › SDR Manager's REMOTE SDR HOSTS group.
+def test_each_section_and_platform_service_has_a_remote():
+    # The radio hub's remote adds the Radios card; sdr-manager-remote's, the hosts in it.
     for manifest in MANIFESTS:
-        if manifest.kind in ("section", "sdr-manager-remote"):
+        if manifest.kind in ("section", "radio", "sdr-manager-remote"):
             assert manifest.ui is not None
             assert manifest.ui.remote_entry == f"/remotes/{manifest.id}/remoteEntry.js"
         else:

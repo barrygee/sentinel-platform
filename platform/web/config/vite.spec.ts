@@ -1,9 +1,13 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { Plugin, UserConfig } from 'vite'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { WebRemote } from './appLayout.ts'
 import {
   APP_TITLE_ID,
   appTitlePlugin,
+  builtSections,
   sentinelSectionViteConfig,
   WEB_REMOTES_ID,
   webRemotesPlugin,
@@ -139,6 +143,41 @@ describe('appTitlePlugin', () => {
     expect(transformHtml('A<b> & "c" $&', '<meta content="%SENTINEL_APP_TITLE%" />')).toBe(
       '<meta content="A&lt;b&gt; &amp; &quot;c&quot; $&amp;" />',
     )
+  })
+})
+
+describe('builtSections', () => {
+  let distDirectory: string
+  afterEach(() => {
+    rmSync(distDirectory, { recursive: true, force: true })
+  })
+
+  function build(remoteIds: string[]): void {
+    distDirectory = mkdtempSync(join(tmpdir(), 'sentinel-dist-'))
+    for (const id of remoteIds) {
+      mkdirSync(join(distDirectory, 'remotes', id), { recursive: true })
+      writeFileSync(join(distDirectory, 'remotes', id, 'remoteEntry.js'), '')
+    }
+  }
+
+  it('lists what is built with the kinds the backend gives them, sections first', () => {
+    build(['sdr-manager-remote', 'sdr-manager-local', 'radio', 'sea', 'air'])
+    mkdirSync(join(distDirectory, 'remotes', 'not-built'))
+
+    expect(builtSections(distDirectory).map(({ id, kind }) => [id, kind])).toEqual([
+      ['air', 'section'],
+      ['sea', 'section'],
+      ['radio', 'radio'],
+      ['sdr-manager-local', 'sdr-manager-local'],
+      ['sdr-manager-remote', 'sdr-manager-remote'],
+    ])
+    expect(builtSections(distDirectory)[2]!.remoteEntry).toBe('/remotes/radio/remoteEntry.js')
+  })
+
+  it('lists none before anything is built', () => {
+    build([])
+
+    expect(builtSections(distDirectory)).toEqual([])
   })
 })
 

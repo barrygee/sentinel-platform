@@ -191,9 +191,10 @@ class TestDeployedSections:
 
         assert listed(service_registry, tmp_path) == []
 
-    def test_the_ui_remote_kinds_leave_out_the_radio_hub_decoders_and_docs(self):
+    def test_the_ui_remote_kinds_leave_out_decoders_and_docs(self):
         assert app_sections.UI_REMOTE_KINDS == {
             "section",
+            "radio",
             "sdr-manager-local",
             "sdr-manager-remote",
         }

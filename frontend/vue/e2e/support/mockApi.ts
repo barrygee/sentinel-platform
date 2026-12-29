@@ -21,7 +21,8 @@ export const OFFLINE_MAP_STATUS = {
 }
 
 /** Every section, as `GET /api/app/sections` lists a full deployment: the
- *  shell loads each as a federation remote from `/remotes/<id>/`. Then the two
+ *  shell loads each as a federation remote from `/remotes/<id>/`. Then the radio
+ *  hub's remote (the Radios card and the `receivers` capability) and the two
  *  SDR Manager services' remotes (ADR 0007): sdr-manager-local's cards on
  *  Settings › SDR (its SDRs in DEVICES, then THIS MACHINE), and
  *  sdr-manager-remote's `radioSites` capability — the Sentinel hosts the
@@ -32,6 +33,7 @@ export const DEPLOYED_SECTIONS = [
     kind: 'section',
     remoteEntry: `/remotes/${id}/remoteEntry.js`,
   })),
+  { id: 'radio', kind: 'radio', remoteEntry: '/remotes/radio/remoteEntry.js' },
   {
     id: 'sdr-manager-local',
     kind: 'sdr-manager-local',
