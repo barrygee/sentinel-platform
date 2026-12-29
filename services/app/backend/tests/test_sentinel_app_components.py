@@ -5,11 +5,14 @@ from __future__ import annotations
 import pytest
 from backend.config import Settings
 
+from sentinel_app import components
 from sentinel_app.components import (
     ALL_COMPONENTS,
+    COMPONENT_PACKAGES,
     COMPONENTS_ALLOWED_BY_MODE,
     UnknownComponentError,
     components_from_settings,
+    installed_components,
     keep_selected,
     parse_component_list,
     select_components,
@@ -109,6 +112,31 @@ class TestComponentsFromSettings:
         monkeypatch.setenv("SENTINEL_COMPONENTS", "docs,sdr")
 
         assert components_from_settings(Settings(_env_file=None)) == {"docs"}
+
+
+class TestInstalledComponents:
+    def test_finds_the_parts_this_repo_holds(self):
+        assert {"radio", "docs", "sdr-manager-remote"} <= installed_components()
+
+    def test_maps_only_importable_packages_to_their_component_ids(self, monkeypatch):
+        monkeypatch.setattr(
+            components, "COMPONENT_PACKAGES", {"here": "json", "missing": "sentinel_package_that_does_not_exist"}
+        )
+
+        assert installed_components() == {"here"}
+
+    def test_finds_a_package_without_importing_it(self, monkeypatch, tmp_path):
+        # Importing this one would raise: a broken section must fail when loaded, not vanish from the list.
+        broken_package = tmp_path / "sentinel_broken_section"
+        broken_package.mkdir()
+        (broken_package / "__init__.py").write_text("raise RuntimeError('imported')\n")
+        monkeypatch.syspath_prepend(tmp_path)
+        monkeypatch.setattr(components, "COMPONENT_PACKAGES", {"broken": "sentinel_broken_section"})
+
+        assert installed_components() == {"broken"}
+
+    def test_no_two_components_share_a_package(self):
+        assert len(set(COMPONENT_PACKAGES.values())) == len(COMPONENT_PACKAGES)
 
 
 class TestKeepSelected:
