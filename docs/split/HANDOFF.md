@@ -1,9 +1,8 @@
 # Handoff
 
 - **Done:** step 1 (parity baseline, `parity/README.md`), step 2 (this repo), step 3 (optional components),
-  step 4 (app root separate from platform root) and step 5 (app identity).
-- **Done on Linux:** step 6 (installer and update). Its check still has to be run on a Mac.
-- **Next:** that check, then step 7, web build.
+  step 4 (app root separate from platform root), step 5 (app identity) and step 6 (installer and update).
+- **Next:** step 7, web build.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -44,10 +43,12 @@
   own) and one with the stub decoder. Service files were written to temporary folders only, never loaded.
 
 ## What step 6 left behind
-- **Still to do:** run the check on a Mac (a dummy app installs, updates and uninstalls). Only tests with a fake
-  `launchctl` cover macOS so far.
 - **Checked on Linux** with real systemd, on x86_64 without a dongle: two dummy apps side by side, one with the APRS
   and ADS-B decoders. Install, update with a moved submodule, sharing SDR Manager, handing it over and uninstall all worked.
+- **Checked on a Mac** (macOS 27, Apple M2): a dummy app with the same decoders installed, updated and uninstalled beside
+  the existing Sentinel, which was unchanged and kept its SDR Manager.
+- **Not checked:** streaming from a dongle through the shared SDR Manager, `--hotspot`, and on the Mac the
+  `/usr/local/bin` command, which needs sudo.
 - `scripts/install/app-install.sh` is the app's `install.sh`, to copy into each app (step 10). It fetches missing
   submodules, then runs the platform's `install.sh`.
 - `install.sh` asks `python -m sentinel_app.install_facts` for the app root, names, decoders and whether to run SDR

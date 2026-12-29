@@ -87,6 +87,7 @@ runs_sdr_manager=1
 shared_sdr_manager=""
 sentinel_program=""
 shim_path=""
+typed_command=""
 python_program=""
 # What every file this script writes says about itself; the shim's line also
 # marks it as ours, so the script never overwrites another `sentinel` program.
@@ -437,6 +438,9 @@ load_install_facts() {
     done <"$facts_file"
     sentinel_program="$virtual_environment/bin/sentinel"
     shim_path="/usr/local/bin/$command_name"
+    # What the closing messages tell the operator to type: without the shim, only the full path works.
+    typed_command="$command_name"
+    ((write_shim)) || printf -v typed_command '%q' "$sentinel_program"
     if [[ -n "$shared_sdr_manager" ]]; then
         report_step "$shared_sdr_manager already runs this machine's SDR Manager; $app_title will share it"
     fi
@@ -738,8 +742,8 @@ enable_chosen_decoders() {
 }
 
 report_decoders() {
-    local decoder_kind service_command="$command_name"
-    [[ "$platform_os" == linux ]] && service_command="sudo $command_name"
+    local decoder_kind service_command="$typed_command"
+    [[ "$platform_os" == linux ]] && service_command="sudo $typed_command"
     if ((${#failed_builds[@]} > 0)); then
         echo "Not built: ${failed_builds[*]}. Their decoders stay off; fix the errors above and run ./install.sh again."
     fi
@@ -794,13 +798,13 @@ main() {
         ((hotspot)) && enable_hotspot_setting
         ((reusing_options)) || enable_chosen_decoders
         echo
-        echo "$app_title is installed. Check every part with: $command_name doctor"
+        echo "$app_title is installed. Check every part with: $typed_command doctor"
     else
         echo
         if [[ "$platform_os" == linux ]]; then
-            echo "$app_title's programs are ready. Install the services with: sudo $command_name install"
+            echo "$app_title's programs are ready. Install the services with: sudo $typed_command install"
         else
-            echo "$app_title's programs are ready. Install the services with: $command_name install"
+            echo "$app_title's programs are ready. Install the services with: $typed_command install"
         fi
     fi
     report_decoders
