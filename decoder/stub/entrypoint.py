@@ -342,9 +342,7 @@ def supervise_once(
         return False
     if status == 200 and active:
         if pcm_feed is None:
-            log(
-                "the hub's config names no PCM feed — is the hub older than this decoder?"
-            )
+            log("the hub's config names no PCM feed — is the hub older than this decoder?")
             return True
         try:
             run_session(hub, config, pcm_feed)
@@ -358,7 +356,9 @@ def main() -> int:  # pragma: no cover - container entrypoint loop
     config = StubConfig.from_env(env)
     secret = resolve_secret(env)
     if not secret:
-        log("no decoder credential (DECODER_CREDENTIALS_FILE) — refusing to start")
+        log(
+            "no decoder credential (DECODER_CREDENTIALS_FILE) — refusing to start"
+        )
         return 1
     hub = HubClient(config.hub_url, secret)
     manifest = build_manifest(config)

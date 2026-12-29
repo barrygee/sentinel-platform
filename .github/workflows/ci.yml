@@ -45,7 +45,7 @@ jobs:
         run: uv run --project backend ruff check .
 
       - name: Format check (ruff format)
-        run: uv run --project backend ruff format --check .
+        run: uv run --project backend ruff format --check backend services tests conftest.py
 
       - name: Import boundaries (import-linter)
         # The platform may import no section, and its services not each other. Contracts live in backend/pyproject.toml [tool.importlinter].

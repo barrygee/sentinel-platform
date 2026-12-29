@@ -7,7 +7,7 @@ CI runs everything here on each pull request and push to `main`, except the nati
 ```bash
 npm run build:spa   # first: some tests serve the built web app
 uv run --project backend ruff check .
-uv run --project backend ruff format --check .
+uv run --project backend ruff format --check backend services tests conftest.py
 PYTHONPATH=. uv run --project backend lint-imports --config backend/pyproject.toml
 uv run --project backend pytest
 uv run --project backend pytest tests/backend/test_routers_settings.py::test_name

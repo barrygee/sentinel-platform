@@ -166,19 +166,12 @@ def socket_address(config: dict, name: str) -> tuple[str, int] | None:
         return None
     host = endpoint.get("host")
     port = endpoint.get("port")
-    if (
-        not isinstance(host, str)
-        or not host
-        or isinstance(port, bool)
-        or not isinstance(port, int)
-    ):
+    if not isinstance(host, str) or not host or isinstance(port, bool) or not isinstance(port, int):
         return None
     return host, port
 
 
-def build_dsd_command(
-    pcm_feed: tuple[str, int], voice_audio_return: tuple[str, int]
-) -> list[str]:
+def build_dsd_command(pcm_feed: tuple[str, int], voice_audio_return: tuple[str, int]) -> list[str]:
     """Assemble the dsd-fme command line for the hub's PCM feed and voice-audio port."""
     pcm_host, pcm_port = pcm_feed
     audio_host, audio_port = voice_audio_return
@@ -217,9 +210,7 @@ class HubLink:
         """The hub answered: say so the first time, and after every outage."""
         if self._unreachable_since is not None:
             waited = self._clock() - self._unreachable_since
-            _log_hub(
-                f"connected to the radio hub through {_origin(url)} after {waited:.1f} s"
-            )
+            _log_hub(f"connected to the radio hub through {_origin(url)} after {waited:.1f} s")
         elif not self._connected:
             _log_hub(f"connected to the radio hub through {_origin(url)}")
         self._connected = True
@@ -230,9 +221,7 @@ class HubLink:
         if self._unreachable_since is not None:
             return
         self._unreachable_since = self._clock()
-        _log_hub(
-            f"waiting for the radio hub through {_origin(url)} ({error}); retrying quietly"
-        )
+        _log_hub(f"waiting for the radio hub through {_origin(url)} ({error}); retrying quietly")
 
 
 def _origin(url: str) -> str:
@@ -259,9 +248,7 @@ def fetch_decode_config(config_url: str, secret: str) -> dict:
     Polled before each dsd-fme launch. Network/parse failures are non-fatal —
     the decoder simply idles until the hub is reachable again.
     """
-    request = urllib.request.Request(
-        config_url, headers={"X-Decode-Secret": secret}, method="GET"
-    )
+    request = urllib.request.Request(config_url, headers={"X-Decode-Secret": secret}, method="GET")
     try:
         with urllib.request.urlopen(request, timeout=5) as response:
             body = response.read()
@@ -270,9 +257,7 @@ def fetch_decode_config(config_url: str, secret: str) -> dict:
             _hub_link.unreachable(config_url, f"HTTP {exc.code}")
             return {}
         _hub_link.reached(config_url)
-        print(
-            f"[decoder] decode-config fetch failed: {exc}", file=sys.stderr, flush=True
-        )
+        print(f"[decoder] decode-config fetch failed: {exc}", file=sys.stderr, flush=True)
         return {}
     except (urllib.error.URLError, OSError) as exc:
         _hub_link.unreachable(config_url, getattr(exc, "reason", exc))
@@ -288,9 +273,7 @@ def fetch_decode_config(config_url: str, secret: str) -> dict:
     return config if isinstance(config, dict) else {}
 
 
-def _event_worker(
-    ingest_url: str, secret: str, events: queue.Queue
-) -> None:  # pragma: no cover - thread
+def _event_worker(ingest_url: str, secret: str, events: queue.Queue) -> None:  # pragma: no cover - thread
     """Drain parsed events and POST them, off the dsd-fme read path.
 
     Keeping the (blocking) HTTP POST off the stdout-reading loop is essential:
@@ -377,9 +360,7 @@ def main() -> int:  # pragma: no cover - container entrypoint loop
     # One background poster for the whole process lifetime (bounded queue, drops
     # when full so it never backpressures dsd-fme).
     events: queue.Queue = queue.Queue(maxsize=256)
-    threading.Thread(
-        target=_event_worker, args=(ingest_url, secret, events), daemon=True
-    ).start()
+    threading.Thread(target=_event_worker, args=(ingest_url, secret, events), daemon=True).start()
 
     # Supervise dsd-fme in-process. Only run it while a decode session is actually
     # serving PCM (config["active"]): with decode OFF the backend isn't listening on
