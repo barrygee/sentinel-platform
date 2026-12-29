@@ -16,9 +16,9 @@ its own container serves its remote itself, so it is listed as registered, and
 one that fails to load gets the "section unavailable" page instead of taking
 the app down.
 
-The two SDR Manager services (ADR 0007) are listed too: they are not map
-sections, but each ships a UI remote that adds its group to the shared
-"SDR Manager" Settings section, so the shell must load it the same way.
+The radio hub and the two SDR Manager services (ADR 0007) are listed too: they
+are not map sections, but each ships a UI remote with settings or a capability,
+so the shell must load it the same way.
 `kind` tells the shell which is which.
 """
 
@@ -37,8 +37,8 @@ router = APIRouter(prefix="/api/app", tags=["app"])
 SPA_DIR = resolved_spa_dist_dir()
 REMOTES_DIR = SPA_DIR / "remotes"
 
-UI_REMOTE_KINDS = frozenset({"section", "sdr-manager-local", "sdr-manager-remote"})
-"""Manifest kinds whose UI remote the shell loads. The radio hub's settings UI is not one of them."""
+UI_REMOTE_KINDS = frozenset({"section", "radio", "sdr-manager-local", "sdr-manager-remote"})
+"""Manifest kinds whose UI remote the shell loads."""
 
 
 class DeployedSection(BaseModel):
@@ -78,5 +78,5 @@ def deployed_sections(service_registry: ServiceRegistry, remotes_dir: Path) -> l
 
 @router.get("/sections", response_model=DeployedSections)
 async def list_sections() -> DeployedSections:
-    """List the UI remotes (sections and SDR Manager) the shell should load as federation remotes."""
+    """List the UI remotes (sections, the radio hub and SDR Manager) the shell should load as federation remotes."""
     return DeployedSections(sections=deployed_sections(registry, REMOTES_DIR))

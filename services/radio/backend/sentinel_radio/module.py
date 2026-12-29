@@ -1,9 +1,9 @@
 """Radio hub lifecycle: decode bridges, resumed background decodes, IQ broadcasters."""
 
 from backend.config import settings
-from backend.modules.manifest import SENTINEL_VERSION
+from backend.modules.manifest import SECTION_EXPOSES, SENTINEL_VERSION
 from backend.platform.lifecycle import ModuleLifecycle
-from backend.platform.service_manifest import ServiceManifest
+from backend.platform.service_manifest import ServiceManifest, UiRemote, remote_entry_path
 
 from sentinel_radio.routers import decode as decode_router
 from sentinel_radio.services import (
@@ -12,6 +12,8 @@ from sentinel_radio.services import (
 )
 from sentinel_radio.services import sdr as sdr_service
 from sentinel_radio.services import sdr_decode as sdr_decode_service
+
+SERVICE_ID = "radio"
 
 
 async def _start() -> None:
@@ -42,9 +44,11 @@ lifecycle = ModuleLifecycle(name="radio", start=_start, stop=_stop, wake=_wake)
 
 # Everything that touches a physical radio. These prefixes sit inside the SDR
 # section's `/api/sdr/`; the routing table's longest-prefix match sends them here.
-# No UI remote: the radio panes are part of the SDR section's.
+# Its UI remote (`@sentinel/radio`, services/radio/frontend) adds the Radios card
+# to Settings › SDR and provides the `receivers` capability; the radio panes are
+# part of the SDR section's.
 manifest = ServiceManifest(
-    id="radio",
+    id=SERVICE_ID,
     kind="radio",
     version=SENTINEL_VERSION,
     displayName="RADIO HUB",
@@ -60,4 +64,5 @@ manifest = ServiceManifest(
         "/api/sdr/decoders",
         "/ws/sdr/",
     ],
+    ui=UiRemote(remoteEntry=remote_entry_path(SERVICE_ID), exposes=SECTION_EXPOSES),
 )

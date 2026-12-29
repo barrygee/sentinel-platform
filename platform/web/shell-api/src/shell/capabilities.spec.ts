@@ -1,9 +1,9 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { computed } from 'vue'
 import { getCapability, provideCapability } from './capabilities'
-import type { RadioCapability } from './radioCapability'
+import type { ListeningCapability } from './listeningCapability'
 
-function fakeRadio(): RadioCapability {
+function fakeRadio(): ListeningCapability {
   return {
     connected: false,
     tune: () => undefined,
@@ -15,13 +15,6 @@ function fakeRadio(): RadioCapability {
       remove: async () => undefined,
       ensureGroup: async () => 1,
     },
-    decoders: {
-      activeRadioId: () => null,
-      refresh: async () => undefined,
-      start: async () => true,
-      stop: async () => true,
-    },
-    listRadios: async () => [],
   }
 }
 
@@ -32,44 +25,44 @@ afterEach(() => {
 
 describe('shell/capabilities', () => {
   it('has no provider until a section offers one', () => {
-    expect(getCapability('radio')).toBeUndefined()
+    expect(getCapability('listening')).toBeUndefined()
   })
 
   it('returns the provided implementation', () => {
     const radio = fakeRadio()
-    withdrawals.push(provideCapability('radio', radio))
-    expect(getCapability('radio')).toBe(radio)
+    withdrawals.push(provideCapability('listening', radio))
+    expect(getCapability('listening')).toBe(radio)
   })
 
   it('withdrawing removes the provider', () => {
-    const withdraw = provideCapability('radio', fakeRadio())
+    const withdraw = provideCapability('listening', fakeRadio())
     withdraw()
-    expect(getCapability('radio')).toBeUndefined()
+    expect(getCapability('listening')).toBeUndefined()
   })
 
   it('refuses a second provider for the same capability', () => {
-    withdrawals.push(provideCapability('radio', fakeRadio()))
-    expect(() => provideCapability('radio', fakeRadio())).toThrow(
-      'Capability "radio" is already provided',
+    withdrawals.push(provideCapability('listening', fakeRadio()))
+    expect(() => provideCapability('listening', fakeRadio())).toThrow(
+      'Capability "listening" is already provided',
     )
   })
 
   it('a stale withdraw does not remove a newer provider', () => {
-    const withdrawFirst = provideCapability('radio', fakeRadio())
+    const withdrawFirst = provideCapability('listening', fakeRadio())
     withdrawFirst()
     const second = fakeRadio()
-    withdrawals.push(provideCapability('radio', second))
+    withdrawals.push(provideCapability('listening', second))
 
     withdrawFirst()
 
-    expect(getCapability('radio')).toBe(second)
+    expect(getCapability('listening')).toBe(second)
   })
 
   it('lookups are reactive, so the UI follows a provider arriving and leaving', () => {
-    const available = computed(() => getCapability('radio') !== undefined)
+    const available = computed(() => getCapability('listening') !== undefined)
     expect(available.value).toBe(false)
 
-    const withdraw = provideCapability('radio', fakeRadio())
+    const withdraw = provideCapability('listening', fakeRadio())
     expect(available.value).toBe(true)
 
     withdraw()
@@ -91,7 +84,7 @@ describe('shell/capabilities', () => {
     withdrawals.push(provideCapability('radioSites', radioSites))
 
     expect(getCapability('radioSites')).toBe(radioSites)
-    expect(getCapability('radio')).toBeUndefined()
+    expect(getCapability('listening')).toBeUndefined()
   })
 
   it('keeps thisMachineSdrs separate from the other capabilities', () => {

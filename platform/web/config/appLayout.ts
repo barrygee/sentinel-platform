@@ -36,11 +36,14 @@ const PLATFORM_COMPONENT_IDS: ReadonlySet<string> = new Set([
   'sdr-manager-remote',
 ])
 
+/** The platform's own remotes. Each one's id is also its kind and its folder in `services/`. */
+export type PlatformRemoteId = 'radio' | 'sdr-manager-local' | 'sdr-manager-remote'
+
 /**
- * What a remote is: a map section, or one of the SDR Manager services, whose
- * remote adds settings and capabilities but no section (ADR 0007).
+ * What a remote is: a map section, or a service of the platform's (the radio hub,
+ * the SDR Managers), whose remote adds settings and capabilities but no section.
  */
-export type WebRemoteKind = 'section' | 'sdr-manager-local' | 'sdr-manager-remote'
+export type WebRemoteKind = 'section' | PlatformRemoteId
 
 /** One package the shell loads as a remote. */
 export interface WebRemote {
@@ -65,7 +68,7 @@ export interface AppLayout {
   spaDistDirectory: string
   /** The port the app's backend serves on, which the dev server forwards to. */
   webPort: number
-  /** Every remote the app is made of: its sections, then the SDR Manager services it uses. */
+  /** Every remote the app is made of: its sections, then the platform services it uses. */
   remotes: WebRemote[]
 }
 
@@ -140,11 +143,8 @@ function sectionRemote(packageDirectory: string): WebRemote {
   }
 }
 
-/** The remote of an SDR Manager service, whose package is part of the platform. */
-function sdrManagerRemote(
-  id: 'sdr-manager-local' | 'sdr-manager-remote',
-  platformRoot: string,
-): WebRemote {
+/** The remote of a platform service, whose package is in this repo. */
+function platformRemote(id: PlatformRemoteId, platformRoot: string): WebRemote {
   return {
     id,
     kind: id,
@@ -183,11 +183,14 @@ function appRemotes(
   }
 
   const remotes = sections.filter((section) => isIncluded(section.id))
-  // Not a component of its own: it comes with the radio hub, as in
-  // `AppIdentity.uses_radio`. The backend lists it only where it is installed.
-  if (isIncluded('radio')) remotes.push(sdrManagerRemote('sdr-manager-local', platformRoot))
+  if (isIncluded('radio')) {
+    remotes.push(platformRemote('radio', platformRoot))
+    // Not a component of its own: it comes with the radio hub, as in
+    // `AppIdentity.uses_radio`. The backend lists it only where it is installed.
+    remotes.push(platformRemote('sdr-manager-local', platformRoot))
+  }
   if (isIncluded('sdr-manager-remote')) {
-    remotes.push(sdrManagerRemote('sdr-manager-remote', platformRoot))
+    remotes.push(platformRemote('sdr-manager-remote', platformRoot))
   }
   return remotes
 }

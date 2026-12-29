@@ -1,0 +1,30 @@
+{
+  "name": "@sentinel/radio",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The radio hub's web part: the Radios card of Settings › SDR and the receivers capability.",
+  "type": "module",
+  "exports": {
+    "./*.vue": "./src/*.vue",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "build": "vite build",
+    "lint": "eslint . && prettier --check .",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "prettier": "@sentinel/web-config/prettier",
+  "dependencies": {
+    "@sentinel/shell-api": "*",
+    "@sentinel/ui": "*"
+  },
+  "peerDependencies": {
+    "pinia": "^2.2.0",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@sentinel/web-config": "*"
+  }
+}

@@ -10,7 +10,12 @@ export interface DeployedSection {
   kind?: string
 }
 
-const REMOTE_KINDS: readonly RemoteKind[] = ['section', 'sdr-manager-local', 'sdr-manager-remote']
+const REMOTE_KINDS: readonly RemoteKind[] = [
+  'section',
+  'radio',
+  'sdr-manager-local',
+  'sdr-manager-remote',
+]
 
 function isRemoteKind(kind: unknown): kind is RemoteKind {
   return (REMOTE_KINDS as readonly unknown[]).includes(kind)

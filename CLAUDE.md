@@ -31,7 +31,7 @@ runtime code: use `sentinel_app.app_identity.app_identity()`. The web build's eq
 | `platform/web/` | `@sentinel/ui`, `shell-api`, `map-kit`, `web-config` |
 | `frontend/vue`, `frontend/assets` | App shell; fonts, sprites, basemap styles |
 | `services/app` | Composer, `sentinel` command, service units |
-| `services/radio`, `services/sdr-manager-*`, `services/docs` | Radio hub, SDR Managers, in-app guide |
+| `services/radio`, `services/sdr-manager-*`, `services/docs` | Radio hub (backend and the `@sentinel/radio` web package), SDR Managers, in-app guide |
 | `decoder/`, `scripts/install/`, `install.sh` | Decoders and installer |
 
 `docs/split/original-sentinel-guide.md` is Sentinel's full guide (about 60 KB). Search it for the part

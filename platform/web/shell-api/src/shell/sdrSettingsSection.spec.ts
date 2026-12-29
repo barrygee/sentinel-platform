@@ -29,8 +29,8 @@ beforeEach(() => {
 })
 
 describe('SDR_SETTINGS_SECTION', () => {
-  it('names the SDR domain entry of the Settings nav', () => {
-    expect(SDR_SETTINGS_SECTION).toEqual({ key: 'sdr', label: 'SDR', order: 50, domain: true })
+  it('is a page of its own, not tied to the SDR section being on', () => {
+    expect(SDR_SETTINGS_SECTION).toEqual({ key: 'sdr', label: 'SDR', order: 50, domain: false })
   })
 
   it('may be registered by the SDR section and sdr-manager-local, leaving a single nav entry', () => {

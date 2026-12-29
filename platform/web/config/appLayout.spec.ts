@@ -38,7 +38,7 @@ afterEach(() => {
 })
 
 describe('a platform that no app mounts', () => {
-  it('is its own app root, on the standalone port, with the SDR Manager remotes only', () => {
+  it('is its own app root, on the standalone port, with only the platform remotes', () => {
     // Beside the platform, but with no manifest there it is not an app's section.
     writePackage('section/frontend', { name: '@sentinel/section-space' })
 
@@ -49,6 +49,7 @@ describe('a platform that no app mounts', () => {
     expect(layout.webPort).toBe(8080)
     expect(layout.spaDistDirectory).toBe(join(platformRoot, 'frontend/spa-dist'))
     expect(layout.remotes.map((remote) => remote.id)).toEqual([
+      'radio',
       'sdr-manager-local',
       'sdr-manager-remote',
     ])
@@ -121,7 +122,7 @@ describe('the remotes', () => {
     writePackage('sections/air/section/frontend', { name: '@sentinel/section-air' })
     mkdirSync(join(appRoot, 'sections/not-fetched'))
 
-    expect(remoteIds()).toEqual(['air', 'sea', 'sdr-manager-local', 'sdr-manager-remote'])
+    expect(remoteIds()).toEqual(['air', 'sea', 'radio', 'sdr-manager-local', 'sdr-manager-remote'])
   })
 
   it('leaves out a section the manifest does not list', () => {
@@ -141,23 +142,23 @@ describe('the remotes', () => {
 
   it.each([
     [['core', 'docs'], []],
-    [['radio'], ['sdr-manager-local']],
+    [['radio'], ['radio', 'sdr-manager-local']],
     [['sdr-manager-remote'], ['sdr-manager-remote']],
     [
       ['radio', 'sdr-manager-remote'],
-      ['sdr-manager-local', 'sdr-manager-remote'],
+      ['radio', 'sdr-manager-local', 'sdr-manager-remote'],
     ],
-  ])('for components %j, has the SDR Manager remotes %j', (components, expected) => {
+  ])('for components %j, has the platform remotes %j', (components, expected) => {
     writeManifest({ portBase: 8110, components })
 
     expect(remoteIds()).toEqual(expected)
   })
 
-  it('takes the SDR Manager packages from the platform', () => {
+  it('takes the platform remotes’ packages from the platform', () => {
     writeManifest({ portBase: 8110, components: ['radio', 'sdr-manager-remote'] })
 
     expect(readAppLayout(platformRoot, {}).remotes).toEqual(
-      ['sdr-manager-local', 'sdr-manager-remote'].map((id) => ({
+      ['radio', 'sdr-manager-local', 'sdr-manager-remote'].map((id) => ({
         id,
         kind: id,
         packageDirectory: join(platformRoot, 'services', id, 'frontend'),

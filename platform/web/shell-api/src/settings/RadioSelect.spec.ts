@@ -3,9 +3,9 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { axe } from 'jest-axe'
 import { createPinia, setActivePinia } from 'pinia'
 import RadioSelect from './RadioSelect.vue'
-import { provideFakeRadio, provideFakeRadioSites } from '../testing/fakeRadio'
+import { provideFakeReceivers, provideFakeRadioSites } from '../testing/fakeRadio'
 import type { SdrManagerHost } from '../types/sdrManager'
-import type { RadioSummary } from '../shell/radioCapability'
+import type { RadioSummary } from '../shell/receiversCapability'
 import { useSettingsStore } from '../stores/settings'
 
 /**
@@ -24,7 +24,7 @@ function radio(overrides: Partial<RadioSummary> = {}): RadioSummary {
   return { id: 1, name: 'Attic Dongle', enabled: true, available: true, ...overrides }
 }
 
-let fakeRadio: ReturnType<typeof provideFakeRadio>
+let fakeReceivers: ReturnType<typeof provideFakeReceivers>
 
 const BASE_PROPS = {
   modelValue: '',
@@ -36,7 +36,7 @@ const BASE_PROPS = {
 
 /** Mount with the radio list the backend would return, and let it settle. */
 async function mountSelect(radios: RadioSummary[], props: Partial<typeof BASE_PROPS> = {}) {
-  fakeRadio.listRadios.mockResolvedValue(radios)
+  fakeReceivers.listRadios.mockResolvedValue(radios)
   const wrapper = mount(RadioSelect, { props: { ...BASE_PROPS, ...props } })
   await flushPromises()
   return wrapper
@@ -58,11 +58,11 @@ function hintText(wrapper: ReturnType<typeof mount>): string {
 beforeEach(() => {
   setActivePinia(createPinia())
   vi.restoreAllMocks()
-  fakeRadio = provideFakeRadio()
+  fakeReceivers = provideFakeReceivers()
 })
 
 afterEach(() => {
-  fakeRadio.withdraw()
+  fakeReceivers.withdraw()
   vi.useRealTimers()
 })
 
@@ -140,7 +140,7 @@ describe('RadioSelect', () => {
     })
 
     it('stops warning once the radio comes back', async () => {
-      const listSpy = fakeRadio.listRadios
+      const listSpy = fakeReceivers.listRadios
       listSpy.mockResolvedValue([radio({ id: 1, name: 'Unplugged', available: false })])
       const wrapper = mount(RadioSelect, { props: { ...BASE_PROPS, modelValue: '1' } })
       await flushPromises()
@@ -157,7 +157,7 @@ describe('RadioSelect', () => {
 
     it('re-reads the list whenever the selection changes', async () => {
       const wrapper = await mountSelect([radio({ id: 1 }), radio({ id: 2, name: 'Shed' })])
-      const listSpy = fakeRadio.listRadios
+      const listSpy = fakeReceivers.listRadios
       listSpy.mockClear()
       await wrapper.setProps({ modelValue: '2' })
       await flushPromises()
@@ -173,7 +173,7 @@ describe('RadioSelect', () => {
     })
 
     it('offers nothing, as for no radios, when no section provides a radio', async () => {
-      fakeRadio.withdraw()
+      fakeReceivers.withdraw()
       const wrapper = mount(RadioSelect, { props: BASE_PROPS })
       await flushPromises()
       expect(triggerText(wrapper)).toBe('No radios — add one in SDR settings')
@@ -188,7 +188,7 @@ describe('RadioSelect', () => {
     })
 
     it('treats an unreachable backend as nothing to offer, not a crash', async () => {
-      fakeRadio.listRadios.mockRejectedValue(new Error('offline'))
+      fakeReceivers.listRadios.mockRejectedValue(new Error('offline'))
       const wrapper = mount(RadioSelect, { props: BASE_PROPS })
       await flushPromises()
       expect(optionLabels(wrapper)).toEqual([])
@@ -209,7 +209,7 @@ describe('RadioSelect', () => {
   describe('while loading', () => {
     it('says so and stays disabled until the first list arrives', async () => {
       let releaseList: (records: RadioSummary[]) => void = () => {}
-      fakeRadio.listRadios.mockReturnValue(
+      fakeReceivers.listRadios.mockReturnValue(
         new Promise((resolve) => {
           releaseList = resolve
         }),
@@ -231,7 +231,7 @@ describe('RadioSelect', () => {
   describe('keeping the list fresh', () => {
     it('re-reads the radios every five seconds', async () => {
       vi.useFakeTimers()
-      const listSpy = fakeRadio.listRadios.mockResolvedValue([radio()])
+      const listSpy = fakeReceivers.listRadios.mockResolvedValue([radio()])
       mount(RadioSelect, { props: BASE_PROPS })
       await vi.runOnlyPendingTimersAsync()
       listSpy.mockClear()
@@ -244,7 +244,7 @@ describe('RadioSelect', () => {
 
     it('stops refreshing once the control is gone', async () => {
       vi.useFakeTimers()
-      const listSpy = fakeRadio.listRadios.mockResolvedValue([radio()])
+      const listSpy = fakeReceivers.listRadios.mockResolvedValue([radio()])
       const wrapper = mount(RadioSelect, { props: BASE_PROPS })
       await vi.runOnlyPendingTimersAsync()
       wrapper.unmount()
@@ -258,7 +258,7 @@ describe('RadioSelect', () => {
       // The initial load awaits its request; unmounting inside that window runs
       // the teardown first, so there is nothing left to clear a later timer.
       vi.useFakeTimers()
-      const listSpy = fakeRadio.listRadios.mockResolvedValue([radio()])
+      const listSpy = fakeReceivers.listRadios.mockResolvedValue([radio()])
       const wrapper = mount(RadioSelect, { props: BASE_PROPS })
       wrapper.unmount()
       await vi.runOnlyPendingTimersAsync()

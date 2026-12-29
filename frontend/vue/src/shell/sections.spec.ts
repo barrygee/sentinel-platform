@@ -83,7 +83,7 @@ describe('shell/sections', () => {
     })
   })
 
-  it('without an app, has the real SDR Manager remotes, which register no map section', async () => {
+  it('without an app, has the real platform remotes, which register no map section', async () => {
     vi.doUnmock('virtual:sentinel-web-remotes')
     const { sectionSources } = await import('./sections')
     const { getRegisteredSections } = await import('@sentinel/shell-api/shell/sectionRegistry')
@@ -93,7 +93,11 @@ describe('shell/sections', () => {
     const sources = await sectionSources()
     for (const source of sources) (await source.load()).default({ pinia })
 
-    expect(sources.map((source) => source.id)).toEqual(['sdr-manager-local', 'sdr-manager-remote'])
+    expect(sources.map((source) => source.id)).toEqual([
+      'radio',
+      'sdr-manager-local',
+      'sdr-manager-remote',
+    ])
     expect(getRegisteredSections()).toEqual([])
   })
 })

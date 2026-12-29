@@ -34,13 +34,13 @@
  * `radioReservations`) is listed with a padlock and can't be chosen: one
  * dongle can't decode two things at once.
  *
- * Core, not SDR: radios are read through the `radio` capability, so Comms and
- * Sea can offer a receiver without importing the SDR section. With no radio
- * platform registered the list is simply empty.
+ * Radios are read through the `receivers` capability, so Comms and Sea can offer
+ * a receiver in an app without the SDR section. With no radio hub the list is
+ * simply empty.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getCapability } from '@sentinel/shell-api/shell/capabilities'
-import type { RadioSummary } from '@sentinel/shell-api/shell/radioCapability'
+import type { RadioSummary } from '@sentinel/shell-api/shell/receiversCapability'
 import { useSdrHostLabels } from '@sentinel/shell-api/shell/useSdrHostLabels'
 import {
   radioReservation,
@@ -136,7 +136,7 @@ async function loadRadios(): Promise<void> {
   try {
     // Together, so a radio never shows without its Sentinel's name first.
     const [radioRecords] = await Promise.all([
-      getCapability('radio')?.listRadios(),
+      getCapability('receivers')?.listRadios(),
       loadHostLabels(),
     ])
     records = radioRecords ?? []

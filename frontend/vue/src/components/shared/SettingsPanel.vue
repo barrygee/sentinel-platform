@@ -202,7 +202,7 @@ const applyStatusClass = ref('')
 // section is offered — in the nav and in search — only while it is enabled.
 const {
   sections: navSections,
-  isSectionOffered,
+  isSettingOffered,
   offeredSections: visibleSections,
 } = useOfferedSettingsSections()
 // Only what this app mode offers (SDR Manager-only mode trims App Settings).
@@ -217,7 +217,9 @@ const sectionHeading = computed(() => {
 })
 
 const currentSectionItems = computed(() =>
-  allSettings.filter((setting) => setting.section === activeSection.value),
+  allSettings.filter(
+    (setting) => setting.section === activeSection.value && isSettingOffered(setting),
+  ),
 )
 
 /** The active section's pages, in order: none for a section shown whole. */
@@ -299,12 +301,12 @@ function openGroup(groupKey: string): void {
 
 /** The settings that need attention now, in every section offered. */
 const attentionItems = computed(() =>
-  allSettings.filter((setting) => isSectionOffered(setting.section) && setting.attention?.()),
+  allSettings.filter((setting) => isSettingOffered(setting) && setting.attention?.()),
 )
 
 const sectionAttentionNotices = computed<SettingsAttentionNotice[]>(() =>
   allSettings.flatMap((setting) => {
-    if (setting.section !== activeSection.value) return []
+    if (setting.section !== activeSection.value || !isSettingOffered(setting)) return []
     const message = setting.attention?.()
     return message ? [{ id: setting.id, label: setting.label, message }] : []
   }),
@@ -455,7 +457,7 @@ const searchResults = computed<SettingItem[]>(() => {
      (it sits behind v-if="searchQuery.trim()"), so query is never empty here */
   if (!query) return []
   /* v8 ignore stop */
-  return searchRecords(settingRecords, query).filter((setting) => isSectionOffered(setting.section))
+  return searchRecords(settingRecords, query).filter(isSettingOffered)
 })
 
 const searchResultGroups = computed(() => {
