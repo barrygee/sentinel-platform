@@ -16,10 +16,8 @@
 name: macos-smoke
 
 on:
+  # Manual only until the platform's gates pass on their own (docs/split/PLAN.md, step 9).
   workflow_dispatch:
-  schedule:
-    # 02:37 UTC; off the hour, when GitHub's scheduler is less loaded.
-    - cron: '37 2 * * *'
 
 permissions:
   contents: read

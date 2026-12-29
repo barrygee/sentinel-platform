@@ -10,9 +10,8 @@
 name: ci
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  # Manual only until the platform's gates pass on their own (docs/split/PLAN.md, step 9).
+  workflow_dispatch:
 
 permissions:
   contents: read

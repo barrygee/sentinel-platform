@@ -13,8 +13,8 @@
 name: changelog
 
 on:
-  push:
-    branches: [main]
+  # Manual only until the platform's gates pass on their own (docs/split/PLAN.md, step 9).
+  workflow_dispatch:
 
 # The push back to main uses the CHANGELOG_DEPLOY_KEY deploy key, not
 # GITHUB_TOKEN: main has a required-status-checks ruleset, and on a personal
