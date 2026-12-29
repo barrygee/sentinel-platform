@@ -25,7 +25,6 @@ from backend.scripts.native_credentials import NativeCredentialPaths
 from sentinel_app import decoders
 from sentinel_app.decoders import (
     DECODER_PROGRAMS,
-    HUB_URL,
     UnknownDecoderError,
     decoder_credentials_file,
     decoder_environment,
@@ -42,6 +41,7 @@ DATA = Path("/opt/sentinel/data")
 PATHS = NativeAppPaths(env_file=Path("/opt/sentinel/sentinel.env"), data_directory=DATA, log_directory=None)
 JSON_DIRECTORY = Path("/tmp/sentinel-adsb-x/data")
 REAL_CHECKOUT = find_checkout()
+HUB_URL = "http://127.0.0.1:8080"
 
 
 def environment_for(
@@ -83,7 +83,7 @@ class TestFixedEnvironment:
     def test_hub_decoders_reach_the_apps_web_listener_with_their_own_credential(self, kind: str) -> None:
         environment = fixed_decoder_environment(kind, PATHS, CHECKOUT)
 
-        assert environment["SENTINEL_HUB_URL"] == HUB_URL == "http://127.0.0.1:8080"
+        assert environment["SENTINEL_HUB_URL"] == HUB_URL
         assert environment["DECODER_CREDENTIALS_FILE"] == str(
             DATA / "credentials" / f"{kind}-decoder" / "http-credentials.json"
         )

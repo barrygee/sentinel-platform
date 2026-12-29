@@ -28,21 +28,18 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
+from sentinel_app.app_identity import AppIdentity, app_identity
 from sentinel_app.native_paths import NativeAppPaths, installation_roots, installed_checkout
 
 # The browser ports listen on every address, so the LAN reaches the page. The service listener is
 # for processes on this machine only, so it is loopback whatever the host.
 DEFAULT_HOST = "0.0.0.0"
-DEFAULT_PORT = 8080
-DEFAULT_HTTPS_PORT = 8444
 SERVICE_HOST = "127.0.0.1"
-DEFAULT_SERVICE_PORT = 8081
 GUARD_PROFILE = "sentinel"
 
 # Where the native ADS-B decoder serves `/data/aircraft.json` (`sentinel_app.decoders`): loopback only, as
-# only Air reads it, on 8090, because the app holds 8080.
+# only Air reads it.
 ADSB_DECODER_HOST = "127.0.0.1"
-ADSB_DECODER_PORT = 8090
 
 # The files `backend.scripts.native_credentials` writes under `<data>/credentials/` that the main app reads.
 # Spelled out here rather than imported: that module imports `backend`, which must wait for the environment.
@@ -69,6 +66,20 @@ def read_env_file(env_file: Path) -> dict[str, str]:
     if not env_file.is_file():
         return {}
     return {key: value or "" for key, value in dotenv_values(env_file).items()}
+
+
+def default_environment(identity: AppIdentity) -> dict[str, str]:
+    """The app's own ports and components, which `sentinel.env` may change."""
+    ports = identity.ports
+    return {
+        "SENTINEL_COMPONENTS": identity.components,
+        "WEB_HTTPS_PORT": str(ports.https),
+        "ADSB_OFFGRID_URL": f"http://{ADSB_DECODER_HOST}:{ports.adsb_decoder}/data/aircraft.json",
+        "DECODER_PCM_PORT": str(ports.voice_pcm),
+        "DECODER_AUDIO_UDP_PORT": str(ports.voice_audio_udp),
+        "APRS_DECODER_PCM_PORT": str(ports.aprs_pcm),
+        "AIS_DECODER_PCM_PORT": str(ports.ais_pcm),
+    }
 
 
 def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[str, str]:
@@ -99,8 +110,8 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
         "SENTINEL_CORE_URL": "",
         "SERVICE_INTERNAL_URL": "",
         "CORE_INTERNAL_URL": core_url,
-        # The hub's raw PCM and voice-audio sockets for decoders (7355-7358,
-        # 7370) carry no credential: every decoder dials them on loopback (the
+        # The hub's raw PCM and voice-audio sockets for decoders (`AppPorts`)
+        # carry no credential: every decoder dials them on loopback (the
         # hub's address above), so nothing else may reach them, whatever
         # sentinel.env says.
         "DECODER_SOCKETS_BIND_HOST": "127.0.0.1",
@@ -125,8 +136,13 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
 def native_environment(
     paths: NativeAppPaths, env_values: Mapping[str, str], checkout: Path, port: int
 ) -> dict[str, str]:
-    """`sentinel.env`'s values, with the fixed values on top."""
-    return {**env_values, **fixed_environment(paths, checkout, port)}
+    """The app's defaults, then `sentinel.env`'s values, with the fixed values on top.
+
+    A default stands where `sentinel.env` leaves its name blank.
+    """
+    defaults = default_environment(app_identity(checkout))
+    own_values = {name: value for name, value in env_values.items() if value.strip() or name not in defaults}
+    return {**defaults, **own_values, **fixed_environment(paths, checkout, port)}
 
 
 def prepare_process(

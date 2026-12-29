@@ -5,6 +5,10 @@ domain: `uk.sentinel.app`, `uk.sentinel.sdr-manager-local` and
 `uk.sentinel.decoder.<kind>` for each enabled decoder. launchd has no target,
 so `sentinel start` / `stop` load or unload each one.
 
+An app that mounts the platform puts its own name in place of `sentinel`:
+`uk.sentinel-air.app`. The dash matters: an older Sentinel on the same Mac
+manages every `uk.sentinel.*` agent as its own.
+
 SDR Manager keeps the label of the agent the old standalone
 `sdr-manager-local install` wrote, so installing this one takes that agent's
 place.
@@ -19,6 +23,7 @@ import plistlib
 from collections.abc import Iterable
 from pathlib import Path
 
+from sentinel_app.app_identity import STANDALONE_COMMAND
 from sentinel_app.service_units.layout import (
     APP_PROCESS,
     DECODER_KINDS,
@@ -28,7 +33,7 @@ from sentinel_app.service_units.layout import (
     run_arguments,
 )
 
-LABEL_PREFIX = "uk.sentinel"
+LABEL_DOMAIN = "uk"
 LAUNCH_AGENTS_FOLDER = Path("Library") / "LaunchAgents"
 
 RESTART_THROTTLE_S = 10
@@ -48,9 +53,14 @@ def process_name(process: str, decoder_kind: str | None = None) -> str:
     return ".".join(arguments[1:])
 
 
-def launch_agent_label(process: str, decoder_kind: str | None = None) -> str:
-    """The LaunchAgent's label, e.g. `uk.sentinel.decoder.aprs`."""
-    return f"{LABEL_PREFIX}.{process_name(process, decoder_kind)}"
+def label_prefix(command: str) -> str:
+    """What every label of the app named `command` starts with, e.g. `uk.sentinel-air.`."""
+    return f"{LABEL_DOMAIN}.{command}."
+
+
+def launch_agent_label(process: str, decoder_kind: str | None = None, command: str = STANDALONE_COMMAND) -> str:
+    """The LaunchAgent's label for the app named `command`, e.g. `uk.sentinel.decoder.aprs`."""
+    return f"{label_prefix(command)}{process_name(process, decoder_kind)}"
 
 
 def launch_agent_plist(layout: ServiceLayout, process: str, decoder_kind: str | None = None) -> bytes:
@@ -64,7 +74,7 @@ def launch_agent_plist(layout: ServiceLayout, process: str, decoder_kind: str | 
         raise ValueError("LaunchAgents need a log folder; these are Linux paths")
     log_file = layout.paths.log_directory / f"{process_name(process, decoder_kind)}.log"
     agent = {
-        "Label": launch_agent_label(process, decoder_kind),
+        "Label": launch_agent_label(process, decoder_kind, layout.identity.command),
         "ProgramArguments": [str(layout.sentinel_executable), *run_arguments(process, decoder_kind)],
         "WorkingDirectory": str(layout.paths.data_directory),
         "RunAtLoad": True,
@@ -97,7 +107,7 @@ def launch_agents(layout: ServiceLayout, decoder_kinds: Iterable[str] = DECODER_
         *((DECODER_PROCESS, kind) for kind in decoder_kinds),
     ]
     return {
-        f"{launch_agent_label(process, kind)}.plist": launch_agent_plist(layout, process, kind)
+        f"{launch_agent_label(process, kind, layout.identity.command)}.plist": launch_agent_plist(layout, process, kind)
         for process, kind in processes
     }
 

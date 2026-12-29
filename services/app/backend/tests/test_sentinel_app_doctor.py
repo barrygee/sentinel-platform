@@ -21,9 +21,8 @@ from sentinel_sdr_manager_local.native import native_paths as sdr_manager_native
 from sentinel_sdr_manager_local.native_checks import CheckContext, CheckResult
 
 from sentinel_app import doctor as doctor_module
+from sentinel_app.app_identity import STANDALONE_IDENTITY
 from sentinel_app.doctor import (
-    APP_HEALTH_URL,
-    DOCTOR_CHECKS,
     LIBRTLSDR_FIX,
     REPAIR_CREDENTIALS_FIX,
     SDR_MANAGER_FIX,
@@ -38,11 +37,14 @@ from sentinel_app.doctor import (
     check_platform,
     check_services,
     doctor,
+    doctor_checks,
     port_check,
 )
 from sentinel_app.native_paths import NativeAppPaths
 from sentinel_app.service_control.control import ProcessStatus
 
+APP_HEALTH_URL = "http://127.0.0.1:8081/health"
+DOCTOR_CHECKS = doctor_checks(STANDALONE_IDENTITY.ports)
 NOW = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
 HEALTH = {"status": "ok", "loop_lag": {"p95_ms": 2.5, "max_ms": 9.0, "samples": 600}}
 
@@ -538,7 +540,9 @@ class TestDoctor:
     def test_exits_0_with_only_warnings(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         context = make_context(tmp_path)
         monkeypatch.setattr(
-            doctor_module, "DOCTOR_CHECKS", (lambda context: CheckResult("Only", "warning", "a warning"),)
+            doctor_module,
+            "doctor_checks",
+            lambda ports: (lambda context: CheckResult("Only", "warning", "a warning"),),
         )
 
         assert doctor(context) == 0

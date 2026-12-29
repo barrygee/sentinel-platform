@@ -3,7 +3,7 @@
 launchd has no target: each process is its own agent in the user's
 `gui/<uid>` domain, loaded with `launchctl bootstrap` and unloaded with
 `launchctl bootout`. Which processes are installed is read back from the
-`uk.sentinel.*.plist` files in `~/Library/LaunchAgents/`, so a decoder enabled
+app's `uk.<command>.*.plist` files in `~/Library/LaunchAgents/`, so a decoder enabled
 later (`sentinel decoders enable`) is started, stopped, shown and uninstalled
 with the rest.
 
@@ -19,11 +19,12 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from sentinel_app.app_identity import AppIdentity, app_identity
 from sentinel_app.native_paths import LOG_FOLDER_NAME, installation_roots
 from sentinel_app.service_control.commands import CommandResult, CommandRunner, run_command
 from sentinel_app.service_control.control import ProcessStatus, ServiceControlError
 from sentinel_app.service_units.launchd import (
-    LABEL_PREFIX,
+    label_prefix,
     launch_agent_label,
     launch_agent_plist,
     launch_agents_directory,
@@ -38,7 +39,6 @@ from sentinel_app.service_units.layout import (
 )
 from sentinel_app.service_units.unit_files import write_unit_files
 
-DECODER_LABEL_PREFIX = f"{LABEL_PREFIX}.{DECODER_PROCESS}."
 LOG_FILE_SUFFIX = ".log"
 
 # `launchctl print` lines such as "\tstate = running" and "\tpid = 4242".
@@ -54,7 +54,7 @@ UNLOAD_TIMEOUT_SECONDS = 15.0
 
 
 class LaunchdControl:
-    """`ServiceControl` for the LaunchAgents of the user whose home folder is `home`."""
+    """`ServiceControl` for one app's LaunchAgents (default: this app's), for the user whose home folder is `home`."""
 
     def __init__(
         self,
@@ -64,6 +64,7 @@ class LaunchdControl:
         user_id: Callable[[], int] = os.getuid,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
+        identity: AppIdentity | None = None,
     ) -> None:
         self.home = home
         self.log_directory = log_directory or installation_roots().app_root / LOG_FOLDER_NAME
@@ -71,6 +72,15 @@ class LaunchdControl:
         self.user_id = user_id
         self.clock = clock
         self.sleep = sleep
+        self.identity = identity or app_identity()
+
+    @property
+    def label_prefix(self) -> str:
+        """What every one of this app's labels starts with, e.g. `uk.sentinel.`."""
+        return label_prefix(self.identity.command)
+
+    def _label(self, process: str, decoder_kind: str | None = None) -> str:
+        return launch_agent_label(process, decoder_kind, self.identity.command)
 
     @property
     def agents_directory(self) -> Path:
@@ -96,14 +106,14 @@ class LaunchdControl:
         labels = [
             entry.name.removesuffix(".plist")
             for entry in self.agents_directory.iterdir()
-            if entry.name.startswith(f"{LABEL_PREFIX}.") and entry.name.endswith(".plist")
+            if entry.name.startswith(self.label_prefix) and entry.name.endswith(".plist")
         ]
-        order = [launch_agent_label(APP_PROCESS), launch_agent_label(SDR_MANAGER_LOCAL_PROCESS)]
+        order = [self._label(APP_PROCESS), self._label(SDR_MANAGER_LOCAL_PROCESS)]
         return sorted(labels, key=lambda label: (order.index(label) if label in order else len(order), label))
 
     def enabled_decoder_kinds(self) -> list[str]:
         """The decoders that have a LaunchAgent, so a reinstall rewrites theirs too."""
-        kinds = [label.removeprefix(DECODER_LABEL_PREFIX) for label in self.installed_labels()]
+        kinds = [label.removeprefix(f"{self.label_prefix}{DECODER_PROCESS}.") for label in self.installed_labels()]
         return [kind for kind in kinds if kind in DECODER_KINDS]
 
     def _plist_path(self, label: str) -> Path:
@@ -129,7 +139,7 @@ class LaunchdControl:
             self.sleep(UNLOAD_POLL_SECONDS)
 
     def is_installed(self) -> bool:
-        return self._plist_path(launch_agent_label(APP_PROCESS)).is_file()
+        return self._plist_path(self._label(APP_PROCESS)).is_file()
 
     def install(self, layout: ServiceLayout, start: bool) -> list[Path]:
         processes: list[tuple[str, str | None]] = [
@@ -138,12 +148,12 @@ class LaunchdControl:
             *((DECODER_PROCESS, kind) for kind in self.enabled_decoder_kinds()),
         ]
         files = {
-            f"{launch_agent_label(process, kind)}.plist": launch_agent_plist(layout, process, kind)
+            f"{self._label(process, kind)}.plist": launch_agent_plist(layout, process, kind)
             for process, kind in processes
         }
         # Unload first: launchd keeps the old definition of a loaded agent, and
         # SDR Manager's label is the one the older `sdr-manager-local install` used.
-        labels = [launch_agent_label(process, kind) for process, kind in processes]
+        labels = [self._label(process, kind) for process, kind in processes]
         for label in labels:
             self._unload(label)
         written = write_unit_files(self.agents_directory, files)
@@ -194,7 +204,7 @@ class LaunchdControl:
 
     def enable_decoder(self, layout: ServiceLayout, decoder_kind: str, start: bool) -> list[Path]:
         """Write the decoder's LaunchAgent and load it when `start` is set (it then also starts at every login)."""
-        label = launch_agent_label(DECODER_PROCESS, decoder_kind)
+        label = self._label(DECODER_PROCESS, decoder_kind)
         # Unload first: launchd keeps the old definition of a loaded agent.
         self._unload(label)
         written = write_unit_files(
@@ -206,7 +216,7 @@ class LaunchdControl:
 
     def disable_decoder(self, decoder_kind: str) -> list[Path]:
         """Unload the decoder's LaunchAgent and delete it, so it no longer starts at login."""
-        label = launch_agent_label(DECODER_PROCESS, decoder_kind)
+        label = self._label(DECODER_PROCESS, decoder_kind)
         self._unload(label)
         plist = self._plist_path(label)
         if not plist.is_file():
@@ -218,7 +228,7 @@ class LaunchdControl:
         """The log of `process`, or of every installed agent when None (`launch_agent_plist`'s file names)."""
         if process is not None:
             return [self.log_directory / f"{process_name(process, decoder_kind)}{LOG_FILE_SUFFIX}"]
-        names = [label.removeprefix(f"{LABEL_PREFIX}.") for label in self.installed_labels()]
+        names = [label.removeprefix(self.label_prefix) for label in self.installed_labels()]
         return [self.log_directory / f"{name}{LOG_FILE_SUFFIX}" for name in names]
 
     def logs_command(self, process: str | None, decoder_kind: str | None, follow: bool, lines: int) -> list[str]:

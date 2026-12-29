@@ -8,7 +8,6 @@ import pytest
 
 from sentinel_app import guard_command
 from sentinel_app.guard_command import APP_REFERENCE, guard_arguments, run_guard
-from sentinel_app.launcher import DEFAULT_PORT
 from sentinel_app.native_paths import NativeAppPaths
 
 PATHS = NativeAppPaths(Path("/opt/sentinel/sentinel.env"), Path("/opt/sentinel/data"), None)
@@ -47,7 +46,7 @@ class TestRunGuard:
         )
 
         assert exit_code == 4
-        assert order == [("prepare", PATHS, DEFAULT_PORT), ("cli", ["routes", APP_REFERENCE])]
+        assert order == [("prepare", PATHS, 8080), ("cli", ["routes", APP_REFERENCE])]
 
     @pytest.mark.parametrize("command", ["bans", "ban", "unban"])
     def test_ban_commands_explain_that_the_bans_are_in_the_apps_memory(

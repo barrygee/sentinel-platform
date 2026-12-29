@@ -5,10 +5,10 @@
 
 Unlike `sentinel run app` it:
 
-- serves ONE listener, `127.0.0.1:8080` over HTTP, in the DEV role
+- serves ONE listener, `127.0.0.1` on the app's web port (8080) over HTTP, in the DEV role
   (`backend/core/front_door.py`): the browser and local services share it, so
   every path is served, `/internal/*` included. There is no HTTPS listener and
-  no 8081 service listener;
+  no service listener;
 - reloads: uvicorn's file watcher over the checkout's `backend/` and
   `services/` restarts the worker when a `.py` file changes. The reloader is
   `backend.platform.dev_reload`'s, which also exits when the worker dies,
@@ -20,7 +20,7 @@ Unlike `sentinel run app` it:
 - with `--with-local-sdrs`, also runs SDR Manager for this machine's dongles
   as a child process (as `sentinel run sdr-manager-local` does, with the
   environment `sentinel dev` was started with, not the app's), pointed at the
-  dev listener instead of :8081, and stops it on exit. It is not reloaded.
+  dev listener instead of the service one, and stops it on exit. It is not reloaded.
 
 Like `cli.py`, this module imports neither `backend` nor uvicorn at the top:
 the launcher must set the environment first.
@@ -41,7 +41,6 @@ from sentinel_app.native_paths import DATA_DIRECTORY_VARIABLE, installation_root
 logger = logging.getLogger("sentinel.dev")
 
 DEV_HOST = "127.0.0.1"
-DEV_PORT = 8080
 DEFAULT_SDR_MANAGER_PORT = 8000
 DEV_DATA_FOLDER_NAME = ".dev-data"
 DEV_ASGI_APP = "sentinel_app.dev_asgi:app"
@@ -85,7 +84,7 @@ def sdr_manager_environment(
     launch_environment: Mapping[str, str], data_directory: Path, dev_port: int, sdr_manager_port: int
 ) -> dict[str, str]:
     """The environment for the SDR Manager child: the one `sentinel dev` was started with, NOT the
-    app's prepared one, plus the dev data folder, core at the dev listener (there is no :8081
+    app's prepared one, plus the dev data folder, core at the dev listener (there is no
     service listener in dev) and its port.
 
     The app's values (`DB_PATH`, an empty `SERVICE_INTERNAL_URL`, its guard

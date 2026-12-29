@@ -187,11 +187,11 @@ class TestSystemdUnits:
             systemd.app_unit(_linux_layout(checkout="/srv/x\nExecStartPre=/bin/sh"))
 
     def test_decoder_instance_names(self) -> None:
-        assert systemd.decoder_instance_unit("aprs") == "sentinel-decoder@aprs.service"
+        assert systemd.UnitNames("sentinel").decoder_instance("aprs") == "sentinel-decoder@aprs.service"
 
     def test_decoder_instance_refuses_an_unknown_kind(self) -> None:
         with pytest.raises(ValueError, match="unknown decoder kind"):
-            systemd.decoder_instance_unit("dmr")
+            systemd.UnitNames("sentinel").decoder_instance("dmr")
 
 
 class TestLaunchAgents:

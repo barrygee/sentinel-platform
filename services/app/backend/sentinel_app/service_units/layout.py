@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from sentinel_app.app_identity import AppIdentity, app_identity
 from sentinel_app.native_paths import NativeAppPaths, installation_roots
 
 APP_PROCESS = "app"
@@ -53,6 +54,11 @@ class ServiceLayout:
         for role, name in (("user", self.user), ("group", self.group)):
             if not _ACCOUNT_NAME.fullmatch(name):
                 raise ValueError(f"service {role} {name!r} is not a plain account name")
+
+    @property
+    def identity(self) -> AppIdentity:
+        """The app these services belong to, which their names start with."""
+        return app_identity(self.checkout)
 
     @property
     def sentinel_executable(self) -> Path:

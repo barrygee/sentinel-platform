@@ -32,7 +32,7 @@ def app_root(tmp_path: Path) -> Path:
     folder = tmp_path / "sentinel-example"
     (folder / "sentinel" / "backend").mkdir(parents=True)
     (folder / "sentinel" / "backend" / "pyproject.toml").write_text("[project]\n")
-    (folder / APP_MANIFEST_FILE_NAME).write_text("{}")
+    (folder / APP_MANIFEST_FILE_NAME).write_text('{"id": "example", "title": "Sentinel Example", "portBase": 8900}')
     return folder
 
 
