@@ -139,6 +139,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Give every scroll bar one dark colour per theme
 - Put the chat and lists on a solid dark grey
 - Show packet list notes in the panels' normal type
+- Show empty notes in the panels' normal type
 
 ### Chores
 
@@ -228,6 +229,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #925 from barrygee/fix/mesh-scrollbar-colour
 - Merge pull request #926 from barrygee/fix/mesh-solid-ground
 - Merge pull request #927 from barrygee/fix/mesh-packet-message-type
+- Merge pull request #928 from barrygee/fix/mesh-empty-note-type
 
 ### Refactoring
 
@@ -307,6 +309,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild with one scroll bar colour per theme
 - Rebuild with the mesh chat on a solid ground
 - Rebuild for the packet list notes
+- Rebuild for the empty notes
 
 ### Continuous Integration
 
