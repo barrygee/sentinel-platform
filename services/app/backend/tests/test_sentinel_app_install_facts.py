@@ -1,0 +1,97 @@
+"""What `install.sh` is told about the app (`sentinel_app.install_facts`)."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from sentinel_app import install_facts, native_paths
+from sentinel_app.native_paths import APP_MANIFEST_FILE_NAME, installed_checkout
+
+
+class FakeControl:
+    def __init__(self, owner: str | None) -> None:
+        self.owner = owner
+
+    def sdr_manager_owner(self) -> str | None:
+        return self.owner
+
+
+@pytest.fixture
+def platform_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    platform = tmp_path / "sentinel"
+    platform.mkdir()
+    monkeypatch.setattr(native_paths, "installed_checkout", lambda: platform)
+    return platform
+
+
+def mount_in_air(platform_root: Path, **changes: object) -> None:
+    manifest = {"id": "air", "title": "Sentinel = Air", "portBase": 8110, "decoders": ["adsb", "aprs"], **changes}
+    (platform_root.parent / APP_MANIFEST_FILE_NAME).write_text(json.dumps(manifest))
+
+
+def printed_facts(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], owner: str | None = None
+) -> list[str]:
+    monkeypatch.setattr(install_facts, "service_control_for", lambda: FakeControl(owner))
+    assert install_facts.main() == 0
+    return capsys.readouterr().out.splitlines()
+
+
+def test_a_mounted_app_is_described_by_its_manifest(
+    platform_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mount_in_air(platform_root)
+
+    assert printed_facts(monkeypatch, capsys) == [
+        f"app_root={platform_root.parent}",
+        f"virtual_environment={platform_root.parent / '.venv'}",
+        "command=sentinel-air",
+        "title=Sentinel = Air",
+        "decoders=aprs adsb",
+        "runs_sdr_manager=1",
+        "shared_sdr_manager=",
+    ]
+
+
+def test_another_apps_sdr_manager_is_shared(
+    platform_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mount_in_air(platform_root)
+
+    assert printed_facts(monkeypatch, capsys, "sentinel")[-2:] == ["runs_sdr_manager=0", "shared_sdr_manager=sentinel"]
+
+
+def test_an_app_without_a_radio_runs_and_shares_none(
+    platform_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mount_in_air(platform_root, components=["space"])
+
+    assert printed_facts(monkeypatch, capsys, "sentinel")[-2:] == ["runs_sdr_manager=0", "shared_sdr_manager="]
+
+
+def test_a_wrong_manifest_is_explained(platform_root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    mount_in_air(platform_root, id="Air")
+
+    assert install_facts.main() == 1
+    assert '"id" must be' in capsys.readouterr().err
+
+
+def test_it_needs_only_the_standard_library() -> None:
+    """install.sh runs it before the venv exists: `-S` leaves out every installed package."""
+    checkout = installed_checkout()
+    result = subprocess.run(
+        [sys.executable, "-S", "-P", "-m", "sentinel_app.install_facts"],
+        env={**os.environ, "PYTHONPATH": str(checkout / "services" / "app" / "backend")},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert f"app_root={checkout}" in result.stdout

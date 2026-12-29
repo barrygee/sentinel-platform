@@ -8,7 +8,8 @@ them follow from its manifest:
       "id": "air",
       "title": "Sentinel Air",
       "portBase": 8110,
-      "components": ["air", "radio", "sdr-manager-remote", "docs"]
+      "components": ["air", "radio", "sdr-manager-remote", "docs"],
+      "decoders": ["adsb"]
     }
 
 - `id` names the command and the services: `sentinel-air`,
@@ -16,6 +17,8 @@ them follow from its manifest:
 - `portBase` starts the block of ten ports the app listens on (`AppPorts`).
 - `components` (optional) is what the app runs when `SENTINEL_COMPONENTS` is
   not set; without it, everything installed.
+- `decoders` (optional) is the decoders the app can use: the only ones
+  `install.sh` offers and builds. Without it, none.
 
 Other keys are ignored here. A platform checkout that no app mounts is
 Sentinel itself, with the names and ports it always had
@@ -44,6 +47,12 @@ STANDALONE_COMMAND = "sentinel"
 # single dashes only: it goes into unit names, LaunchAgent labels and file names.
 _APP_ID = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)*")
 APP_ID_MAX_LENGTH = 20
+
+RADIO_COMPONENT = "radio"
+"""The radio hub's component id: an app without it uses no dongle, so it needs no SDR Manager."""
+
+BUILDABLE_DECODERS = ("aprs", "ais", "adsb", "voice")
+"""The decoders `install.sh` can build, in the order it asks about them."""
 
 PORT_BLOCK_SIZE = 10
 LOWEST_PORT_BASE = 1030
@@ -100,6 +109,13 @@ class AppIdentity:
     ports: AppPorts = field(default_factory=AppPorts)
     components: str = ""
     """The default for `SENTINEL_COMPONENTS`; empty means everything installed."""
+    decoders: tuple[str, ...] = BUILDABLE_DECODERS
+    """The decoders `install.sh` may build for it, in `BUILDABLE_DECODERS`' order."""
+
+    @property
+    def uses_radio(self) -> bool:
+        """Whether the app runs the radio hub, going by its manifest."""
+        return not self.components or RADIO_COMPONENT in self.components.split(",")
 
     def name_commands(self, text: str) -> str:
         """`text` with each quoted `` `sentinel …` `` command under this app's own name."""
@@ -151,6 +167,13 @@ def _components(manifest: dict[str, Any]) -> str:
     return ",".join(components) or "core"
 
 
+def _decoders(manifest: dict[str, Any]) -> tuple[str, ...]:
+    decoders = manifest.get("decoders", [])
+    if not isinstance(decoders, list) or not all(kind in BUILDABLE_DECODERS for kind in decoders):
+        raise AppManifestError(f'"decoders" must be a list of decoders, from: {", ".join(BUILDABLE_DECODERS)}')
+    return tuple(kind for kind in BUILDABLE_DECODERS if kind in decoders)
+
+
 def read_app_identity(manifest_file: Path) -> AppIdentity:
     """The identity `manifest_file` describes.
 
@@ -166,6 +189,7 @@ def read_app_identity(manifest_file: Path) -> AppIdentity:
             command=f"{STANDALONE_COMMAND}-{_app_id(manifest)}",
             ports=AppPorts.in_block(_port_base(manifest)),
             components=_components(manifest),
+            decoders=_decoders(manifest),
         )
     except (OSError, ValueError) as error:
         raise AppManifestError(f"{manifest_file}: {error}") from error

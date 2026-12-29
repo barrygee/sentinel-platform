@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,7 @@ from sentinel_app.doctor import (
     check_decoders,
     check_loop_lag,
     check_platform,
+    check_sdr_manager_elsewhere,
     check_services,
     doctor,
     doctor_checks,
@@ -56,6 +58,10 @@ class FakeControl:
         self.installed = installed
         self.status_list = statuses if statuses is not None else [ProcessStatus("sentinel-app.service", True, "active")]
         self.decoders = decoders or []
+        self.sdr_manager: str | None = None
+
+    def sdr_manager_owner(self) -> str | None:
+        return self.sdr_manager
 
     def is_installed(self) -> bool:
         return self.installed
@@ -542,10 +548,30 @@ class TestDoctor:
         monkeypatch.setattr(
             doctor_module,
             "doctor_checks",
-            lambda ports: (lambda context: CheckResult("Only", "warning", "a warning"),),
+            lambda ports, runs_sdr_manager: (lambda context: CheckResult("Only", "warning", "a warning"),),
         )
 
         assert doctor(context) == 0
+
+
+class TestSdrManagerRunElsewhere:
+    def test_another_apps_is_named_instead_of_checked(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        control = FakeControl()
+        control.sdr_manager = "sentinel-air"
+
+        doctor(make_context(tmp_path, control=control))
+
+        report = capsys.readouterr().out
+        assert "run by sentinel-air; check it with that command's doctor" in report
+        assert "librtlsdr" not in report.lower()
+
+    def test_an_app_without_a_radio_needs_none(self, tmp_path: Path) -> None:
+        context = make_context(tmp_path)
+        context.identity = replace(STANDALONE_IDENTITY, components="space,docs")
+
+        result = check_sdr_manager_elsewhere(context)
+
+        assert (result.outcome, result.detail) == ("ok", "not needed: this app uses no radio")
 
 
 class TestBuildDoctorContext:

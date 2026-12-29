@@ -1,8 +1,8 @@
 # Handoff
 
 - **Done:** step 1 (parity baseline, `parity/README.md`), step 2 (this repo), step 3 (optional components),
-  step 4 (app root separate from platform root) and step 5 (app identity).
-- **Next:** step 6, installer and update.
+  step 4 (app root separate from platform root), step 5 (app identity) and step 6 (installer and update).
+- **Next:** step 7, web build.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -42,21 +42,33 @@
 - Checked: two dummy apps ran beside the live Sentinel, each with its SDR Manager (simulated, on a port of its
   own) and one with the stub decoder. Service files were written to temporary folders only, never loaded.
 
+## What step 6 left behind
+- **Checked on Linux** with real systemd, on x86_64 without a dongle: two dummy apps side by side, one with the APRS
+  and ADS-B decoders. Install, update with a moved submodule, sharing SDR Manager, handing it over and uninstall all worked.
+- **Checked on a Mac** (macOS 27, Apple M2): a dummy app with the same decoders installed, updated and uninstalled beside
+  the existing Sentinel, which was unchanged and kept its SDR Manager.
+- **Not checked:** streaming from a dongle through the shared SDR Manager, `--hotspot`, and on the Mac the
+  `/usr/local/bin` command, which needs sudo.
+- `scripts/install/app-install.sh` is the app's `install.sh`, to copy into each app (step 10). It fetches missing
+  submodules, then runs the platform's `install.sh`.
+- `install.sh` asks `python -m sentinel_app.install_facts` for the app root, names, decoders and whether to run SDR
+  Manager. It runs before the venv exists, so what it imports may use only the standard library.
+- `.native/`, with the saved options, stays in the platform folder.
+- **Decoders:** the manifest's `decoders` lists what may be built, from `aprs`, `ais`, `adsb`, `voice`; without it, none.
+  An app that lists any needs a `decoders` dependency group in its `pyproject.toml` (step 10 onwards).
+- **SDR Manager:** `service_control/sdr_manager_sharing.py` decides, from the installed service files. The first app with
+  a radio runs it; later apps, and those without `radio` in `components`, don't. The user adds the shared one as an SDR
+  host by hand. The original Sentinel always installs its own, so install it before any app.
+- **Accounts:** all apps share one, as before (Barry's decision, because the apps must also run on macOS). `--user` can
+  still separate them on Linux.
+- The `--polkit` rule is now one file per app and covers only that app's units.
+
 ## Backend tests in this repo
 Run `uv run --project backend pytest --continue-on-collection-errors`. Baseline on `main`
-after step 5: 5218 pass, 39 fail and 17 files don't import. They need a section, the goldens of the whole app, or `spa-dist`;
+after step 5: 5218 pass, 39 fail and 17 files don't import. After step 6, on Linux: 5221, 38 and 17. They need a section, the goldens of the whole app, or `spa-dist`;
 step 9 sorts them. One does not: the real ADS-B decoder launch also fails in the baseline on this Mac.
 
 ## For later steps
-- **Step 6 (installer):**
-  - Write the shim as `/usr/local/bin/<command>`; the venv's own script is still called `sentinel`.
-  - `install` always sets up SDR Manager. A second app's would find 8000 taken and keep restarting, so skip it when
-    one is already there, or when the app needs no radio (Space).
-  - The polkit rule in `install.sh` names `sentinel.target`; it needs the app's target too.
-  - Every app runs as the Linux user `sentinel`, so each could read the others' data. Consider one user per app.
-  - Read `decoders` from the manifest.
-  - `sentinel update` now runs in the app root, and expects `install.sh` and
-  `.native/install-options` there. `install.sh` still uses one checkout for everything.
 - **Step 7 (web build):** Vite's dev proxy still points at 8080, but `sentinel dev` in an app now uses its own web port.
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
   other apps' logs. Browsers share the `sdr_manager_session` cookie between ports of one host.

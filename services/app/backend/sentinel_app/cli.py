@@ -21,7 +21,7 @@
     sentinel guard check-policy | routes [MODULE:APP] | …
                                          the request guard's operator commands
     sentinel config path | edit          where sentinel.env is; open it in $EDITOR
-    sentinel update                      pull the checkout and run install.sh again
+    sentinel update                      pull the checkout, and an app's submodules, and run install.sh again
 
 `run` starts one process:
 
@@ -342,7 +342,8 @@ def run_maintenance(parsed: argparse.Namespace) -> int:
 
         return reset_transmit_login()
     if parsed.command == "update":
-        return run_update(UpdateContext(installation_roots(find_checkout()).app_root))
+        roots = installation_roots(find_checkout())
+        return run_update(UpdateContext(roots.app_root, roots.platform_root))
     if parsed.config_action == "path":
         return config_commands.config_path(native_app_paths())
     return config_commands.config_edit(native_app_paths())

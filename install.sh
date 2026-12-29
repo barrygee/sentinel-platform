@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Install Sentinel on this machine from this checkout (ADR 0009).
 #
+# An app that mounts this repo as its `sentinel/` submodule has an install.sh of
+# its own (scripts/install/app-install.sh) that runs this one. Its settings,
+# data, logs and venv then go in the app's folder, and its command and services
+# take the name in its sentinel-app.json: below, read `sentinel-air` for
+# `sentinel`. The builds, uv and Python stay in this checkout's .native.
+#
 # Run it as your own user from the checkout; it asks for sudo only for the
 # steps that need root. It does, in order:
 #
@@ -8,18 +14,22 @@
 #   2. puts uv (pinned in scripts/install/decoders/pins.env) in .native/uv, and
 #      a Python 3.12 in .native/python, both inside the checkout, so nothing
 #      the services run lives in a home folder other accounts can't enter;
-#   3. syncs the backend venv: uv sync --frozen --no-dev --group decoders;
+#   3. syncs the venv: uv sync --frozen --no-dev --group decoders;
 #   4. builds librtlsdr, pmtiles and the decoders you choose into .native
-#      (scripts/install/decoders/);
+#      (scripts/install/decoders/). An app builds only decoders its manifest
+#      lists;
 #   5. on Linux: the `sentinel` user, the plugdev group, librtlsdr's udev rule,
 #      the DVB driver blacklist, unlimited usbfs memory and, if asked, the
-#      polkit rules for --polkit and --hotspot
-#      rule (each step needs sudo);
+#      polkit rules for --polkit and --hotspot (each step needs sudo);
 #   6. writes /usr/local/bin/sentinel, a shim that runs this checkout's command;
 #   7. runs `sentinel install`, which writes the folders, sentinel.env, the
 #      credentials and the service units, and starts everything. They all
 #      stay in this checkout (sentinel.env, data/, logs/ on macOS); an older
 #      install's data is moved in from /var/lib/sentinel or ~/Library.
+#
+# One SDR Manager serves the whole machine. An app that uses no radio, or that
+# finds another app already running it, installs none and skips what only it
+# needs: librtlsdr, the USB rules and --hotspot.
 #
 # Running it again is safe: anything already at its pinned version is skipped.
 # `sentinel update` pulls the checkout and runs it again with the options it
@@ -29,7 +39,8 @@
 #   --decoders LIST        the decoders to build and switch on, comma-separated:
 #                          aprs, ais, adsb, voice, all (aprs,ais,adsb) or none.
 #                          Without it you are asked on a terminal; otherwise
-#                          it is all. voice compiles the patent-encumbered
+#                          it is all. An app has only the decoders in its
+#                          manifest, and all means those. voice compiles the patent-encumbered
 #                          mbelib (scripts/install/decoders/build-dsd-fme.sh),
 #                          so only naming it builds it
 #   --yes                  ask nothing: take the defaults
@@ -66,15 +77,25 @@ uv_directory="$native_prefix/uv"
 uv_program="$uv_directory/uv"
 python_directory="$native_prefix/python"
 saved_options_file="$native_prefix/install-options"
-sentinel_program="$checkout/backend/.venv/bin/sentinel"
-shim_path=/usr/local/bin/sentinel
+# What load_install_facts learns from the app's manifest.
+app_root=""
+virtual_environment=""
+command_name=""
+app_title=""
+app_decoder_kinds=()
+runs_sdr_manager=1
+shared_sdr_manager=""
+sentinel_program=""
+shim_path=""
+typed_command=""
+python_program=""
 # What every file this script writes says about itself; the shim's line also
 # marks it as ours, so the script never overwrites another `sentinel` program.
 generated_by="Written by Sentinel's install.sh"
 shim_marker="# $generated_by"
 
 all_decoder_kinds=(aprs ais adsb voice)
-default_decoder_kinds=(aprs ais adsb)
+requested_decoders=""
 decoder_kinds=()
 decoders_given=0
 assume_defaults=0
@@ -82,8 +103,6 @@ reusing_options=0
 hotspot=0
 # Builds that failed but don't stop the install; their decoders stay off.
 failed_builds=()
-hotspot_rules_file=/etc/polkit-1/rules.d/50-sentinel-networkmanager.rules
-hotspot_pkla_file=/etc/polkit-1/localauthority/50-local.d/sentinel-networkmanager.pkla
 hotspot_setting=SDR_MANAGER_LOCAL_HOTSPOT_CONTROL_ENABLED
 service_user=sentinel
 polkit_group=""
@@ -114,18 +133,49 @@ add_decoder_kind() {
     is_chosen "$1" || decoder_kinds+=("$1")
 }
 
-# Replace decoder_kinds with a comma-separated list, refusing unknown names.
-choose_decoder_kinds() {
-    local requested=() entry decoder_kind
+# Whether the app can use this decoder (its manifest lists it).
+app_has_decoder() {
+    [[ " ${app_decoder_kinds[*]-} " == *" $1 "* ]]
+}
+
+# Every decoder the app can use except voice, which is only ever built by name.
+choose_default_decoders() {
+    local decoder_kind
+    for decoder_kind in ${app_decoder_kinds[@]+"${app_decoder_kinds[@]}"}; do
+        [[ "$decoder_kind" == voice ]] || add_decoder_kind "$decoder_kind"
+    done
+}
+
+# Refuse a --decoders list with an unknown name, before anything is downloaded.
+check_decoder_names() {
+    local requested=() entry
     IFS=, read -r -a requested <<<"$1"
-    decoder_kinds=()
     for entry in ${requested[@]+"${requested[@]}"}; do
         case "$entry" in
-            "") ;;
-            aprs | ais | adsb | voice) add_decoder_kind "$entry" ;;
-            all) for decoder_kind in "${default_decoder_kinds[@]}"; do add_decoder_kind "$decoder_kind"; done ;;
-            none) ;;
+            "" | aprs | ais | adsb | voice | all | none) ;;
             *) fail_build "unknown decoder: $entry (choose from: ${all_decoder_kinds[*]}, all, none)" ;;
+        esac
+    done
+}
+
+# Fill decoder_kinds from a comma-separated list of names already checked.
+choose_decoder_kinds() {
+    local requested=() entry
+    IFS=, read -r -a requested <<<"$1"
+    for entry in ${requested[@]+"${requested[@]}"}; do
+        case "$entry" in
+            "" | none) ;;
+            all) choose_default_decoders ;;
+            *)
+                if app_has_decoder "$entry"; then
+                    add_decoder_kind "$entry"
+                elif ((reusing_options)); then
+                    # The app dropped it since the options were saved; the update must still go through.
+                    echo "note: $app_title no longer uses the $entry decoder, so it is not built" >&2
+                else
+                    fail_build "$app_title has no $entry decoder (it has: ${app_decoder_kinds[*]-none})"
+                fi
+                ;;
         esac
     done
 }
@@ -140,22 +190,33 @@ ask() {
     [[ "$answer" == y || "$answer" == yes ]]
 }
 
+# Ask whether to build one decoder.
+ask_about_decoder() {
+    case "$1" in
+        aprs) ask "  APRS (Comms: amateur radio positions, with Direwolf)?" yes ;;
+        ais) ask "  AIS (Sea: ships off grid, with Direwolf)?" yes ;;
+        adsb) ask "  ADS-B (Air: aircraft, with readsb)?" yes ;;
+        voice)
+            echo "  Voice (DMR, P25, NXDN with dsd-fme) compiles mbelib, whose AMBE/IMBE vocoders are"
+            echo "  patent-encumbered and \"for educational purposes only\" upstream. Building it is your decision."
+            ask "  Voice?" no
+            ;;
+    esac
+}
+
 # Settle which decoders to build, and save the choice so `sentinel update`
 # builds the same ones without asking.
 resolve_decoders() {
-    local saved_list
-    if ((!decoders_given)); then
-        if ((assume_defaults)) || [[ ! -t 0 ]]; then
-            decoder_kinds=("${default_decoder_kinds[@]}")
-        else
-            echo "Decoders turn a dongle's signal into data. Which should be built and switched on?"
-            ask "  APRS (Comms: amateur radio positions, with Direwolf)?" yes && add_decoder_kind aprs
-            ask "  AIS (Sea: ships off grid, with Direwolf)?" yes && add_decoder_kind ais
-            ask "  ADS-B (Air: aircraft, with readsb)?" yes && add_decoder_kind adsb
-            echo "  Voice (DMR, P25, NXDN with dsd-fme) compiles mbelib, whose AMBE/IMBE vocoders are"
-            echo "  patent-encumbered and \"for educational purposes only\" upstream. Building it is your decision."
-            ask "  Voice?" no && add_decoder_kind voice
-        fi
+    local saved_list decoder_kind
+    if ((decoders_given)); then
+        choose_decoder_kinds "$requested_decoders"
+    elif ((assume_defaults)) || [[ ! -t 0 ]]; then
+        choose_default_decoders
+    elif ((${#app_decoder_kinds[@]} > 0)); then
+        echo "Decoders turn a dongle's signal into data. Which should be built and switched on?"
+        for decoder_kind in "${app_decoder_kinds[@]}"; do
+            ask_about_decoder "$decoder_kind" && add_decoder_kind "$decoder_kind"
+        done
     fi
     if ((${#decoder_kinds[@]} == 0)); then
         saved_list=none
@@ -173,12 +234,14 @@ parse_install_options() {
         case "$1" in
             --decoders)
                 (($# >= 2)) || fail_build "--decoders needs a list (e.g. aprs,adsb)"
-                choose_decoder_kinds "$2"
+                requested_decoders="$2"
+                check_decoder_names "$requested_decoders"
                 decoders_given=1
                 shift 2
                 ;;
             --decoders=*)
-                choose_decoder_kinds "${1#--decoders=}"
+                requested_decoders="${1#--decoders=}"
+                check_decoder_names "$requested_decoders"
                 decoders_given=1
                 shift
                 ;;
@@ -333,9 +396,9 @@ install_uv() {
     tar -xzf "$scratch_directory/$release_asset" -C "$uv_directory" --strip-components=1
 }
 
-# Python 3.12 in .native/python and the backend venv built on it.
-sync_backend() {
-    local python_version python_program
+# Python 3.12 in .native/python.
+install_python() {
+    local python_version
     python_version="$(tr -d '[:space:]' <"$checkout/backend/.python-version")"
     # uv keeps its Pythons in the user's home by default (~/.local/share/uv),
     # which the sentinel account can't enter when the home folder is 0700: the
@@ -346,16 +409,54 @@ sync_backend() {
     # --no-bin: no python3.12 link in ~/.local/bin; nothing outside the
     # checkout runs it.
     "$uv_program" python install --managed-python --no-bin "$python_version"
-    python_program="$("$uv_program" python find --managed-python "$python_version")"
+    # --system: not the venv an earlier run made, which uv would find first when run from the app's folder.
+    python_program="$("$uv_program" python find --managed-python --system "$python_version")"
     case "$python_program" in
         "$python_directory"/*) ;;
         *) fail_build "uv found Python at $python_program, outside $python_directory" ;;
     esac
+}
+
+# Learn which app this is from sentinel_app itself, the one place that works
+# out the app root, names and whether this app runs the machine's SDR Manager.
+# Its modules for this need only the standard library, so no venv yet.
+load_install_facts() {
+    local facts_file="$scratch_directory/install-facts" fact
+    # -P: don't import from the folder install.sh was run in.
+    PYTHONPATH="$checkout/services/app/backend" "$python_program" -P -m sentinel_app.install_facts >"$facts_file" \
+        || fail_build "can't tell which app to install; see the error above"
+    while IFS= read -r fact; do
+        case "$fact" in
+            app_root=*) app_root="${fact#*=}" ;;
+            virtual_environment=*) virtual_environment="${fact#*=}" ;;
+            command=*) command_name="${fact#*=}" ;;
+            title=*) app_title="${fact#*=}" ;;
+            decoders=*) read -r -a app_decoder_kinds <<<"${fact#*=}" ;;
+            runs_sdr_manager=*) runs_sdr_manager="${fact#*=}" ;;
+            shared_sdr_manager=*) shared_sdr_manager="${fact#*=}" ;;
+        esac
+    done <"$facts_file"
+    sentinel_program="$virtual_environment/bin/sentinel"
+    shim_path="/usr/local/bin/$command_name"
+    # What the closing messages tell the operator to type: without the shim, only the full path works.
+    typed_command="$command_name"
+    ((write_shim)) || printf -v typed_command '%q' "$sentinel_program"
+    if [[ -n "$shared_sdr_manager" ]]; then
+        report_step "$shared_sdr_manager already runs this machine's SDR Manager; $app_title will share it"
+    fi
+}
+
+# The venv, built on that Python: the app's own when one mounts this checkout,
+# else the backend's.
+sync_venv() {
+    local project="$app_root" sync_options=(--frozen --no-dev)
+    [[ "$app_root" == "$checkout" ]] && project="$checkout/backend"
+    # An app with no decoders has no `decoders` group for uv to find.
+    ((${#app_decoder_kinds[@]} > 0)) && sync_options+=(--group decoders)
     # Naming the interpreter makes uv rebuild a venv made on any other Python
     # (a developer's venv on ~/.local/share/uv's, say).
-    report_step "syncing the backend (uv sync --frozen --no-dev --group decoders)"
-    "$uv_program" sync --project "$checkout/backend" --frozen --no-dev --group decoders \
-        --python "$python_program"
+    report_step "syncing $virtual_environment (uv sync ${sync_options[*]})"
+    "$uv_program" sync --project "$project" "${sync_options[@]}" --python "$python_program"
     [[ -x "$sentinel_program" ]] || fail_build "uv sync did not create $sentinel_program"
 }
 
@@ -376,14 +477,15 @@ has_failed() {
     return 1
 }
 
-# librtlsdr (SDR Manager) and pmtiles (offline maps) are always built, and
-# the install stops if either fails. A decoder's program that fails is
+# pmtiles (offline maps) is always built, and librtlsdr when this app runs SDR
+# Manager; the install stops if either fails. A decoder's program that fails is
 # reported at the end; the rest of Sentinel still installs.
 build_decoder_programs() {
-    local program_name build_script decoder_kind programs=(librtlsdr pmtiles)
+    local program_name build_script decoder_kind programs=(pmtiles)
     local build_options=(--prefix "$native_prefix")
     ((force_rebuild)) && build_options+=(--force)
     ((skip_prerequisites)) && build_options+=(--skip-prerequisites)
+    ((runs_sdr_manager)) && programs+=(librtlsdr)
     for decoder_kind in ${decoder_kinds[@]+"${decoder_kinds[@]}"}; do
         program_name="$(decoder_program "$decoder_kind")"
         [[ " ${programs[*]} " == *" $program_name "* ]] || programs+=("$program_name")
@@ -425,18 +527,19 @@ install_system_file() {
 }
 
 create_service_account() {
-    if ! getent group plugdev >/dev/null; then
+    if ((runs_sdr_manager)) && ! getent group plugdev >/dev/null; then
         run_as_root groupadd --system plugdev
     fi
     if ! id -u "$service_user" >/dev/null 2>&1; then
         report_step "creating the system user $service_user"
         # No home of its own and no login: `sentinel install` makes the data
-        # folder, the checkout's data/, and gives it to this account.
-        run_as_root useradd --system --user-group --home-dir "$checkout/data" --no-create-home \
+        # folder, data/, and gives it to this account. Every app here shares it.
+        run_as_root useradd --system --user-group --home-dir "$app_root/data" --no-create-home \
             --shell /usr/sbin/nologin "$service_user"
     fi
     # SDR Manager's unit runs with SupplementaryGroups=plugdev, the group the
     # udev rule gives the dongles to.
+    ((runs_sdr_manager)) || return 0
     run_as_root usermod --append --groups plugdev "$service_user"
 }
 
@@ -489,8 +592,8 @@ install_usbfs_setting() {
     fi
 }
 
-# Optional: let a group start, stop and restart the Sentinel units with
-# systemctl, without sudo. Nothing else: installing, uninstalling and every
+# Optional: let a group start, stop and restart this app's units, and no other
+# app's, with systemctl, without sudo. Nothing else: installing, uninstalling and every
 # `sentinel` command that changes the services still need sudo.
 install_polkit_rule() {
     local invoking_user="${SUDO_USER:-$(id -un)}"
@@ -506,16 +609,16 @@ install_polkit_rule() {
         run_as_root usermod --append --groups "$polkit_group" "$invoking_user"
         report_step "added $invoking_user to $polkit_group (it takes effect at the next login)"
     fi
-    install_system_file /etc/polkit-1/rules.d/50-sentinel.rules <<EOF
-// $generated_by: members of $polkit_group may start, stop and restart Sentinel's units.
+    install_system_file "/etc/polkit-1/rules.d/50-$command_name.rules" <<EOF
+// $generated_by: members of $polkit_group may start, stop and restart the $command_name units.
 polkit.addRule(function (action, subject) {
     if (action.id !== "org.freedesktop.systemd1.manage-units" || !subject.isInGroup("$polkit_group")) {
         return polkit.Result.NOT_HANDLED;
     }
     var unit = action.lookup("unit") || "";
     var verb = action.lookup("verb") || "";
-    var isSentinelUnit = unit === "sentinel.target" || /^sentinel-[a-z0-9@.-]+\\.service$/.test(unit);
-    if (isSentinelUnit && ["start", "stop", "restart"].indexOf(verb) >= 0) {
+    var isAppUnit = /^$command_name(\\.target|-(app|sdr-manager-local|decoder@[a-z]+)\\.service)\$/.test(unit);
+    if (isAppUnit && ["start", "stop", "restart"].indexOf(verb) >= 0) {
         return polkit.Result.YES;
     }
     return polkit.Result.NOT_HANDLED;
@@ -534,6 +637,8 @@ polkit_reads_rules() {
 # --hotspot: let the service account drive NetworkManager, so SDR Manager can
 # start and stop its Wi-Fi hotspot (nmcli, without sudo).
 install_hotspot_rule() {
+    local rules_file=/etc/polkit-1/rules.d/50-sentinel-networkmanager.rules
+    local pkla_file=/etc/polkit-1/localauthority/50-local.d/sentinel-networkmanager.pkla
     ((hotspot)) || return 0
     if ! command -v nmcli >/dev/null 2>&1; then
         echo "warning: NetworkManager (nmcli) isn't installed, so the hotspot can't work until it is" >&2
@@ -543,7 +648,7 @@ install_hotspot_rule() {
         return 0
     fi
     if polkit_reads_rules; then
-        install_system_file "$hotspot_rules_file" <<EOF
+        install_system_file "$rules_file" <<EOF
 // $generated_by: $service_user may drive NetworkManager, so SDR Manager can
 // start and stop its Wi-Fi hotspot.
 polkit.addRule(function (action, subject) {
@@ -554,7 +659,7 @@ polkit.addRule(function (action, subject) {
 });
 EOF
     else
-        install_system_file "$hotspot_pkla_file" <<EOF
+        install_system_file "$pkla_file" <<EOF
 # $generated_by: $service_user may drive NetworkManager (SDR Manager's hotspot).
 [Sentinel SDR Manager hotspot]
 Identity=unix-user:$service_user
@@ -569,24 +674,26 @@ EOF
 set_up_linux_system() {
     report_step "setting up the system (sudo)"
     create_service_account
-    install_udev_rule
-    install_dvb_blacklist
-    install_usbfs_setting
+    if ((runs_sdr_manager)); then
+        install_udev_rule
+        install_dvb_blacklist
+        install_usbfs_setting
+    fi
     install_polkit_rule
     install_hotspot_rule
 }
 
-# /usr/local/bin/sentinel runs this checkout's command, so `sentinel` works
+# /usr/local/bin/<command> runs this install's command, so it works
 # from any folder and under sudo (whose PATH leaves out the venv).
 install_shim() {
     local shim_file="$scratch_directory/sentinel-shim" quoted_program
     if [[ -e "$shim_path" ]] && ! grep -qF "$shim_marker" "$shim_path"; then
-        fail_build "$shim_path exists and is not Sentinel's shim; move it away, or pass --no-shim"
+        fail_build "$shim_path exists and is not a Sentinel shim; move it away, or pass --no-shim"
     fi
     printf -v quoted_program '%q' "$sentinel_program"
     cat >"$shim_file" <<EOF
 #!/bin/sh
-$shim_marker: runs the sentinel command of the checkout below.
+$shim_marker: runs the $command_name command of the install below.
 exec $quoted_program "\$@"
 EOF
     run_as_root install -d -m 0755 "$(dirname "$shim_path")"
@@ -597,7 +704,7 @@ EOF
 # `sentinel install` writes the units and (re)starts everything, so on an
 # update this is also the restart that loads the new code.
 install_services() {
-    report_step "installing the services (sentinel install)"
+    report_step "installing the services ($command_name install)"
     if [[ "$platform_os" == linux ]]; then
         run_as_root "$sentinel_program" install --user "$service_user"
     else
@@ -635,21 +742,23 @@ enable_chosen_decoders() {
 }
 
 report_decoders() {
-    local decoder_kind command_name=sentinel
-    [[ "$platform_os" == linux ]] && command_name="sudo sentinel"
+    local decoder_kind service_command="$typed_command"
+    [[ "$platform_os" == linux ]] && service_command="sudo $typed_command"
     if ((${#failed_builds[@]} > 0)); then
         echo "Not built: ${failed_builds[*]}. Their decoders stay off; fix the errors above and run ./install.sh again."
     fi
-    if ((${#decoder_kinds[@]} == 0)); then
+    if ((${#app_decoder_kinds[@]} == 0)); then
+        : # Nothing to choose.
+    elif ((${#decoder_kinds[@]} == 0)); then
         echo "No decoders were chosen. Add them later with ./install.sh --decoders LIST (list every one you want)."
     elif ((!install_service)); then
         for decoder_kind in "${decoder_kinds[@]}"; do
             decoder_is_ready "$decoder_kind" || continue
-            echo "Switch the $decoder_kind decoder on with: $command_name decoders enable $decoder_kind"
+            echo "Switch the $decoder_kind decoder on with: $service_command decoders enable $decoder_kind"
         done
     fi
     if ((hotspot)) && ((!install_service)); then
-        echo "For the hotspot, add $hotspot_setting=true to sentinel.env ($command_name config edit)."
+        echo "For the hotspot, add $hotspot_setting=true to sentinel.env ($service_command config edit)."
     fi
 }
 
@@ -665,14 +774,20 @@ main() {
     if ((hotspot)) && [[ "$platform_os" != linux ]]; then
         fail_build "--hotspot is for Linux, where SDR Manager drives NetworkManager"
     fi
-    resolve_decoders
     refuse_root_on_a_user_checkout
     ((install_service)) && check_checkout_is_reachable
     make_scratch_directory
-    save_options
 
     install_uv
-    sync_backend
+    install_python
+    load_install_facts
+    resolve_decoders
+    save_options
+    if ((hotspot)) && ((!runs_sdr_manager)); then
+        echo "warning: $app_title doesn't run this machine's SDR Manager, so --hotspot does nothing here" >&2
+        hotspot=0
+    fi
+    sync_venv
     build_decoder_programs
     if [[ "$platform_os" == linux ]] && ((set_up_system)); then
         set_up_linux_system
@@ -683,13 +798,13 @@ main() {
         ((hotspot)) && enable_hotspot_setting
         ((reusing_options)) || enable_chosen_decoders
         echo
-        echo "Sentinel is installed. Check every part with: sentinel doctor"
+        echo "$app_title is installed. Check every part with: $typed_command doctor"
     else
         echo
         if [[ "$platform_os" == linux ]]; then
-            echo "Sentinel's programs are ready. Install the services with: sudo sentinel install"
+            echo "$app_title's programs are ready. Install the services with: sudo $typed_command install"
         else
-            echo "Sentinel's programs are ready. Install the services with: sentinel install"
+            echo "$app_title's programs are ready. Install the services with: $typed_command install"
         fi
     fi
     report_decoders

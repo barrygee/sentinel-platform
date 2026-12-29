@@ -19,11 +19,12 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from sentinel_app.app_identity import AppIdentity, app_identity
+from sentinel_app.app_identity import STANDALONE_COMMAND, AppIdentity, app_identity
 from sentinel_app.native_paths import LOG_FOLDER_NAME, installation_roots
 from sentinel_app.service_control.commands import CommandResult, CommandRunner, run_command
 from sentinel_app.service_control.control import ProcessStatus, ServiceControlError
 from sentinel_app.service_units.launchd import (
+    LABEL_DOMAIN,
     label_prefix,
     launch_agent_label,
     launch_agent_plist,
@@ -141,10 +142,34 @@ class LaunchdControl:
     def is_installed(self) -> bool:
         return self._plist_path(self._label(APP_PROCESS)).is_file()
 
+    def _commands_with(self, process: str) -> list[str]:
+        """The command of each Sentinel app that has a LaunchAgent for `process`, sorted."""
+        prefix, suffix = f"{LABEL_DOMAIN}.", f".{process_name(process)}.plist"
+        return sorted(
+            plist.name.removeprefix(prefix).removesuffix(suffix)
+            for plist in self.agents_directory.glob(f"{prefix}{STANDALONE_COMMAND}*{suffix}")
+        )
+
+    def installed_apps(self) -> list[str]:
+        return self._commands_with(APP_PROCESS)
+
+    def sdr_manager_owner(self) -> str | None:
+        owners = self._commands_with(SDR_MANAGER_LOCAL_PROCESS)
+        return self.identity.command if self.identity.command in owners else next(iter(owners), None)
+
+    def _remove_agent(self, label: str) -> list[Path]:
+        """Unload the agent and delete its file; returns the file when there was one."""
+        self._unload(label)
+        plist = self._plist_path(label)
+        if not plist.is_file():
+            return []
+        plist.unlink()
+        return [plist]
+
     def install(self, layout: ServiceLayout, start: bool) -> list[Path]:
         processes: list[tuple[str, str | None]] = [
             (APP_PROCESS, None),
-            (SDR_MANAGER_LOCAL_PROCESS, None),
+            *([(SDR_MANAGER_LOCAL_PROCESS, None)] if layout.with_sdr_manager_local else []),
             *((DECODER_PROCESS, kind) for kind in self.enabled_decoder_kinds()),
         ]
         files = {
@@ -156,6 +181,8 @@ class LaunchdControl:
         labels = [self._label(process, kind) for process, kind in processes]
         for label in labels:
             self._unload(label)
+        if not layout.with_sdr_manager_local:
+            self._remove_agent(self._label(SDR_MANAGER_LOCAL_PROCESS))
         written = write_unit_files(self.agents_directory, files)
         if start:
             for label in labels:
@@ -216,13 +243,7 @@ class LaunchdControl:
 
     def disable_decoder(self, decoder_kind: str) -> list[Path]:
         """Unload the decoder's LaunchAgent and delete it, so it no longer starts at login."""
-        label = self._label(DECODER_PROCESS, decoder_kind)
-        self._unload(label)
-        plist = self._plist_path(label)
-        if not plist.is_file():
-            return []
-        plist.unlink()
-        return [plist]
+        return self._remove_agent(self._label(DECODER_PROCESS, decoder_kind))
 
     def log_files(self, process: str | None, decoder_kind: str | None) -> list[Path]:
         """The log of `process`, or of every installed agent when None (`launch_agent_plist`'s file names)."""

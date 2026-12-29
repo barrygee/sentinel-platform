@@ -106,6 +106,33 @@ that brought anything new, it runs `./install.sh --reuse-options`, which
 rebuilds only what moved, rewrites the services and restarts everything on the
 new code. If nothing changed, it does nothing.
 
+## An app that mounts this repo
+
+An app keeps this repo as its `sentinel/` submodule, and a copy of
+`scripts/install/app-install.sh` at its root as `install.sh`. Install and update
+it the same way, from the app's folder:
+
+- `install.sh` fetches any missing submodule. `sentinel.env`, `data/`, `logs/`
+  and `.venv/` go in the app's folder; the builds stay in `sentinel/.native/`.
+- The command and services take the app's name: `sentinel-air`,
+  `/usr/local/bin/sentinel-air`, `sentinel-air update`.
+- Only the decoders listed in `sentinel-app.json` are offered, and `all` means
+  those (never `voice`, which you must name). An app that lists any needs a
+  `decoders` group in its `pyproject.toml`.
+- `update` also moves the app's submodules to the commits it pins.
+
+**SDR Manager.** One runs per machine. The first app installed that uses a radio
+runs it. A later one doesn't install another: add the first as an SDR host in its
+Settings, at `127.0.0.1` port 8000. After uninstalling the app that ran it, run
+`install.sh` again in one of the others to give that one the dongles.
+
+**Accounts.** Every app runs as the same account: you on macOS, `sentinel` on
+Linux. So one app's processes could read another's data. On Linux, `--user NAME`
+gives an app an account of its own.
+
+`uninstall` leaves the command in `/usr/local/bin`, and on Linux the account, USB
+rules and any polkit rules, as other apps may use them.
+
 ## Developing in an installed checkout
 
 `install.sh` syncs without the `dev` group, so it removes pytest and ruff from

@@ -96,14 +96,15 @@ def launch_agent_plist(layout: ServiceLayout, process: str, decoder_kind: str | 
 
 
 def launch_agents(layout: ServiceLayout, decoder_kinds: Iterable[str] = DECODER_KINDS) -> dict[str, bytes]:
-    """Every LaunchAgent, keyed by its file name in `~/Library/LaunchAgents/`: app, SDR Manager, then each decoder.
+    """Every LaunchAgent, keyed by its file name in `~/Library/LaunchAgents/`: app, SDR Manager
+    (when the app runs one), then each decoder.
 
     Raises:
         ValueError: as `launch_agent_plist`.
     """
     processes: list[tuple[str, str | None]] = [
         (APP_PROCESS, None),
-        (SDR_MANAGER_LOCAL_PROCESS, None),
+        *([(SDR_MANAGER_LOCAL_PROCESS, None)] if layout.with_sdr_manager_local else []),
         *((DECODER_PROCESS, kind) for kind in decoder_kinds),
     ]
     return {
