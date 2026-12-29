@@ -10,28 +10,19 @@ import { setActivePinia, createPinia } from 'pinia'
 import { axe } from 'jest-axe'
 import SettingsPanel from './SettingsPanel.vue'
 // The panel lists whatever is registered: core's 'app' section comes with it;
-// register the domain sections' settings as each section.ts does in the app.
-import { registerAirSettings } from '@sentinel/section-air/settings'
-import { registerSpaceSettings } from '@sentinel/section-space/settings'
-import { registerSeaSettings } from '@sentinel/section-sea/settings'
-import { registerCommsSettings } from '@sentinel/section-comms/settings'
-import { registerSdrSettings } from '@sentinel/section-sdr/settings'
+// stand-ins for the sections' settings join it.
+import { registerStandInSettings } from '@/test/standInSections'
 import SettingRow from './settings/SettingRow.vue'
 import { FULL_APP_MODE, setAppMode } from '@/shell/appMode'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
 
-// Each section's Settings nav entry and items, as its register() adds them at boot.
 // APPLY refreshes the running app's settings in place (shell/applySettings,
 // tested there); here it only has to be called, after the writes.
 const refreshSettings = vi.hoisted(() => vi.fn(async () => true))
 vi.mock('@/shell/applySettings', () => ({ refreshSettingsFromBackend: refreshSettings }))
 
-registerAirSettings()
-registerSpaceSettings()
-registerSeaSettings()
-registerCommsSettings()
-registerSdrSettings()
+registerStandInSettings()
 
 // SettingRow and its many control children are covered by their own specs; stub
 // it so this spec exercises only SettingsPanel's own section/search/commit logic.
@@ -274,73 +265,14 @@ describe('SettingsPanel', () => {
     })
   })
 
-  describe('SDR section rows', () => {
-    function renderedItemIds(wrapper: ReturnType<typeof mountPanel>): string[] {
-      return wrapper
-        .findAllComponents(SettingRow)
-        .map((row) => (row.props('item') as { id: string }).id)
-    }
-
-    async function openSdrSection(wrapper: ReturnType<typeof mountPanel>) {
-      const sdrNav = wrapper.findAll('.settings-nav-item').find((node) => navName(node) === 'SDR')!
-      await sdrNav.trigger('click')
-    }
-
-    // The merged SDR options box carries no on-screen description, so its
-    // individual option names are only findable via the item's searchTerms.
-    it('lists the SDR options box in the SDR section and in search', async () => {
-      localStorage.clear()
-      const wrapper = mountPanel()
-      await openSdrSection(wrapper)
-      expect(renderedItemIds(wrapper)).toContain('sdr-options')
-
-      await wrapper.find('#settings-search-input').setValue('Mute Audio While Decoding')
-      expect(renderedItemIds(wrapper)).toContain('sdr-options')
-    })
-
-    it.each(['raw iq', 'record raw iq', 'iq capture'])(
-      'finds the raw IQ recording option by searching "%s"',
-      async (query) => {
-        const wrapper = mountPanel()
-        await wrapper.find('#settings-search-input').setValue(query)
-        expect(renderedItemIds(wrapper)).toContain('sdr-options')
-      },
-    )
-  })
-
-  describe('COMMS and SEA section rows', () => {
-    function renderedItemIds(wrapper: ReturnType<typeof mountPanel>): string[] {
-      return wrapper
-        .findAllComponents(SettingRow)
-        .map((row) => (row.props('item') as { id: string }).id)
-    }
-
-    async function openSection(wrapper: ReturnType<typeof mountPanel>, tooltip: string) {
-      const nav = wrapper.findAll('.settings-nav-item').find((node) => navName(node) === tooltip)!
-      await nav.trigger('click')
-    }
-
-    it('offers the repeater and APRS receiver rows, and no online data source', async () => {
-      const wrapper = mountPanel()
-      await openSection(wrapper, 'COMMS')
-      const ids = renderedItemIds(wrapper)
-      expect(ids).toContain('comms-repeater-label-fields')
-      expect(ids).toContain('comms-repeaters-file')
-      expect(ids).toContain('comms-aprs-sdr-source')
-      expect(ids).not.toContain('comms-online-source')
-      expect(ids).not.toContain('comms-offline-source')
-      // Location names, its only switch, now lives once in App Settings › Map.
-      expect(ids).not.toContain('comms-map-layers')
-    })
-
-    function groupLabels(wrapper: ReturnType<typeof mountPanel>): string[] {
-      return wrapper.findAll('.settings-group-card-heading').map((node) => node.text())
-    }
-
-    it('gives COMMS a page each for MESH, APRS and REPEATERS, with a box for each MESH feature', async () => {
+  describe('a section with pages', () => {
+    it('shows one page at a time, a heading per group unless the page is a single group', async () => {
       const wrapper = mountPanel({ attach: true })
-      await openSection(wrapper, 'COMMS')
-      const shownIds = () =>
+      await wrapper
+        .findAll('.settings-nav-item')
+        .find((node) => navName(node) === 'COMMS')!
+        .trigger('click')
+      const shownCards = () =>
         wrapper
           .findAll('.settings-group-card')
           .filter((card) => card.isVisible())
@@ -351,64 +283,16 @@ describe('SettingsPanel', () => {
               .filter((row) => card.element.contains(row.element))
               .map((row) => (row.props('item') as { id: string }).id),
           ])
-      const openPage = (name: string) =>
-        wrapper
-          .findAll('.settings-nav .settings-nav-group-link')
-          .find((link) => link.text() === name)!
-          .trigger('click')
-      expect(shownIds()).toEqual([
-        ['COMPANION RADIO', ['comms-mesh-companion']],
-        ['TRANSMIT', ['comms-mesh-sending']],
-        ['CHANNELS & SCOPES', ['comms-mesh-scopes']],
-        ['MQTT BROKERS', ['comms-mesh-brokers']],
-        [
-          'MAP & HISTORY',
-          [
-            'comms-mesh-traffic',
-            'comms-mesh-retention',
-            'comms-mesh-nodes-shown',
-            'comms-mesh-links',
-            'comms-mesh-uncertain-hops',
-            'comms-mesh-label-fields',
-          ],
-        ],
+      expect(shownCards()).toEqual([
+        ['RADIO', ['mesh-radio']],
+        ['MAP', ['mesh-map']],
       ])
-      await openPage('APRS')
-      expect(shownIds()).toEqual([
-        [
-          '',
-          [
-            'comms-aprs-sdr-source',
-            'comms-aprs-channel',
-            'comms-aprs-kiss-server',
-            'comms-aprs-retention',
-            'comms-aprs-label-fields',
-          ],
-        ],
-      ])
-      await openPage('REPEATERS')
-      expect(shownIds()).toEqual([
-        ['', ['comms-repeater-label-fields', 'comms-repeaters-update', 'comms-repeaters-file']],
-      ])
-    })
 
-    it('leads SEA with its data sources, then MAP and LABELS', async () => {
-      const wrapper = mountPanel()
-      await openSection(wrapper, 'SEA')
-      expect(groupLabels(wrapper)).toEqual(['DATA SOURCES', 'MAP', 'LABELS'])
-      expect(renderedItemIds(wrapper)).toEqual([
-        'sea-ais-sdr-source',
-        'sea-map-layers',
-        'sea-label-fields',
-      ])
-    })
-
-    it('offers the SEA off-grid SDR instead of an off-grid URL', async () => {
-      const wrapper = mountPanel()
-      await openSection(wrapper, 'SEA')
-      const ids = renderedItemIds(wrapper)
-      expect(ids).toContain('sea-ais-sdr-source')
-      expect(ids).not.toContain('sea-offline-source')
+      await wrapper
+        .findAll('.settings-nav .settings-nav-group-link')
+        .find((link) => link.text() === 'APRS')!
+        .trigger('click')
+      expect(shownCards()).toEqual([['', ['aprs-channel']]])
     })
   })
 
@@ -804,41 +688,6 @@ describe('SettingsPanel', () => {
       )
       expect(descriptions['map-theme']).toBe('')
       expect(descriptions['map-basemap-layers']).toBe('')
-    })
-  })
-
-  describe('AIR data sources', () => {
-    it('leads AIR with its data sources, then map layers, labels and alerts', async () => {
-      const wrapper = mountPanel()
-      await wrapper
-        .findAll('.settings-nav-item')
-        .find((node) => navName(node) === 'AIR')!
-        .trigger('click')
-      const airItems = wrapper
-        .findAllComponents(SettingRow)
-        .map((row) => row.props('item') as { id: string; label: string })
-      const ids = airItems.map((item) => item.id)
-      // Data sources lead the section. The off-grid URL field is gone: AIR
-      // reads the bundled decoder off grid.
-      expect(ids).toEqual([
-        'air-offgrid-sdr-source',
-        'air-offgrid-squawk-watch-interval',
-        'map-layers',
-        'air-aircraft-icon-style',
-        'air-tag-fields',
-        'air-overhead-alerts',
-      ])
-      expect(wrapper.findAll('.settings-group-card-heading').map((node) => node.text())).toEqual([
-        'DATA SOURCES',
-        'MAP',
-        'LABELS',
-        'ALERTS',
-      ])
-      expect(airItems.find((item) => item.id === 'air-offgrid-sdr-source')!.label).toBe('ADS-B SDR')
-      // The background squawk-check interval sits under the SDR it checks.
-      expect(airItems.find((item) => item.id === 'air-offgrid-squawk-watch-interval')!.label).toBe(
-        'Squawk Checks',
-      )
     })
   })
 

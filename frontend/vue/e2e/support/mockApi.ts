@@ -1,6 +1,4 @@
 import type { Page } from '@playwright/test'
-import seaVesselsFixture from '../fixtures/sea-vessels.json' with { type: 'json' }
-import commsRepeatersFixture from '../fixtures/comms-repeaters.json' with { type: 'json' }
 import { installDocsServiceMocks } from './docsService'
 import { installSdrManagerLocalMocks } from './sdrManagerLocal'
 
@@ -20,19 +18,11 @@ export const OFFLINE_MAP_STATUS = {
   },
 }
 
-/** Every section, as `GET /api/app/sections` lists a full deployment: the
- *  shell loads each as a federation remote from `/remotes/<id>/`. Then the radio
- *  hub's remote (the Radios card and the `receivers` capability) and the two
- *  SDR Manager services' remotes (ADR 0007): sdr-manager-local's cards on
- *  Settings › SDR (its SDRs in DEVICES, then THIS MACHINE), and
- *  sdr-manager-remote's `radioSites` capability — the Sentinel hosts the
- *  host markers and Settings › SDR's DEVICES card read. */
+/** What `GET /api/app/sections` lists for the platform alone: no section, then the
+ *  radio hub's remote (the Radios card and the `receivers` capability) and the two
+ *  SDR Manager services' (ADR 0007). The shell loads each as a federation remote
+ *  from `/remotes/<id>/`. */
 export const DEPLOYED_SECTIONS = [
-  ...['air', 'space', 'sea', 'comms', 'sdr'].map((id) => ({
-    id,
-    kind: 'section',
-    remoteEntry: `/remotes/${id}/remoteEntry.js`,
-  })),
   { id: 'radio', kind: 'radio', remoteEntry: '/remotes/radio/remoteEntry.js' },
   {
     id: 'sdr-manager-local',
@@ -45,6 +35,36 @@ export const DEPLOYED_SECTIONS = [
     remoteEntry: '/remotes/sdr-manager-remote/remoteEntry.js',
   },
 ]
+
+/** The sections `installUnavailableSections` lists, in nav order. */
+const STAND_IN_SECTION_IDS = ['air', 'space', 'sea', 'comms', 'sdr']
+
+/**
+ * Lists five sections whose remotes cannot be loaded. The shell registers its
+ * own stand-in for each (a nav link, a route and an "unavailable" page), which
+ * is what lets this repo, holding no section, test section navigation in a
+ * browser. Call after `installDefaultMocks`.
+ */
+export async function installUnavailableSections(page: Page): Promise<void> {
+  await page.route(new RegExp(`/remotes/(${STAND_IN_SECTION_IDS.join('|')})/`), (route) =>
+    route.abort(),
+  )
+  await page.route('/api/app/sections', (route) => {
+    void route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        sections: [
+          ...STAND_IN_SECTION_IDS.map((id) => ({
+            id,
+            kind: 'section',
+            remoteEntry: `/remotes/${id}/remoteEntry.js`,
+          })),
+          ...DEPLOYED_SECTIONS,
+        ],
+      }),
+    })
+  })
+}
 
 /**
  * Install default catch-all API stubs for every Sentinel `/api/**` route.
@@ -72,12 +92,7 @@ async function routeBootSettings(page: Page, appSettings: Record<string, unknown
     void route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({
-        // An ADS-B SDR is chosen, so AIR opens on its map rather than the
-        // "no source" card (AIR skips the claim when none is set).
-        air: {
-          enabled: true,
-          offgridSdrSource: { sdr_manager_host_id: 1, sdr_manager_device_id: 'serial:E2E' },
-        },
+        air: { enabled: true },
         space: { enabled: true },
         sea: { enabled: true },
         comms: { enabled: true },
@@ -88,20 +103,10 @@ async function routeBootSettings(page: Page, appSettings: Record<string, unknown
   })
 }
 
-/**
- * Turn the alert sound off (it is on by default). Call after
- * installDefaultMocks in a spec that counts AudioContexts: the alert blip has
- * its own, so a notification during the test would add a second.
- */
-export async function muteAlertSound(page: Page): Promise<void> {
-  await routeBootSettings(page, { notificationSound: false })
-}
-
 export async function installDefaultMocks(page: Page): Promise<void> {
   // Map styles are served by FastAPI under /assets, so the preview 404s them and
   // MapLibre never fires `style.load` — and the map controls that hang off it
-  // (the Sea vessel layers, their status line and the feed polling) are never
-  // created. An empty style loads instantly and needs no tiles, sprites or
+  // are never created. An empty style loads instantly and needs no tiles, sprites or
   // glyphs, which is all the accessible-surface assertions need. The glob
   // covers MINT (the default), `fiord*` (dark) and `osm-light*`, the light
   // one (OpenStreetMap's default colours).
@@ -112,8 +117,7 @@ export async function installDefaultMocks(page: Page): Promise<void> {
 
   // The sections the shell loads as federation remotes, before it mounts.
   // Stubbed rather than left to `vite preview` (which lists whatever is built)
-  // so every spec sees all of them, whatever happens to be in spa-dist/remotes/;
-  // remote-down.spec breaks one remote's files to show the stand-in page.
+  // so every spec sees the same ones, whatever happens to be in spa-dist/remotes/.
   await page.route('/api/app/sections', (route) => {
     void route.fulfill({
       contentType: 'application/json',
@@ -128,15 +132,6 @@ export async function installDefaultMocks(page: Page): Promise<void> {
   // This machine's sdr-manager-local, deployed, with one dongle plugged in.
   await installSdrManagerLocalMocks(page)
 
-  // Air-domain live/data endpoints. With a configured Air data source (set in the
-  // settings mocks below) the AdsbLiveControl and the app-level alerts service
-  // poll these on the /air/ route. Left unmocked, the SPA-fallback HTML response
-  // is non-deterministic and — worse — would let stale aircraft/emergency data
-  // surface as notifications. Empty payloads keep the alerts panel deterministic.
-  //   /api/air/adsb/point/{lat}/{lon}/{radius} → { ac: [] } (note the `ac` key)
-  await page.route('**/api/air/adsb/point/**', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ac: [] }) })
-  })
   // /api/air/messages is the notifications sync source (notifications store).
   await page.route('**/api/air/messages', (route) => {
     void route.fulfill({ contentType: 'application/json', body: JSON.stringify([]) })
@@ -159,67 +154,8 @@ export async function installDefaultMocks(page: Page): Promise<void> {
     else void route.fulfill({ contentType: 'application/json', body: JSON.stringify([]) })
   })
 
-  // Space TLE status — report data present so NoUrlOverlay hides
-  await page.route('/api/space/tle/status', (route) => {
-    void route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({ total: 42, last_updated: null }),
-    })
-  })
-
-  // Space TLE list — empty by default; tests override this.
-  // SpaceFilter expects { satellites: [...] } — a raw array yields satellites = [].
-  await page.route('/api/space/tle/list', (route) => {
-    void route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({ satellites: [] }),
-    })
-  })
-
-  // Space passes — empty by default. SpacePasses appends lat/lon/hours/etc. query
-  // params so match on the path prefix with **. The response shape is
-  // { passes: [], satellite_count: 0, computed_at: '' }.
-  await page.route('/api/space/passes**', (route) => {
-    void route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({ passes: [], satellite_count: 0, computed_at: '' }),
-    })
-  })
-
   // SDR radios — no radios by default
   await page.route('/api/sdr/radios', (route) => {
-    void route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify([]),
-    })
-  })
-
-  // SDR frequencies — empty by default
-  await page.route('/api/sdr/frequencies', (route) => {
-    void route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify([]),
-    })
-  })
-
-  // SDR frequency groups — empty by default
-  await page.route('/api/sdr/groups', (route) => {
-    void route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify([]),
-    })
-  })
-
-  // SDR search ranges — empty by default
-  await page.route('/api/sdr/search-ranges', (route) => {
-    void route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify([]),
-    })
-  })
-
-  // SDR recordings — empty by default
-  await page.route('/api/sdr/recordings', (route) => {
     void route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify([]),
@@ -235,48 +171,6 @@ export async function installDefaultMocks(page: Page): Promise<void> {
     })
   })
 
-  // SDR connect/disconnect
-  await page.route('/api/sdr/connect', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true }) })
-  })
-  await page.route('/api/sdr/disconnect', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true }) })
-  })
-
-  // Sea: the vessel snapshot the map polls and the feed status. Two vessels in
-  // the Channel, decoder live.
-  const seaVessels = JSON.stringify(seaVesselsFixture)
-  await page.route('**/api/sea/vessels**', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: seaVessels })
-  })
-  await page.route('**/api/sea/status', (route) => {
-    const { vessels: _vessels, ...feed } = seaVesselsFixture
-    void route.fulfill({ contentType: 'application/json', body: JSON.stringify(feed) })
-  })
-  // UK repeater directory. `repeaters` is the Comms map's DEFAULT layer, so the
-  // RepeatersControl fetches this on every /comms/ visit — left unmocked the SPA
-  // fallback HTML would make the map, the REPEATERS list and the accessible
-  // data table all empty, and the BAND/MODE chips would never render (the chip
-  // rows only list the bands and modes the directory actually carries).
-  await page.route('**/api/comms/repeaters', (route) => {
-    void route.fulfill({
-      contentType: 'application/json',
-      headers: { 'X-Cache': 'HIT' },
-      body: JSON.stringify(commsRepeatersFixture),
-    })
-  })
-  // The editable JSON document behind Settings › COMMS › REPEATERS.
-  await page.route('**/api/comms/repeaters/file', (route) => {
-    if (route.request().method() !== 'GET') {
-      void route.fulfill({ status: 204 })
-      return
-    }
-    void route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({ stations: commsRepeatersFixture.stations }),
-    })
-  })
-
   // Settings catch-all, registered FIRST so the per-namespace routes below
   // (added later) take priority — Playwright matches most-recently-registered
   // first. GET returns an empty object; PUT/DELETE are acknowledged silently.
@@ -288,31 +182,6 @@ export async function installDefaultMocks(page: Page): Promise<void> {
     }
   })
 
-  // AIR and SEA have no online source, so their settings need no URL.
-  await page.route('/api/settings/air', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: JSON.stringify({}) })
-  })
-  await page.route('/api/settings/sea', (route) => {
-    void route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({ defaultLayers: ['vessels', 'vesselLabels'] }),
-    })
-  })
-  // Comms is URL-less too (its APRS comes from the decoder or a KISS TNC).
-  await page.route('/api/settings/comms', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: JSON.stringify({}) })
-  })
-  // Space gates on the TLE database (see /api/space/tle/status above), not a URL,
-  // so its namespace stays empty. SDR and app have no NoUrlOverlay.
-  await page.route('/api/settings/space', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: JSON.stringify({}) })
-  })
-  await page.route('/api/settings/sdr', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: JSON.stringify({}) })
-  })
-  await page.route('/api/settings/app', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: JSON.stringify({}) })
-  })
   // Live config-file status, polled by useConfigFileSync. A constant
   // external_edit_at means "never edited on disk", so tests never reload.
   await page.route('/api/settings/config/file-status', (route) => {

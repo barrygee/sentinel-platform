@@ -38,6 +38,8 @@ _LEGACY_REPLAY_SCHEMA = (
     "CREATE TABLE air_snapshots (id INTEGER PRIMARY KEY, flight_id INTEGER, ts INTEGER)",
     "CREATE INDEX ix_air_flights_registration ON air_flights (registration)",
     "CREATE INDEX ix_air_snapshots_ts ON air_snapshots (ts)",
+    # Not replay, though it shares the air_ prefix: the Tracking panel's table.
+    "CREATE TABLE air_tracking (hex TEXT PRIMARY KEY)",
     "INSERT INTO air_aircraft VALUES ('G-ABCD', 1, 'BAW1')",
     "INSERT INTO air_flights VALUES (1, 'G-ABCD', 1, 2)",
     "INSERT INTO air_snapshots VALUES (1, 1, 1)",
@@ -92,8 +94,7 @@ class TestReplayTablesAreDropped:
         await database.create_tables()
 
         tables = await _table_names(legacy_engine)
-        # The Tracking panel's table shares the air_ prefix but is not replay.
-        assert {"air_tracking", "adsb_cache", "user_settings"} <= tables
+        assert {"air_tracking", "air_messages", "user_settings"} <= tables
 
     async def test_a_second_startup_is_a_no_op(self, legacy_engine):
         await database.create_tables()

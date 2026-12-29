@@ -4,37 +4,24 @@ import { setActivePinia, createPinia } from 'pinia'
 import { axe } from 'jest-axe'
 import MapSidebar from './MapSidebar.vue'
 import { useNotificationsStore } from '@sentinel/shell-api/stores/notifications'
-import { useAirStore } from '@sentinel/section-air/stores/air'
-import { useSpaceStore } from '@sentinel/section-space/stores/space'
-import { useSeaStore } from '@sentinel/section-sea/stores/sea'
-import { useCommsStore } from '@sentinel/section-comms/stores/comms'
-import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
-import { useMeshMessagesStore } from '@sentinel/meshcore/stores/meshMessagesStore'
-import { ALICE_KEY, meshMessage, meshSending } from '@sentinel/meshcore/testing/meshFixtures'
 import { shownSidebarPane } from '@sentinel/shell-api/composables/shownSidebarPane'
-import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import {
   registerSidebarFilterSubTabs,
   registerSidebarSectionTab,
 } from '@sentinel/shell-api/shell/sidebarRegistry'
-import { airSidebarFilter } from '@sentinel/section-air/airSidebarFilter'
-import { seaSidebarFilter } from '@sentinel/section-sea/seaSidebarFilter'
-import { commsSidebarFilter } from '@sentinel/section-comms/commsSidebarFilter'
-import { spaceSidebarFilter } from '@sentinel/section-space/spaceSidebarFilter'
-import SpacePassesTabIcon from '@sentinel/section-space/SpacePassesTabIcon.vue'
+import { standInFilterSubTabs } from '@/test/standInSections'
 
-// MapSidebar shows whatever the sections registered. Register the real
-// sections' sub-tabs and PASSES tab, as each section.ts does, so these specs
-// exercise the wired-up rail. (SDR registers nothing, like the real app.)
-registerSidebarFilterSubTabs('air', airSidebarFilter)
-registerSidebarFilterSubTabs('space', spaceSidebarFilter)
-registerSidebarFilterSubTabs('sea', seaSidebarFilter)
-registerSidebarFilterSubTabs('comms', commsSidebarFilter)
+// MapSidebar shows whatever the sections registered: stand-ins for two sections'
+// sub-tabs and Space's PASSES tab. SDR registers nothing, like the real app.
+const airSubTabs = standInFilterSubTabs()
+const commsSubTabs = standInFilterSubTabs()
+registerSidebarFilterSubTabs('air', airSubTabs)
+registerSidebarFilterSubTabs('comms', commsSubTabs)
 registerSidebarSectionTab({
   id: 'passes',
   label: 'PASSES',
   sectionId: 'space',
-  icon: SpacePassesTabIcon,
+  icon: { template: '<svg aria-hidden="true" />' },
 })
 
 const TAB_MAP_KEY = 'sentinel_sidebar_tab_by_domain'
@@ -68,6 +55,8 @@ enableAutoUnmount(afterEach)
 describe('MapSidebar', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    airSubTabs.chosen.value = null
+    commsSubTabs.chosen.value = null
     setPath('/air/')
   })
   afterEach(() => {
@@ -382,23 +371,33 @@ describe('MapSidebar', () => {
       expect(btn.attributes('aria-label')).toBe('FILTER')
     })
 
-    it('shows the air category sub-tabs only while the FILTER tab is open', async () => {
+    const subTab = (wrapper: ReturnType<typeof mountSidebar>, id: string) =>
+      wrapper.find(`.msb-rail-subbtn[data-filter-cat="${id}"]`)
+    const subTabIds = (wrapper: ReturnType<typeof mountSidebar>) =>
+      wrapper.findAll('.msb-rail-subbtn').map((button) => button.attributes('data-filter-cat'))
+
+    it("shows the section's sub-tabs only while the FILTER tab is open", async () => {
       const wrapper = mountSidebar()
-      // Hidden until FILTER is the active/open tab.
-      expect(wrapper.findAll('.msb-rail-subbtn')).toHaveLength(0)
+      expect(subTabIds(wrapper)).toEqual([])
       await openFilter(wrapper)
-      const categories = wrapper
-        .findAll('.msb-rail-subbtn')
-        .map((subTab) => subTab.attributes('data-filter-cat'))
-      // The ALL / CIVIL / MILITARY aircraft filter moved off the right rail and
-      // onto these tabs, so it now leads the list.
-      expect(categories).toEqual(['aircraft', 'civil', 'milAircraft', 'airports', 'mil'])
-      expect(
-        wrapper.find('.msb-rail-subbtn[data-filter-cat="aircraft"]').attributes('data-tooltip'),
-      ).toBe('ALL AIRCRAFT')
-      expect(
-        wrapper.find('.msb-rail-subbtn[data-filter-cat="milAircraft"]').attributes('data-tooltip'),
-      ).toBe('MILITARY AIRCRAFT')
+      expect(subTabIds(wrapper)).toEqual(['list', 'map', 'off'])
+      expect(subTab(wrapper, 'list').attributes('data-tooltip')).toBe('LIST')
+      expect(subTab(wrapper, 'list').attributes('disabled')).toBeUndefined()
+      expect(subTab(wrapper, 'off').attributes('disabled')).toBeDefined()
+    })
+
+    it('selecting a sub-tab tells the section, lights it alone, and keeps the panel open', async () => {
+      const wrapper = mountSidebar()
+      await openFilter(wrapper)
+      await subTab(wrapper, 'list').trigger('click')
+
+      expect(airSubTabs.chosen.value).toBe('list')
+      expect(commsSubTabs.chosen.value).toBeNull()
+      expect((wrapper.vm as unknown as SidebarVm).open).toBe(true)
+      const lit = wrapper.findAll('.msb-rail-subbtn.msb-rail-btn-active')
+      expect(lit.map((button) => button.attributes('data-filter-cat'))).toEqual(['list'])
+      expect(subTab(wrapper, 'list').attributes('aria-pressed')).toBe('true')
+      expect(subTab(wrapper, 'map').attributes('aria-pressed')).toBe('false')
     })
 
     it('selecting a sub-tab re-announces the FILTER tab, so the section list refreshes', async () => {
@@ -408,81 +407,65 @@ describe('MapSidebar', () => {
       const record = (event: Event) => announced.push((event as CustomEvent<string>).detail)
       document.addEventListener('msb-tab-switch', record)
       try {
-        await wrapper.find('.msb-rail-subbtn[data-filter-cat="airports"]').trigger('click')
+        await subTab(wrapper, 'list').trigger('click')
       } finally {
         document.removeEventListener('msb-tab-switch', record)
       }
       expect(announced).toEqual(['search'])
     })
 
-    it('selecting a sub-tab sets the air category, highlights it, and keeps the panel open', async () => {
+    it('draws a nested sub-tab as part of its parent, as the section adds and removes it', async () => {
       const wrapper = mountSidebar()
       await openFilter(wrapper)
-      await wrapper.find('.msb-rail-subbtn[data-filter-cat="mil"]').trigger('click')
-      expect(useAirStore().airFilterCategory).toBe('mil')
-      expect((wrapper.vm as unknown as SidebarVm).open).toBe(true)
-      const active = wrapper.find('.msb-rail-subbtn[data-filter-cat="mil"]')
-      expect(active.classes()).toContain('msb-rail-btn-active')
-      expect(active.attributes('aria-pressed')).toBe('true')
-    })
-
-    describe('the three aircraft sub-tabs', () => {
-      it.each([
-        ['aircraft', 'all'],
-        ['civil', 'civil'],
-        ['milAircraft', 'mil'],
-      ] as const)(
-        'the %s tab shows the aircraft list under the %s ADS-B filter',
-        async (subTabId, expectedFilter) => {
-          const wrapper = mountSidebar()
-          await openFilter(wrapper)
-          await wrapper.find(`.msb-rail-subbtn[data-filter-cat="${subTabId}"]`).trigger('click')
-          const airStore = useAirStore()
-          expect(airStore.airFilterCategory).toBe('aircraft')
-          expect(airStore.adsbTypeFilter).toBe(expectedFilter)
-          const active = wrapper.find(`.msb-rail-subbtn[data-filter-cat="${subTabId}"]`)
-          expect(active.classes()).toContain('msb-rail-btn-active')
-          expect(active.attributes('aria-pressed')).toBe('true')
-        },
-      )
-
-      it('lights exactly one aircraft tab at a time', async () => {
-        const wrapper = mountSidebar()
-        await openFilter(wrapper)
-        await wrapper.find('.msb-rail-subbtn[data-filter-cat="civil"]').trigger('click')
-        expect(
-          wrapper.find('.msb-rail-subbtn[data-filter-cat="aircraft"]').classes(),
-        ).not.toContain('msb-rail-btn-active')
-        expect(
-          wrapper.find('.msb-rail-subbtn[data-filter-cat="milAircraft"]').classes(),
-        ).not.toContain('msb-rail-btn-active')
-      })
-
-      it('lights no aircraft tab while a non-aircraft category is chosen', async () => {
-        const wrapper = mountSidebar()
-        await openFilter(wrapper)
-        await wrapper.find('.msb-rail-subbtn[data-filter-cat="airports"]').trigger('click')
-        for (const subTabId of ['aircraft', 'civil', 'milAircraft']) {
-          expect(
-            wrapper.find(`.msb-rail-subbtn[data-filter-cat="${subTabId}"]`).classes(),
-          ).not.toContain('msb-rail-btn-active')
-        }
-      })
+      expect(subTab(wrapper, 'list').classes()).not.toContain('msb-rail-subbtn-nested')
+      await subTab(wrapper, 'list').trigger('click')
+      expect(subTabIds(wrapper)).toEqual(['list', 'list:nested', 'map', 'off'])
+      expect(subTab(wrapper, 'list:nested').classes()).toContain('msb-rail-subbtn-nested')
+      await subTab(wrapper, 'map').trigger('click')
+      expect(subTabIds(wrapper)).toEqual(['list', 'map', 'off'])
     })
 
     it('styles the sub-tabs like the right rail’s accordion sub-buttons', async () => {
       const wrapper = mountSidebar()
       await openFilter(wrapper)
-      const subTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aircraft"]')
-      expect(subTab.classes()).not.toContain('ba-btn--bordered')
-      const subTabStyle = (subTab.element as HTMLElement).style
+      const button = subTab(wrapper, 'list')
+      expect(button.classes()).not.toContain('ba-btn--bordered')
+      const buttonStyle = (button.element as HTMLElement).style
       // The rail's own ground, until selected (.msb-rail-btn-active sets --msb-btn-bg)…
-      expect(subTabStyle.getPropertyValue('--ba-rail-bg')).toBe('var(--msb-btn-bg, none)')
-      expect(subTab.classes()).not.toContain('msb-rail-subbtn-nested')
-      expect(subTabStyle.getPropertyValue('--ba-rail-hover-bg')).toBe('')
-      expect(subTabStyle.getPropertyValue('--ba-rail-transition')).toBe('color 0.15s ease')
+      expect(buttonStyle.getPropertyValue('--ba-rail-bg')).toBe('var(--msb-btn-bg, none)')
+      expect(buttonStyle.getPropertyValue('--ba-rail-hover-bg')).toBe('')
+      expect(buttonStyle.getPropertyValue('--ba-rail-transition')).toBe('color 0.15s ease')
       // …at the rail's default 40px button height (no per-site height override).
-      expect(subTabStyle.getPropertyValue('--ba-rail-height')).toBe('')
+      expect(buttonStyle.getPropertyValue('--ba-rail-height')).toBe('')
+    })
+
+    it('shows no panel beside the rail for a sub-tab without a pane, until another is chosen', async () => {
+      const wrapper = mountSidebar()
+      const state = () => ({
+        panel: !wrapper.get('#map-sidebar').classes().includes('msb-hidden'),
+        body: document.body.hasAttribute('data-sidebar-open'),
+        rail: document.body.hasAttribute('data-sidebar-rail-open'),
+        subTabs: subTabIds(wrapper).length > 0,
+      })
+      const choose = (selector: string) => wrapper.get(selector).trigger('click')
+      await openFilter(wrapper)
+      expect(shownSidebarPane.value).toBe('search')
+
+      await choose('[data-filter-cat="map"]')
+      expect(state()).toEqual({ panel: false, body: false, rail: true, subTabs: true })
+      expect(shownSidebarPane.value).toBeNull()
+
+      // The other tabs still have theirs.
+      await choose('[data-tab="alerts"]')
+      expect(state()).toEqual({ panel: true, body: true, rail: true, subTabs: false })
+      expect(shownSidebarPane.value).toBe('alerts')
+
+      await choose('[data-tab="search"]')
+      await choose('[data-filter-cat="list"]')
+      expect(state()).toEqual({ panel: true, body: true, rail: true, subTabs: true })
+      await choose('[data-tab="search"]')
+      expect(state()).toEqual({ panel: false, body: false, rail: false, subTabs: false })
+      expect(shownSidebarPane.value).toBeNull()
     })
 
     it('clicking the open FILTER tab again closes the drawer and hides the sub-tabs', async () => {
@@ -494,232 +477,17 @@ describe('MapSidebar', () => {
       expect(wrapper.findAll('.msb-rail-subbtn')).toHaveLength(0)
     })
 
-    it('drives the space sub-tabs from the store’s available categories, after ALL SATELLITES', async () => {
-      setPath('/space/')
+    it('swaps to the sub-tabs of the section switched to', async () => {
       const wrapper = mountSidebar()
-      // The domain-changed handler tracks the active domain reactively.
-      document.dispatchEvent(
-        new CustomEvent('sentinel:domain-changed', { detail: { domain: 'space', prev: 'air' } }),
-      )
-      // 'exotic' has no entry in SATELLITE_CATEGORY_SECTION_LABELS, so its sub-tab
-      // must fall back to a titlecased version of the raw category key.
-      useSpaceStore().setSpaceAvailableCategories(['weather', 'navigation', 'exotic'])
       await openFilter(wrapper)
-      const cats = wrapper
-        .findAll('.msb-rail-subbtn')
-        .map((subTab) => subTab.attributes('data-filter-cat'))
-      // ALL SATELLITES leads, as ALL AIRCRAFT does in Air.
-      expect(cats).toEqual(['all', 'weather', 'navigation', 'exotic'])
-      expect(
-        wrapper.find('.msb-rail-subbtn[data-filter-cat="all"]').attributes('data-tooltip'),
-      ).toBe('ALL SATELLITES')
-      const exoticTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="exotic"]')
-      expect(exoticTab.attributes('data-tooltip')).toBe('EXOTIC')
-      await wrapper.find('.msb-rail-subbtn[data-filter-cat="navigation"]').trigger('click')
-      expect(useSpaceStore().spaceFilterCategory).toBe('navigation')
-    })
-
-    it('offers the vessel families as sea sub-tabs and sets the sea category', async () => {
-      setPath('/sea/')
-      const wrapper = mountSidebar()
+      setPath('/comms/')
       document.dispatchEvent(
-        new CustomEvent('sentinel:domain-changed', { detail: { domain: 'sea', prev: 'air' } }),
+        new CustomEvent('sentinel:domain-changed', { detail: { domain: 'comms', prev: 'air' } }),
       )
-      await openFilter(wrapper)
-      const cats = wrapper
-        .findAll('.msb-rail-subbtn')
-        .map((subTab) => subTab.attributes('data-filter-cat'))
-      // Ports are an overlay (Settings > SEA > Map Layers), never a category.
-      expect(cats).toEqual(['all', 'cargo', 'tanker', 'passenger', 'fishing', 'other'])
-      expect(
-        wrapper.find('.msb-rail-subbtn[data-filter-cat="all"]').attributes('data-tooltip'),
-      ).toBe('ALL VESSELS')
-      expect(wrapper.find('.msb-rail-subbtn[data-filter-cat="all"]').classes()).toContain(
-        'msb-rail-btn-active',
-      )
-      await wrapper.find('.msb-rail-subbtn[data-filter-cat="tanker"]').trigger('click')
-      expect(useSeaStore().seaFilterCategory).toBe('tanker')
-      expect(wrapper.find('.msb-rail-subbtn[data-filter-cat="tanker"]').classes()).toContain(
-        'msb-rail-btn-active',
-      )
-    })
-
-    describe('Comms layer sub-tabs', () => {
-      async function openCommsFilter() {
-        setPath('/comms/')
-        const wrapper = mountSidebar()
-        document.dispatchEvent(
-          new CustomEvent('sentinel:domain-changed', { detail: { domain: 'comms', prev: 'air' } }),
-        )
-        await openFilter(wrapper)
-        return wrapper
-      }
-
-      it('offers MESH, APRS then REPEATERS, with every APRS type nested under APRS while APRS is shown', async () => {
-        const wrapper = await openCommsFilter()
-        const shownCategories = () =>
-          wrapper.findAll('.msb-rail-subbtn').map((subTab) => subTab.attributes('data-filter-cat'))
-        expect(shownCategories()).toEqual(['mesh', 'aprs', 'repeaters'])
-
-        vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
-        await wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]').trigger('click')
-        expect(shownCategories()).toEqual([
-          'mesh',
-          'aprs',
-          'aprs:all',
-          'aprs:station',
-          'aprs:weather',
-          'aprs:object',
-          'aprs:telemetry',
-          'repeaters',
-        ])
-        const nestedCategories = wrapper
-          .findAll('.msb-rail-subbtn.msb-rail-subbtn-nested')
-          .map((subTab) => subTab.attributes('data-filter-cat'))
-        expect(nestedCategories).toEqual([
-          'aprs:all',
-          'aprs:station',
-          'aprs:weather',
-          'aprs:object',
-          'aprs:telemetry',
-        ])
-        // Arriving at APRS lights the parent and ALL APRS beneath it.
-        const litCategories = wrapper
-          .findAll('.msb-rail-subbtn.msb-rail-btn-active')
-          .map((subTab) => subTab.attributes('data-filter-cat'))
-        expect(litCategories).toEqual(['aprs', 'aprs:all'])
-      })
-
-      it('shows no count of unread messages, on MESH’s sub-buttons or on FILTER', async () => {
-        vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
-        const wrapper = await openCommsFilter()
-        await wrapper.get('[data-filter-cat="mesh"]').trigger('click')
-        const messages = useMeshMessagesStore()
-        messages.receive([meshMessage(1)], meshSending())
-        messages.messages = [
-          meshMessage(3, { channelName: null, peerPublicKey: ALICE_KEY }),
-          meshMessage(2),
-        ]
-        await flushPromises()
-        expect(messages.conversations.map(messages.unreadIn)).toContain(1)
-        /** A button's accessible name, and any text drawn on it. */
-        const shownOn = (selector: string) => {
-          const button = wrapper.get(selector)
-          return [button.attributes('aria-label'), button.text()]
-        }
-        for (const [kind, label] of [
-          ['channels', 'CHANNELS'],
-          ['direct', 'DIRECT'],
-        ]) {
-          const selector = `[data-filter-cat="mesh:${kind}"]`
-          expect(shownOn(selector)).toEqual([label, ''])
-          expect(wrapper.get(selector).classes()).toContain('msb-rail-subbtn-nested')
-        }
-        expect(await axe(wrapper.element)).toHaveNoViolations()
-        await wrapper.get('[data-tab="alerts"]').trigger('click')
-        expect(shownOn('[data-tab="search"]')).toEqual(['FILTER', ''])
-      })
-
-      it('tells the sections which pane is on screen', async () => {
-        vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
-        const wrapper = await openCommsFilter()
-        const choose = (selector: string) => wrapper.get(selector).trigger('click')
-        expect(shownSidebarPane.value).toBe('search')
-        await choose('[data-filter-cat="mesh"]')
-        expect(shownSidebarPane.value).toBeNull()
-        await choose('[data-filter-cat="mesh:channels"]')
-        expect(shownSidebarPane.value).toBe('search')
-        await choose('[data-tab="alerts"]')
-        expect(shownSidebarPane.value).toBe('alerts')
-        await choose('[data-tab="alerts"]')
-        expect(shownSidebarPane.value).toBeNull()
-      })
-
-      it('shows no panel beside the rail for MESH, which has none, until another is chosen', async () => {
-        vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
-        const wrapper = await openCommsFilter()
-        const state = () => ({
-          panel: !wrapper.get('#map-sidebar').classes().includes('msb-hidden'),
-          body: document.body.hasAttribute('data-sidebar-open'),
-          rail: document.body.hasAttribute('data-sidebar-rail-open'),
-          subTabs: wrapper.findAll('.msb-rail-subbtn').length > 0,
-        })
-        const closed = { panel: false, body: false, rail: false, subTabs: false }
-        const choose = (selector: string) => wrapper.get(selector).trigger('click')
-        await choose('[data-filter-cat="mesh"]')
-        expect(state()).toEqual({ ...closed, rail: true, subTabs: true })
-        // The other tabs still have theirs.
-        await choose('[data-tab="alerts"]')
-        expect(state()).toEqual({ panel: true, body: true, rail: true, subTabs: false })
-        await choose('[data-tab="search"]')
-        await choose('[data-filter-cat="repeaters"]')
-        expect(state()).toEqual({ panel: true, body: true, rail: true, subTabs: true })
-        await choose('[data-tab="search"]')
-        expect(state()).toEqual(closed)
-      })
-
-      it('keeps APRS usable while no receiver is designated, as AIR does', async () => {
-        // The map's notice explains the missing SDR; the rail neither disables
-        // the button nor relabels it.
-        const wrapper = await openCommsFilter()
-        const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
-        expect(aprsTab.attributes('disabled')).toBeUndefined()
-        expect(aprsTab.attributes('data-tooltip')).toBe('APRS')
-      })
-
-      it('folds the APRS types when APRS is clicked a second time', async () => {
-        vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
-        const wrapper = await openCommsFilter()
-        const aprs = () => wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
-        const weather = () => wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]')
-
-        await aprs().trigger('click')
-        expect(weather().exists()).toBe(true)
-        await aprs().trigger('click')
-        expect(weather().exists()).toBe(false)
-        expect(aprs().classes()).toContain('msb-rail-btn-active')
-      })
-
-      it('keeps APRS enabled once a radio is designated as the APRS receiver', async () => {
-        useSettingsStore().setSetting('comms', 'aprsSdrRadioId', 4)
-        const wrapper = await openCommsFilter()
-        const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
-        expect(aprsTab.attributes('disabled')).toBeUndefined()
-        expect(aprsTab.attributes('data-tooltip')).toBe('APRS')
-      })
-
-      it('makes the clicked tab the one layer the map draws, and saves it at once', async () => {
-        const putSpy = vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
-        const wrapper = await openCommsFilter()
-        const commsStore = useCommsStore()
-
-        // The types open once APRS is picked.
-        await wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]').trigger('click')
-        await wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]').trigger('click')
-        expect(commsStore.activeLayer).toBe('aprs')
-        expect(commsStore.aprsCategory).toBe('weather')
-        expect(putSpy).toHaveBeenLastCalledWith('comms', 'defaultLayers', ['aprs'])
-        expect(
-          wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]').classes(),
-        ).toContain('msb-rail-btn-active')
-
-        await wrapper.find('.msb-rail-subbtn[data-filter-cat="repeaters"]').trigger('click')
-        expect(commsStore.activeLayer).toBe('repeaters')
-        expect(putSpy).toHaveBeenLastCalledWith('comms', 'defaultLayers', ['repeaters'])
-        // Single-select: APRS goes dark and its types fold away.
-        expect(wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]').classes()).not.toContain(
-          'msb-rail-btn-active',
-        )
-        expect(wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]').exists()).toBe(
-          false,
-        )
-      })
-
-      it('lights no tab while every layer is off', async () => {
-        const wrapper = await openCommsFilter()
-        expect(useCommsStore().activeLayer).toBe(null)
-        expect(wrapper.findAll('.msb-rail-subbtn.msb-rail-btn-active')).toHaveLength(0)
-      })
+      await flushPromises()
+      await subTab(wrapper, 'list').trigger('click')
+      expect(commsSubTabs.chosen.value).toBe('list')
+      expect(airSubTabs.chosen.value).toBeNull()
     })
 
     it('shows no sub-tabs on a domain that has none', async () => {

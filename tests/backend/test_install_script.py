@@ -47,7 +47,10 @@ def test_help_prints_the_usage(option: str) -> None:
 @pytest.mark.parametrize(
     ("arguments", "message"),
     [
-        (["--decoders", "aprs,sonar"], "unknown decoder: sonar (choose from: aprs ais adsb voice, all, none)"),
+        (
+            ["--decoders", "aprs,sonar"],
+            "unknown decoder: sonar (choose from: aprs ais adsb voice, all, none)",
+        ),
         (["--decoders=readsb"], "unknown decoder: readsb"),
         (["--decoders"], "--decoders needs a list"),
         (["--user", "Bad User"], "is not a plain account name"),
@@ -55,7 +58,9 @@ def test_help_prints_the_usage(option: str) -> None:
         (["--reuse-options", "--force"], "--reuse-options must be the only option"),
     ],
 )
-def test_refuses_bad_options_before_doing_anything(arguments: list[str], message: str) -> None:
+def test_refuses_bad_options_before_doing_anything(
+    arguments: list[str], message: str
+) -> None:
     result = run_install(*arguments)
 
     assert result.returncode == 1

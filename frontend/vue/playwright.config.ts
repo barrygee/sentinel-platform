@@ -7,7 +7,7 @@ import { defineConfig, devices } from '@playwright/test'
  * contrast and target size (2.5.8) among them.
  *
  * Where the app is served:
- *  - Default: a `vite preview` of the committed SPA bundle (`frontend/spa-dist`),
+ *  - Default: a `vite preview` of the built SPA bundle (`frontend/spa-dist`, git-ignored),
  *    started automatically below. This is self-contained — it needs no Python
  *    backend — and is enough for the structural a11y audit (landmarks,
  *    headings, names/roles, focus, contrast, target size are all client-rendered).
@@ -45,8 +45,8 @@ export default defineConfig({
   webServer: usesExternalServer
     ? undefined
     : {
-        // Serve the committed SPA bundle (what production serves). Fast to start;
-        // run `npm run build` first if you've changed source since the last build.
+        // Serve the built SPA bundle (what production serves): run
+        // `npm run build` first.
         command: 'npm run preview -- --port 4173 --strictPort',
         url: baseURL,
         reuseExistingServer: !process.env.CI,

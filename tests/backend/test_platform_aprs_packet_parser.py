@@ -27,6 +27,8 @@ def test_reads_an_item_report_which_aprslib_itself_rejects():
     assert event["longitude"] == pytest.approx(-0.1)
 
 
-@pytest.mark.parametrize("packet", ["", "garbage", "G4TLM>APRS", "G4TLM>APRS:!not a position"])
+@pytest.mark.parametrize(
+    "packet", ["", "garbage", "G4TLM>APRS", "G4TLM>APRS:!not a position"]
+)
 def test_an_unreadable_packet_gives_nothing(packet):
     assert parse_aprs_packet(packet) is None

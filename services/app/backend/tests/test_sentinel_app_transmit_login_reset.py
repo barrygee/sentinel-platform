@@ -1,4 +1,4 @@
-"""`sentinel reset-transmit-login` (`sentinel_app.transmit_login_reset`), against the mesh's real table."""
+"""`sentinel reset-transmit-login` (`sentinel_app.transmit_login_reset`), against a copy of the mesh's table (the mesh code is in Comms)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,6 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
-from sentinel_meshcore.store.tables import MeshSendingLogin
-from sqlalchemy import create_engine
 
 from sentinel_app import transmit_login_reset
 from sentinel_app.native_paths import NativeAppPaths
@@ -24,9 +22,10 @@ def paths(tmp_path: Path) -> NativeAppPaths:
 def make_database(paths: NativeAppPaths, with_table: bool = True, with_login: bool = True) -> None:
     paths.database.parent.mkdir(parents=True, exist_ok=True)
     if with_table:
-        engine = create_engine(f"sqlite:///{paths.database}")
-        MeshSendingLogin.__table__.create(engine)
-        engine.dispose()
+        with closing(sqlite3.connect(paths.database)) as connection, connection:
+            connection.execute(
+                "CREATE TABLE mesh_sending_login (id INTEGER PRIMARY KEY, username TEXT, salt TEXT, password_hash TEXT)"
+            )
     else:
         paths.database.write_bytes(b"")
     if with_login:

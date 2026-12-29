@@ -1,8 +1,6 @@
-import { test, expect, type Page } from '@playwright/test'
-import sdrRadios from './fixtures/sdr-radios.json' with { type: 'json' }
+import { test, expect } from '@playwright/test'
 import { waitForShellHydration } from './support/hydrationGate'
-import AxeBuilder from '@axe-core/playwright'
-import { openSettingsGroup, openSettingsGroups } from './support/settingsGroups'
+import { openSettingsGroup } from './support/settingsGroups'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 
@@ -11,13 +9,6 @@ import { clearPersistedState } from './support/seedStore'
  * navigation, search filtering, and no-pending-changes state.
  */
 
-/** The Settings card titled exactly `title` (descriptions can name other settings). */
-function settingCard(page: Page, title: string) {
-  return page
-    .locator('#settings-body .settings-item')
-    .filter({ has: page.locator('.settings-item-label', { hasText: new RegExp(`^${title}$`) }) })
-}
-
 test.describe('Settings panel', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
@@ -25,7 +16,7 @@ test.describe('Settings panel', () => {
   })
 
   test('Settings button opens the settings dialog', async ({ page }) => {
-    await page.goto('/air/')
+    await page.goto('/')
     await waitForShellHydration(page)
 
     await page.getByRole('button', { name: /^settings$/i }).click()
@@ -35,7 +26,7 @@ test.describe('Settings panel', () => {
   })
 
   test('Escape key closes the settings dialog', async ({ page }) => {
-    await page.goto('/air/')
+    await page.goto('/')
     await waitForShellHydration(page)
 
     await page.getByRole('button', { name: /^settings$/i }).click()
@@ -45,17 +36,16 @@ test.describe('Settings panel', () => {
     await expect(page.locator('[role="dialog"]')).not.toBeVisible()
   })
 
-  test('settings dialog has 6 section nav items', async ({ page }) => {
-    await page.goto('/air/')
+  test('settings dialog has a nav item per page', async ({ page }) => {
+    await page.goto('/')
     await waitForShellHydration(page)
 
     await page.getByRole('button', { name: /^settings$/i }).click()
     await expect(page.locator('[role="dialog"]')).toBeVisible()
 
-    // Sections: App Settings, AIR, SPACE, SEA, COMMS, SDR. SDR Manager has no
-    // page of its own in the full app: its cards are on SDR.
+    // App Settings, and SDR for the radio hub's and SDR Managers' cards.
     const navItems = page.locator('#settings-sidebar button.settings-nav-item')
-    await expect(navItems).toHaveCount(6)
+    await expect(navItems).toHaveCount(2)
     // The guide is no longer offered in the Settings nav (it opens by URL).
     await expect(
       page.locator('#settings-sidebar').getByRole('link', { name: 'Getting started' }),
@@ -63,21 +53,21 @@ test.describe('Settings panel', () => {
   })
 
   test('clicking a section nav item updates the section heading', async ({ page }) => {
-    await page.goto('/air/')
+    await page.goto('/')
     await waitForShellHydration(page)
 
     await page.getByRole('button', { name: /^settings$/i }).click()
     await expect(page.locator('[role="dialog"]')).toBeVisible()
 
-    // Click the AIR section by its visible name in the nav.
+    // Click the SDR page by its visible name in the nav.
     await page
-      .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("AIR"))')
+      .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("SDR"))')
       .click()
-    await expect(page.locator('#settings-section-heading')).toHaveText(/air/i)
+    await expect(page.locator('#settings-section-heading')).toHaveText(/sdr/i)
   })
 
   test('search input filters settings rows', async ({ page }) => {
-    await page.goto('/air/')
+    await page.goto('/')
     await waitForShellHydration(page)
 
     await page.getByRole('button', { name: /^settings$/i }).click()
@@ -91,7 +81,7 @@ test.describe('Settings panel', () => {
   })
 
   test('search with no match shows "No results found"', async ({ page }) => {
-    await page.goto('/air/')
+    await page.goto('/')
     await waitForShellHydration(page)
 
     await page.getByRole('button', { name: /^settings$/i }).click()
@@ -105,7 +95,7 @@ test.describe('Settings panel', () => {
   })
 
   test('clear search button clears the search input', async ({ page }) => {
-    await page.goto('/air/')
+    await page.goto('/')
     await waitForShellHydration(page)
 
     await page.getByRole('button', { name: /^settings$/i }).click()
@@ -121,186 +111,8 @@ test.describe('Settings panel', () => {
     await expect(searchInput).toHaveValue('')
   })
 
-  test('custom checkboxes are keyboard-focusable and Space-operable', async ({ page }) => {
-    // Regression guard for the BaseCheckbox a11y fix (WCAG 2.1.1): the native
-    // input is visually hidden, NOT display:none, so it must take keyboard
-    // focus and toggle with Space like any native checkbox.
-    await page.goto('/air/')
-    await waitForShellHydration(page)
-
-    await page.getByRole('button', { name: /^settings$/i }).click()
-    await expect(page.locator('[role="dialog"]')).toBeVisible()
-
-    const searchInput = page.getByRole('textbox', { name: /search all settings/i })
-    await searchInput.fill('Aircraft Label Fields')
-
-    const checkbox = page.getByRole('checkbox', { name: 'Callsign — civil' })
-    const initiallyChecked = await checkbox.isChecked()
-
-    await checkbox.focus()
-    await expect(checkbox).toBeFocused()
-    await page.keyboard.press('Space')
-
-    await expect(checkbox).toBeChecked({ checked: !initiallyChecked })
-  })
-
-  // Regression: the picker sits inside a settings-datasource-row, whose hidden
-  // overflow once clipped the absolutely positioned option list to the row's
-  // own height — the dropdown reported itself open but nothing could be
-  // chosen, so the APRS layer could never be enabled. Only a real layout shows
-  // the clipping, hence an e2e check rather than a unit test.
-  test('COMMS › APRS SDR picker drops its radio options into view', async ({ page }) => {
-    await page.route('/api/sdr/radios', (route) => {
-      void route.fulfill({ contentType: 'application/json', body: JSON.stringify(sdrRadios) })
-    })
-    await page.goto('/comms/')
-    await waitForShellHydration(page)
-
-    await page.getByRole('button', { name: /^settings$/i }).click()
-    await page
-      .locator(
-        '#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("COMMS"))',
-      )
-      .click()
-    await expect(page.locator('#settings-section-heading')).toHaveText(/comms/i)
-    await page.locator('.settings-nav').getByRole('link', { name: 'APRS' }).click()
-    await expect(page.locator('#settings-section-heading')).toHaveText('COMMS › APRS')
-    await openSettingsGroups(page)
-
-    const trigger = page.getByRole('combobox', { name: 'APRS receive SDR' })
-    await expect(trigger).toContainText(/not set/i)
-    await trigger.click()
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-
-    const option = page.getByRole('listbox', { name: 'APRS receive SDR' }).getByRole('option', {
-      name: /RTL-SDR v3/i,
-    })
-    // `toBeVisible` passes for an element clipped by an ancestor's overflow, so
-    // check the option actually receives the pointer at its own centre.
-    await expect(option).toBeVisible()
-    const box = await option.boundingBox()
-    expect(box).not.toBeNull()
-    const hit = await page.evaluate(
-      ([x, y]) => document.elementFromPoint(x, y)?.closest('[role="option"]')?.textContent ?? '',
-      [box!.x + box!.width / 2, box!.y + box!.height / 2],
-    )
-    expect(hit).toMatch(/RTL-SDR v3/i)
-  })
-
-  for (const [device, width] of [
-    ['a desktop', 1280],
-    ['a phone', 375],
-  ] as const) {
-    test(`COMMS shows one page at a time on ${device}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 })
-      await page.goto('/settings/comms')
-      const cards = page.locator('#settings-panel .settings-group-card:visible')
-      await expect(cards.locator('h3')).toHaveText([
-        'COMPANION RADIO',
-        'TRANSMIT',
-        'CHANNELS & SCOPES',
-        'MQTT BROKERS',
-        'MAP & HISTORY',
-      ])
-      await openSettingsGroups(page)
-      const mesh = await new AxeBuilder({ page }).include('#settings-panel').analyze()
-      expect(mesh.violations).toEqual([])
-
-      // By role, so a list hidden at this width doesn't count.
-      await page.getByRole('link', { name: 'REPEATERS' }).click()
-      await expect(page.locator('#settings-section-heading')).toHaveText('COMMS › REPEATERS')
-      await expect(cards).toHaveCount(1)
-      await expect(page.getByText('Update Repeater List')).toBeVisible()
-      const repeaters = await new AxeBuilder({ page }).include('#settings-panel').analyze()
-      expect(repeaters.violations).toEqual([])
-    })
-  }
-
-  test('AIR shows its SDR settings, with no online data source', async ({ page }) => {
-    await page.goto('/air/')
-    await waitForShellHydration(page)
-    await page.getByRole('button', { name: /^settings$/i }).click()
-    await page
-      .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("AIR"))')
-      .click()
-    await openSettingsGroups(page)
-    const offGridSdr = settingCard(page, 'ADS-B SDR')
-    await expect(offGridSdr).toBeVisible()
-    await expect(settingCard(page, 'Data Source')).toHaveCount(0)
-  })
-
-  test('SEA shows its SDR setting, with no online data source', async ({ page }) => {
-    await page.goto('/sea/')
-    await waitForShellHydration(page)
-    await page.getByRole('button', { name: /^settings$/i }).click()
-    await page
-      .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("SEA"))')
-      .click()
-    await openSettingsGroups(page)
-    const offGridSdr = settingCard(page, 'AIS SDR')
-    await expect(offGridSdr).toBeVisible()
-    await expect(settingCard(page, 'Data Source')).toHaveCount(0)
-  })
-
-  test('SPACE shows both ways to import TLEs', async ({ page }) => {
-    await page.goto('/space/')
-    await waitForShellHydration(page)
-    await page.getByRole('button', { name: /^settings$/i }).click()
-    await page
-      .locator(
-        '#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("SPACE"))',
-      )
-      .click()
-    await openSettingsGroups(page)
-    await expect(settingCard(page, 'TLE Import')).toBeVisible()
-    await expect(settingCard(page, 'Data Source')).toBeVisible()
-    await expect(settingCard(page, 'TLE Database')).toBeVisible()
-  })
-
-  test('SPACE TLE category menu paints above the TLE row beneath it', async ({ page }) => {
-    await page.goto('/space/')
-    await waitForShellHydration(page)
-    await page.getByRole('button', { name: /^settings$/i }).click()
-    await page
-      .locator(
-        '#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("SPACE"))',
-      )
-      .click()
-    await expect(page.locator('#settings-section-heading')).toHaveText(/space/i)
-    await openSettingsGroups(page)
-
-    // Each TLE category row is its own stacking context, so without the fix the
-    // next TLE row down paints over the first row's open menu.
-    const firstTrigger = page.locator('.tle-cat-row-ctrl .settings-dropdown-trigger').first()
-    await firstTrigger.scrollIntoViewIfNeeded()
-    await firstTrigger.click()
-    const openMenu = page.locator('.tle-cat-row-ctrl .settings-dropdown-menu--open')
-    await expect(openMenu).toBeVisible()
-    // The whole menu must be on screen for elementFromPoint to see it.
-    await openMenu.evaluate((menu) => menu.scrollIntoView({ block: 'center' }))
-
-    // The open menu must be the topmost thing across its whole visible box:
-    // nothing later in the panel (the next card, group heading or TLE row)
-    // may paint over it. Points down the menu's
-    // own box are sampled, not each option, because the list scrolls inside
-    // the menu and its last options sit below that box until scrolled to.
-    const coveredPoints = await openMenu.evaluate((menu) => {
-      const box = menu.getBoundingClientRect()
-      const samples = [0.1, 0.3, 0.5, 0.7, 0.9].flatMap((down) =>
-        [0.2, 0.8].map((across) => ({
-          x: box.left + box.width * across,
-          y: box.top + box.height * down,
-        })),
-      )
-      return samples
-        .filter(({ x, y }) => !menu.contains(document.elementFromPoint(x, y)))
-        .map(({ x, y }) => `${Math.round(x)},${Math.round(y)}`)
-    })
-    expect(coveredPoints).toEqual([])
-  })
-
   test('settings footer shows "NO CHANGES" when no edits are pending', async ({ page }) => {
-    await page.goto('/air/')
+    await page.goto('/')
     await waitForShellHydration(page)
 
     await page.getByRole('button', { name: /^settings$/i }).click()

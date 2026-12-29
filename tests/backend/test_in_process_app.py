@@ -8,9 +8,7 @@ must build exactly what core plus every section and the radio hub would serve
 from __future__ import annotations
 
 import pytest
-from sentinel_air import module as air_module
 from sentinel_radio import module as radio_module
-from sentinel_sdr import module as sdr_module
 
 from backend.core.app import CORE_LIFECYCLES
 from backend.core.service_registry import ServiceRegistry
@@ -37,11 +35,6 @@ def test_registers_every_hosted_service_as_core_in_manifest_order(fresh_registry
 
     registered = fresh_registry.services()
     assert [service.manifest.id for service in registered] == [
-        "air",
-        "space",
-        "sea",
-        "comms",
-        "sdr",
         "docs",
         "radio",
         "sdr-manager-remote",
@@ -67,8 +60,8 @@ def test_builds_core_with_every_router_lifecycle_and_the_section_remotes(
         "routers": in_process_routers(),
         "lifecycles": IN_PROCESS_LIFECYCLES,
         "serve_section_remotes": True,
-        # Every component runs, so no remote is withheld.
-        "withheld_section_remotes": frozenset(),
+        # No section is installed here, so theirs are withheld.
+        "withheld_section_remotes": {"air", "space", "sea", "comms", "sdr"},
     }
 
 
@@ -82,16 +75,11 @@ def test_serves_every_hosted_route_and_the_section_remotes(fresh_registry):
     assert "/remotes" in paths
 
 
-def test_runs_core_first_then_every_section_and_the_hub():
+def test_runs_core_first_then_the_hub():
     assert IN_PROCESS_LIFECYCLES[: len(CORE_LIFECYCLES)] == CORE_LIFECYCLES
-    assert sdr_module.lifecycle in IN_PROCESS_LIFECYCLES
     assert radio_module.lifecycle in IN_PROCESS_LIFECYCLES
-    # Air asks the hub where the receiver is, so the hub starts first.
-    assert IN_PROCESS_LIFECYCLES.index(
-        radio_module.lifecycle
-    ) < IN_PROCESS_LIFECYCLES.index(air_module.lifecycle)
 
 
 def test_hosts_one_manifest_per_service():
     ids = [manifest.id for manifest in IN_PROCESS_MANIFESTS]
-    assert len(ids) == len(set(ids)) == 8
+    assert len(ids) == len(set(ids)) == 3

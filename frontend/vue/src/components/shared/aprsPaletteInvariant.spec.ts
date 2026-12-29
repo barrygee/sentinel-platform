@@ -1,18 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect } from 'vitest'
-import { APRS_BADGE_BACKGROUND } from '@sentinel/section-comms/constants/aprs'
 
 /**
- * Cross-file invariant for the Comms section's APRS label palette that no
- * component test can see — the same guard `assets/designTokens.spec.ts`
- * provides for the button grey and the logo mark. It lives in the SPA because
- * it reads the shell's sidebar and template.css.
- *
- * Marker elements are handed to MapLibre and live outside the Vue tree, so they
- * cannot read a CSS custom property; the values are duplicated out of
- * necessity. Recolour one side without the other and this goes red.
+ * The shell's half of the Comms APRS label palette. Marker elements live
+ * outside the Vue tree and cannot read a CSS custom property, so Comms repeats
+ * this colour in `APRS_BADGE_BACKGROUND`. Change it here and Comms must follow.
  */
+const APRS_BADGE_BACKGROUND = '#15171d'
+
 describe('APRS label palette', () => {
   it('matches the sidebar list background it is meant to sit with', () => {
     const sidebarCss = readFileSync(

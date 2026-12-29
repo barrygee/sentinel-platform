@@ -107,16 +107,17 @@ test.describe('Settings JSON editor', () => {
     // "depends on UNKNOWN service ICodeLensCache" on every mouse move.
     const pageErrors: string[] = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
-    await page.route('**/api/sdr/data/bandplan', (route) => route.fulfill({ json: [] }))
+    await page.route('**/api/sdr-manager/local/config', (route) =>
+      route.fulfill({ json: { version: 1, devices: [] } }),
+    )
     await openConfigEditor(page)
     // The failure needed a second editor: the first one sets Monaco's services
     // up before the JSON support finishes loading, and an editor opened after it
     // used features whose services were never set up. The settings file stays
-    // mounted once opened, so the second is SDR's Band Plan, found by search.
+    // mounted once opened, so the second is this machine's SDR Manager file.
     await page.waitForTimeout(1500)
-    await page.getByRole('textbox', { name: 'Search all settings' }).fill('band plan json')
-    const card = page.locator('.settings-item', { hasText: 'Band Plan (JSON)' })
-    await card.getByRole('button', { name: 'EDIT', exact: true }).click()
+    await page.getByRole('button', { name: 'SDR Manager Settings File' }).click()
+    const card = page.locator('.settings-item', { hasText: 'SDR Manager Settings File' })
     await expect(card.locator('.json-code-editor .monaco-editor')).toBeVisible({ timeout: 20_000 })
     const box = (await card.locator('.view-lines').boundingBox())!
     for (let step = 0; step <= 10; step++)

@@ -141,7 +141,7 @@ class TestLoadApp:
 
         paths = {route.path for route in artifacts.build_combined_app().routes}
 
-        assert {"/health", "/api/space/iss", "/api/documentation/guides"} <= paths
+        assert {"/health", "/api/sdr/radios", "/api/documentation/guides"} <= paths
 
 
 @pytest.fixture

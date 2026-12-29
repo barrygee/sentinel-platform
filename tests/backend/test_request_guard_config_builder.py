@@ -238,7 +238,9 @@ class TestBuildSecurityConfig:
         ).custom_response_modifier is (hooks.json_error_responses)
 
     def test_bans_and_limits_stay_in_this_processs_memory(self) -> None:
-        assert build_security_config(profile(), service_name="core").enable_redis is False
+        assert (
+            build_security_config(profile(), service_name="core").enable_redis is False
+        )
 
     def test_the_hosted_agent_stays_off_without_a_key(self) -> None:
         config = build_security_config(profile(), service_name="core")

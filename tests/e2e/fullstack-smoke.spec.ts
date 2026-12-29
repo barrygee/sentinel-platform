@@ -17,42 +17,25 @@ import { isSdrManagerLocalOnly } from './support/appMode';
  * Test inventory:
  *   1. Health check — FastAPI /health responds before any browser test runs.
  *   2. SPA serving — GET / returns index.html; Vue shell hydrates.
- *   3. vue-router deep link — /space/ served by catch-all renders the Space view.
- *   4. Settings persistence round-trip — PUT /api/settings, reload, value
+ *   3. Settings persistence round-trip — PUT /api/settings, reload, value
  *      comes back from SQLite (not localStorage).
- *   5. SDR radio CRUD round-trip — POST /api/sdr/radios, reload, still there,
- *      DELETE /api/sdr/radios/{id}, reload, gone.
- *   6. SDR frequency group CRUD — POST /api/sdr/groups, reload, still there,
- *      DELETE /api/sdr/groups/{id}, reload, gone.
- *   7. Seeded SDR band plan — startup seeder wrote the band plan from
- *      backend/data/sdr_bandplan.json into the real DB.
- *   8. Manual TLE entry — POST /api/space/tle/manual, then /api/space/tle/list
- *      confirms the satellite is stored (no internet required).
+ *   4. SDR radio CRUD round-trip — POST /api/sdr/radios, still there,
+ *      DELETE /api/sdr/radios/{id}, gone.
+ *
+ * What a section adds is tested in its own app; several together, in the suite.
  */
 
-// The native-smoke CI job also runs this suite against a stack with no Space
-// deployed (SENTINEL_E2E_SECTIONS, see section-deployment.spec.ts); the
-// Space-specific checks below are skipped there, and that suite checks Space is
-// cleanly absent instead.
-const spaceIsAbsent = !isDeployed('space');
 // Radios belong to the radio hub (P6.5); a stack without one has no radio API.
 const radioHubIsAbsent = !isDeployed('radio');
-// Frequency groups and the band plan are the SDR section's (P6.6).
-const sdrIsAbsent = !isDeployed('sdr');
 
 // Every check here drives the map app; SDR Manager-only mode has none (the
 // front door smoke checks what that mode serves).
 test.skip(isSdrManagerLocalOnly, 'SDR Manager-only mode has no map app');
 
-// ---------------------------------------------------------------------------
-// Helper: wait for the Vue shell to hydrate (Domains nav present)
-// ---------------------------------------------------------------------------
-
-/** Waits until the Vue shell is fully mounted and the router has settled. */
+/** Waits until the Vue shell is fully mounted (its footer is up) and the router has settled. */
 async function waitForShellHydration(page: Page): Promise<void> {
-    await expect(page.getByRole('navigation', { name: /domains/i })).toBeVisible({
-        timeout: 15_000,
-    });
+    // Not the section nav: an install with no section has none.
+    await expect(page.locator('#settings-btn')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('main#main')).toBeAttached();
 }
 
@@ -84,47 +67,12 @@ test('FastAPI serves the SPA bundle and the Vue shell hydrates on /', async ({ p
     await page.goto('/');
     await waitForShellHydration(page);
 
-    // The Domains nav is rendered by App.vue once the router has resolved — a
-    // reliable signal that Vue mounted and at least one API call (settings) returned.
-    const domainsNav = page.getByRole('navigation', { name: /domains/i });
-    await expect(domainsNav).toBeVisible();
-
-    // Air and Space domain links must be present. Checking two is enough to
-    // prove the nav rendered — the full domain-link suite is covered by the
-    // mocked UI suite in frontend/vue/e2e/.
-    if (isDeployed('air')) {
-        await expect(domainsNav.getByRole('link', { name: /air/i })).toBeAttached();
-    }
-    if (!spaceIsAbsent) {
-        await expect(domainsNav.getByRole('link', { name: /space/i })).toBeAttached();
-    }
+    // With no section installed, the page says so rather than redirecting to one.
+    await expect(page.locator('main#main').getByRole('heading', { level: 1 })).toBeVisible();
 });
 
 // ---------------------------------------------------------------------------
-// Test 3 — vue-router deep link served by the SPA catch-all
-// ---------------------------------------------------------------------------
-
-test('vue-router deep link /space/ is served by catch-all and renders the Space view', async ({
-    page,
-}) => {
-    test.skip(spaceIsAbsent, 'Space is not deployed');
-    // /space/ is a client-side route; the FastAPI catch-all returns index.html
-    // for it so Vue Router can take over. A 404 or raw JSON would mean the
-    // catch-all is broken or something ahead of it matched first.
-    await page.goto('/space/');
-    await waitForShellHydration(page);
-
-    // The Space domain link should be aria-current="page" once the router settles.
-    const domainNav = page.getByRole('navigation', { name: /domains/i });
-    await expect(domainNav.getByRole('link', { name: /space/i })).toHaveAttribute(
-        'aria-current',
-        'page',
-        { timeout: 10_000 },
-    );
-});
-
-// ---------------------------------------------------------------------------
-// Test 4 — Settings persistence round-trip through the real API + SQLite
+// Test 3 — Settings persistence round-trip through the real API + SQLite
 // ---------------------------------------------------------------------------
 
 test('PUT /api/settings persists to SQLite and survives a full page reload', async ({
@@ -166,7 +114,7 @@ test('PUT /api/settings persists to SQLite and survives a full page reload', asy
 });
 
 // ---------------------------------------------------------------------------
-// Test 5 — SDR radio CRUD round-trip through the real API + SQLite
+// Test 4 — SDR radio CRUD round-trip through the real API + SQLite
 // ---------------------------------------------------------------------------
 
 test('SDR radio can be created via POST, survives a server restart (reload), and is deleted cleanly', async ({
@@ -208,124 +156,4 @@ test('SDR radio can be created via POST, survives a server restart (reload), and
     expect(listAfterDelete.status()).toBe(200);
     const radiosAfterDelete = await listAfterDelete.json();
     expect(radiosAfterDelete.some((radio: { id: number }) => radio.id === radioId)).toBe(false);
-});
-
-// ---------------------------------------------------------------------------
-// Test 6 — SDR frequency group CRUD round-trip
-// ---------------------------------------------------------------------------
-
-test('SDR frequency group can be created, persists across a GET, and is deleted cleanly', async ({
-    request,
-}) => {
-    test.skip(sdrIsAbsent, 'The SDR section is not deployed');
-
-    // Create a group via the real API. The slug is derived from the name
-    // server-side, stored in SQLite, and returned in the response.
-    const createResponse = await request.post('/api/sdr/groups', {
-        data: { name: 'E2E Smoke Group', color: '#00ff99', sort_order: 99 },
-        headers: { 'Content-Type': 'application/json' },
-    });
-    expect(createResponse.status()).toBe(201);
-
-    const createdGroup = await createResponse.json();
-    expect(createdGroup.name).toBe('E2E Smoke Group');
-    expect(typeof createdGroup.id).toBe('number');
-    // The slug must be present — it is the rename-stable key used by frequencies.
-    expect(typeof createdGroup.slug).toBe('string');
-    expect(createdGroup.slug.length).toBeGreaterThan(0);
-
-    const groupId = createdGroup.id as number;
-
-    // Verify the group appears in the list endpoint.
-    const listAfterCreate = await request.get('/api/sdr/groups');
-    expect(listAfterCreate.status()).toBe(200);
-    const groupsAfterCreate = await listAfterCreate.json();
-    expect(groupsAfterCreate.some((grp: { id: number }) => grp.id === groupId)).toBe(true);
-
-    // Delete the group.
-    const deleteResponse = await request.delete(`/api/sdr/groups/${groupId}`);
-    expect(deleteResponse.status()).toBe(204);
-
-    // Confirm it is gone.
-    const listAfterDelete = await request.get('/api/sdr/groups');
-    const groupsAfterDelete = await listAfterDelete.json();
-    expect(groupsAfterDelete.some((grp: { id: number }) => grp.id === groupId)).toBe(false);
-});
-
-// ---------------------------------------------------------------------------
-// Test 7 — Seeded SDR band plan present after startup
-// ---------------------------------------------------------------------------
-
-test('startup seeder populates the SDR band plan from backend/data/sdr_bandplan.json', async ({
-    request,
-}) => {
-    test.skip(sdrIsAbsent, 'The SDR section is not deployed');
-
-    // The SDR module's prepare step seeds UserSettings(sdr.bandPlan) from the
-    // tracked backend/data/sdr_bandplan.json on a fresh install. (The frequency
-    // catalogue is NOT seeded: since #146 sdr_frequencies.json is runtime-owned
-    // and git-ignored, so a fresh install starts with no frequencies.) If the
-    // seeder is broken, this endpoint returns an empty band plan.
-    const response = await request.get('/api/sdr/data/bandplan');
-    expect(response.status()).toBe(200);
-
-    const body = (await response.json()) as {
-        bandPlan: { name: string; startHz: number; endHz: number }[];
-    };
-    expect(Array.isArray(body.bandPlan)).toBe(true);
-    expect(body.bandPlan.length).toBeGreaterThan(0);
-
-    // The first band in the seed file is Longwave; check the shape and that
-    // every band is a real, ordered range.
-    expect(body.bandPlan[0]?.name).toBe('Longwave');
-    for (const band of body.bandPlan) {
-        expect(typeof band.name).toBe('string');
-        expect(band.endHz).toBeGreaterThan(band.startHz);
-    }
-});
-
-// ---------------------------------------------------------------------------
-// Test 8 — Manual TLE entry round-trip (no internet required)
-// ---------------------------------------------------------------------------
-
-test('POST /api/space/tle/manual stores a satellite and it appears in /api/space/tle/list', async ({
-    request,
-}) => {
-    test.skip(spaceIsAbsent, 'Space is not deployed');
-    // A historical ISS TLE (NORAD 25544, epoch 2008-264) with verified SGP4-
-    // valid checksums. Using a historical TLE is fine — we only care that the
-    // backend parses, validates, and stores it; no propagation happens here.
-    //
-    // Category 'space_station' is one of the valid values defined in
-    // backend/services/tle.py _CATEGORY_PRIORITY. 'stations' is NOT valid.
-    const issName = 'ISS (ZARYA)';
-    const tleLine1 = '1 25544U 98067A   08264.51782528 -.00002182  00000-0 -11606-4 0  2927';
-    const tleLine2 = '2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.72125391563537';
-    const tleText = `${issName}\n${tleLine1}\n${tleLine2}`;
-
-    const storeResponse = await request.post('/api/space/tle/manual', {
-        data: { text: tleText, category: 'space_station' },
-        headers: { 'Content-Type': 'application/json' },
-    });
-    expect(storeResponse.status()).toBe(200);
-
-    const storeBody = await storeResponse.json();
-    // The endpoint returns { inserted, updated, total }. On a fresh ephemeral
-    // DB the ISS entry will be inserted; on a re-run it may be updated. Either
-    // means the round-trip through the real DB succeeded.
-    expect(storeBody).toMatchObject({ total: 1 });
-    expect(storeBody.inserted + storeBody.updated).toBe(1);
-
-    // Verify the satellite is now in the TLE catalogue list.
-    const listResponse = await request.get('/api/space/tle/list');
-    expect(listResponse.status()).toBe(200);
-    const listBody = await listResponse.json();
-    expect(Array.isArray(listBody.satellites)).toBe(true);
-
-    const storedSatellite = listBody.satellites.find(
-        (satellite: { norad_id: string }) => satellite.norad_id === '25544',
-    );
-    expect(storedSatellite).toBeDefined();
-    expect(storedSatellite?.name).toBe(issName);
-    expect(storedSatellite?.category).toBe('space_station');
 });

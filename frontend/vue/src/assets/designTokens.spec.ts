@@ -609,13 +609,6 @@ describe('semantic theme tokens', () => {
 
     // Settings has no light island of its own any more: it follows the app.
     expect(settingsPanelVue).not.toContain('theme-light')
-    // The SDR page pins the dark island — the class may sit alongside others.
-    expect(
-      readFileSync(
-        resolve(process.cwd(), '../../services/sections/sdr/frontend/src/SdrView.vue'),
-        'utf8',
-      ),
-    ).toMatch(/class="[^"]*\btheme-dark\b/)
   })
 
   it('leaves no colour literals in the retrofitted settings panel stylesheet', () => {

@@ -13,7 +13,8 @@
 name: changelog
 
 on:
-  # Manual only until the platform's gates pass on their own (docs/split/PLAN.md, step 9).
+  # Manual only until the CHANGELOG_DEPLOY_KEY secret exists in this repo. Then
+  # add `push: { branches: [main] }`.
   workflow_dispatch:
 
 # The push back to main uses the CHANGELOG_DEPLOY_KEY deploy key, not

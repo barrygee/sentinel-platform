@@ -218,12 +218,12 @@ class TestDeployedSections:
 
 
 class TestListSectionsEndpoint:
-    def test_lists_this_process_sections_built_under_the_spa_in_nav_order(
+    def test_lists_this_process_remotes_built_under_the_spa_in_nav_order(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ):
         monkeypatch.setattr(app_sections, "REMOTES_DIR", tmp_path)
-        for section_id in ("sdr", "comms", "air", "sea", "space"):
-            build_remote(tmp_path, section_id)
+        for remote_id in ("sdr-manager-remote", "radio"):
+            build_remote(tmp_path, remote_id)
 
         response = TestClient(app).get("/api/app/sections")
 
@@ -231,12 +231,12 @@ class TestListSectionsEndpoint:
         assert response.json() == {
             "sections": [
                 {
-                    "id": section_id,
-                    "kind": "section",
-                    "remoteEntry": f"/remotes/{section_id}/remoteEntry.js",
+                    "id": remote_id,
+                    "kind": remote_id,
+                    "remoteEntry": f"/remotes/{remote_id}/remoteEntry.js",
                     "available": True,
                 }
-                for section_id in ("air", "space", "sea", "comms", "sdr")
+                for remote_id in ("radio", "sdr-manager-remote")
             ]
         }
 
@@ -248,14 +248,14 @@ class TestListSectionsEndpoint:
         client = TestClient(app)
         assert client.get("/api/app/sections").json() == {"sections": []}
 
-        build_remote(tmp_path, "sdr")
+        build_remote(tmp_path, "radio")
 
         assert client.get("/api/app/sections").json() == {
             "sections": [
                 {
-                    "id": "sdr",
-                    "kind": "section",
-                    "remoteEntry": "/remotes/sdr/remoteEntry.js",
+                    "id": "radio",
+                    "kind": "radio",
+                    "remoteEntry": "/remotes/radio/remoteEntry.js",
                     "available": True,
                 }
             ]

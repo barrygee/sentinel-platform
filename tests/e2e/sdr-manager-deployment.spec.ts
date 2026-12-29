@@ -110,7 +110,7 @@ test.describe('the full app', () => {
     test('Settings › SDR lists Sentinel hosts and this machine only when their services run', async ({
         page,
     }) => {
-        test.skip(!isDeployed('sdr'), 'no SDR section, so no Settings › SDR');
+        test.skip(!isDeployed('radio'), 'no radio hub, so no Settings › SDR');
         await page.goto('/settings/sdr');
         await expandGroups(page);
 
@@ -144,27 +144,12 @@ test.describe('the full app', () => {
     test('still downloads MapLibre and draws a map', async ({ page }) => {
         const mapRequests = recordMapRequests(page);
         // Settings › App Settings' Offline Maps area map, built while Settings
-        // is open. It is the one map every leg has: the SDR section (the only
-        // one some legs deploy) has no map, and a fresh install has no tiles,
-        // so the section maps show their card instead.
+        // is open: the platform's one map of its own.
         await page.goto('/settings/app');
 
         const canvas = page.locator('canvas.maplibregl-canvas').first();
         await expect(canvas).toBeAttached({ timeout: 30_000 });
         expect(mapRequests.some((url) => /loadShare__maplibre_mf_2_gl/.test(url))).toBe(true);
         expect(mapRequests.some((url) => /\/MapLibreMap-[^/]+\.js$/.test(url))).toBe(true);
-    });
-
-    test('shows only the no-map-tiles card on a map section of a fresh install', async ({
-        page,
-    }) => {
-        // No install ships map tiles, so a map section opens on the card, with
-        // nothing of the section mounted behind it.
-        const mapSection = ['air', 'sea', 'comms'].find((sectionId) => isDeployed(sectionId));
-        test.skip(!mapSection, 'no map section in this leg');
-        await page.goto(`/${mapSection}/`);
-
-        await expect(page.getByText('No map tiles downloaded.')).toBeVisible({ timeout: 30_000 });
-        await expect(page.locator('canvas.maplibregl-canvas')).toHaveCount(0);
     });
 });

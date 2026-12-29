@@ -49,6 +49,8 @@ Profile `core`.
 | GET | `/health` | `internal`, `operator` | `health` | Health probes: this machine (loopback), core's registry probes (internal), the operator. |
 | GET | `/favicon.ico` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
 | GET | `/assets/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
+| GET | `/fonts/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
+| GET | `/spa-assets/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
 | GET | `/remotes/{remote_path:path}` | `page` | `spa_shell` | Section UI remotes (Module Federation), served by each section; core answers 404. |
 | GET | `/{full_path:path}` | `page` | `spa_shell` | The SPA shell for every client-side route (vue-router). Last: it matches every GET. |
 
@@ -227,5 +229,7 @@ Profile `sentinel`.
 | GET | `/health` | `internal`, `operator` | `health` | Health probes: this machine (loopback), core's registry probes (internal), the operator. |
 | GET | `/favicon.ico` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
 | GET | `/assets/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
+| GET | `/fonts/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
+| GET | `/spa-assets/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
 | GET | `/remotes/**` | `page` | `spa_shell` | Section UI remotes (Module Federation), served by each section; core answers 404. |
 | GET | `/{full_path:path}` | `page` | `spa_shell` | The SPA shell for every client-side route (vue-router). Last: it matches every GET. |
