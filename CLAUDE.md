@@ -4,8 +4,8 @@
 `-space`, `-sea`, `-comms`, `-sdr`) and `sentinel-suite`, which runs them all together. Each app mounts
 this repo as a git submodule at `sentinel/`. It holds no section code.
 
-**Status: being split out of Sentinel**, following `docs/split/PLAN.md`. The backend starts with no
-section installed; the web shell does not build yet (step 7). Read `docs/split/HANDOFF.md` first: it says which step is next.
+**Status: being split out of Sentinel**, following `docs/split/PLAN.md`. The backend starts and the
+web shell builds with no section installed. Read `docs/split/HANDOFF.md` first: it says which step is next.
 
 ## Rules
 - `~/code/Sentinel` is the original app and is **read-only**. Never edit it or push to its remote. The
@@ -21,7 +21,8 @@ The **platform root** is this repo; the **app root** is the folder above it when
 app root. Never work either out by hand: use `sentinel_app.native_paths.installation_roots()`.
 
 The manifest also sets the app's command, service names and ports. Never hard-code `sentinel`, 8080 and so on in
-runtime code: use `sentinel_app.app_identity.app_identity()`.
+runtime code: use `sentinel_app.app_identity.app_identity()`. The web build's equivalent of both is
+`readAppLayout()` in `platform/web/config/appLayout.ts`.
 
 ## Where things are
 | Path | What |

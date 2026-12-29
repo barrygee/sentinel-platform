@@ -7,6 +7,8 @@ pmtiles
 # SYMLINK (as a /tmp git worktree needs) slips past and gets committed — which
 # then replaces the real directory with a self-referential link on pull.
 node_modules
+# The web build. Only the apps commit theirs, in their own `spa-dist/`.
+/frontend/spa-dist/
 coverage/
 .coverage
 test-results/

@@ -1,38 +1,18 @@
+import { webRemotes } from 'virtual:sentinel-web-remotes'
 import type { SectionSource } from './sectionLoader'
 
-/** The map sections, in nav order: AIR, SPACE, SEA, COMMS, SDR. */
-const MAP_SECTION_SOURCES: SectionSource[] = [
-  { id: 'air', load: () => import('@sentinel/section-air/section') },
-  { id: 'space', load: () => import('@sentinel/section-space/section') },
-  { id: 'sea', load: () => import('@sentinel/section-sea/section') },
-  { id: 'comms', load: () => import('@sentinel/section-comms/section') },
-  { id: 'sdr', load: () => import('@sentinel/section-sdr/section') },
-]
-
-/** The SDR Manager remotes, which add settings but no map section (`kind`). */
-const SDR_MANAGER_SOURCES: SectionSource[] = [
-  {
-    id: 'sdr-manager-local',
-    kind: 'sdr-manager-local',
-    load: () => import('@sentinel/sdr-manager-local/register'),
-  },
-  {
-    id: 'sdr-manager-remote',
-    kind: 'sdr-manager-remote',
-    load: () => import('@sentinel/sdr-manager-remote/register'),
-  },
-]
-
 /**
- * Every section, imported from its workspace package — how the shell finds
- * its sections in the Vite dev server and in tests (`shell/sections`).
+ * Every section of the app, imported from its workspace package — how the shell finds
+ * its sections in the Vite dev server and in tests (`shell/sections`). The list
+ * is generated from the app's `sentinel-app.json` (`webRemotesPlugin`); a
+ * platform that no app mounts has the SDR Manager remotes only.
  *
  * The production build swaps this module for `sections.federated.ts` (see
  * vite.config.ts), which loads each section as a Module Federation remote
  * instead, so sections ship and deploy separately from the shell. Both expose
  * the same `sectionSources()`, and `loadSections` treats them identically.
  *
- * The map sections always load: every deployment runs them. The SDR Manager
+ * The map sections always load: the app is made of them. The SDR Manager
  * remotes load only when the backend lists them (`GET /api/app/sections`), as
  * in the built app: sdr-manager-local runs only where it is installed,
  * and loading it without its service leaves its cards retrying a stream that
@@ -40,12 +20,11 @@ const SDR_MANAGER_SOURCES: SectionSource[] = [
  */
 export async function sectionSources(): Promise<SectionSource[]> {
   // Specs have no backend to ask: they load every remote.
-  if (import.meta.env.MODE === 'test') return [...MAP_SECTION_SOURCES, ...SDR_MANAGER_SOURCES]
+  if (import.meta.env.MODE === 'test') return webRemotes
   const deployedIds = await deployedRemoteIds()
-  return [
-    ...MAP_SECTION_SOURCES,
-    ...SDR_MANAGER_SOURCES.filter((source) => deployedIds === null || deployedIds.has(source.id)),
-  ]
+  return webRemotes.filter(
+    (source) => source.kind === 'section' || deployedIds === null || deployedIds.has(source.id),
+  )
 }
 
 /** The ids the backend lists as deployed, or null when the list can't be read. */

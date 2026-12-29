@@ -4,9 +4,9 @@
  */
 import vue from '@vitejs/plugin-vue'
 import { existsSync, readdirSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { relative, resolve } from 'node:path'
 import { defineConfig, type Plugin, type PluginOption, type UserConfig } from 'vite'
+import { readAppLayout, type WebRemote } from './appLayout.ts'
 import {
   inRegistrationOrder,
   REMOTE_ENTRY_FILENAME,
@@ -27,15 +27,9 @@ export function sentinelVuePlugin(): PluginOption {
   })
 }
 
-/** The repository root, from this file's location (platform/web/config). */
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
-
-/** Where the built shell lives; section remotes are published below it, under remotes/<id>/. */
-export const SPA_DIST_DIR = resolve(REPO_ROOT, 'frontend/spa-dist')
-
 /**
  * The production build of one section as a Module Federation remote, published
- * to `frontend/spa-dist/remotes/<id>/` and served from `/remotes/<id>/`.
+ * to `remotes/<id>/` in the app's web build and served from `/remotes/<id>/`.
  *
  * @param sectionId e.g. `air`.
  * @param options.registerEntry the module exposed as `./register`, when it is
@@ -54,7 +48,7 @@ export function sentinelSectionViteConfig(
       sectionFederationPlugin(sectionId, options.registerEntry, { usesMap: options.usesMap }),
     ],
     build: {
-      outDir: resolve(SPA_DIST_DIR, 'remotes', sectionId),
+      outDir: resolve(readAppLayout().spaDistDirectory, 'remotes', sectionId),
       emptyOutDir: true,
       // Like the shell's: `assets/` is the backend's tile/sprite/font mount, so
       // a remote's chunks under remotes/<id>/assets/ would be caught by
@@ -64,6 +58,54 @@ export function sentinelSectionViteConfig(
       rolldownOptions: { input: {} },
     },
   })
+}
+
+/** The id the shell imports to get the app's remotes, each with its `load()`. */
+export const WEB_REMOTES_ID = 'virtual:sentinel-web-remotes'
+
+/**
+ * Resolves {@link WEB_REMOTES_ID} to a module listing `remotes`, sections first
+ * and in registration order, each importing its package directly. The dev server,
+ * tests and `SENTINEL_SECTIONS=static` builds load the sections through it.
+ *
+ * The packages must be workspaces of the app, so that their names resolve.
+ */
+export function webRemotesPlugin(remotes: WebRemote[]): Plugin {
+  const resolvedId = `\0${WEB_REMOTES_ID}`
+  const sectionIds = remotes.filter(({ kind }) => kind === 'section').map(({ id }) => id)
+  const orderedRemotes = [
+    ...inRegistrationOrder(sectionIds).map((id) => remotes.find((remote) => remote.id === id)!),
+    ...remotes.filter(({ kind }) => kind !== 'section'),
+  ]
+  return {
+    name: 'sentinel-web-remotes',
+    config: (config) => ({
+      // Vite looks for dependencies to pre-bundle from index.html and can't
+      // follow a generated module, so it is given the packages' entries too.
+      // Otherwise it finds them one by one, reloading the page each time.
+      optimizeDeps: {
+        entries: [
+          'index.html',
+          ...remotes.map((remote) =>
+            relative(
+              resolve(config.root ?? process.cwd()),
+              resolve(remote.packageDirectory, remote.registerFile),
+            ),
+          ),
+        ],
+      },
+    }),
+    resolveId: (id) => (id === WEB_REMOTES_ID ? resolvedId : undefined),
+    load(id) {
+      if (id !== resolvedId) return undefined
+      const entries = orderedRemotes.map(
+        (remote) =>
+          `  { id: ${JSON.stringify(remote.id)}, kind: ${JSON.stringify(remote.kind)}, ` +
+          `load: () => import(${JSON.stringify(remote.registerModule)}) },`,
+      )
+      return `export const webRemotes = [\n${entries.join('\n')}\n]\n`
+    },
+  }
 }
 
 /** The SDR Manager remotes (ADR 0007): settings-only, never a map section. */

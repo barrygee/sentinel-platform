@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc && vite build && npm run build:sections",
+    "build": "vue-tsc -p tsconfig.build.json && vite build && npm run build:remotes",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
@@ -24,18 +24,13 @@
     "lint:fix": "eslint . --fix && prettier --write .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "build:sections": "bash ../../scripts/web-packages.sh build"
+    "build:remotes": "node ../../scripts/build-web-remotes.mts"
   },
   "dependencies": {
     "@module-federation/runtime": "2.9.2",
     "@sentinel/map-kit": "*",
     "@sentinel/sdr-manager-local": "*",
     "@sentinel/sdr-manager-remote": "*",
-    "@sentinel/section-air": "*",
-    "@sentinel/section-comms": "*",
-    "@sentinel/section-sdr": "*",
-    "@sentinel/section-sea": "*",
-    "@sentinel/section-space": "*",
     "@sentinel/shell-api": "*",
     "@sentinel/ui": "*",
     "dompurify": "3.5.1",

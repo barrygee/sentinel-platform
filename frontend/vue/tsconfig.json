@@ -8,15 +8,7 @@
       "@/*": ["src/*"]
     }
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.d.ts",
-    "src/**/*.tsx",
-    "src/**/*.vue",
-    // The shell type-checks the sections it composes, so it needs their ambient
-    // declarations too (e.g. the SDR section's hand-written sigplot types).
-    "../../services/sections/*/frontend/src/types/*.d.ts"
-  ],
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"],
   "references": [
     {
       "path": "./tsconfig.node.json"
