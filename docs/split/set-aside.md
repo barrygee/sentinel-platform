@@ -28,7 +28,7 @@ real sections, are for the suite.
 | 18 (SDR backend) | From `test_routers_settings.py`: the frequency file tests in `TestConfigUpload`, and `TestSettingCoercionHelpers`; `test_the_iq_capture_copy` in `test_internal_tls_clients.py`; the SDR rows of `test_json_store_data_files.py` (all *partly*) |
 | 19 (SDR web) | `e2e/sdr*.spec.ts` except `sdr-host-accordion` and `sdr-manager-only`, with `e2e/sdr-css-cascade.spec.ts-snapshots/`, `e2e/parity-sdr-persistence.spec.ts`, `e2e/support/{demoSdr,fakeSdr,sdrPlayback}.ts` and `e2e/fixtures/sdr-*.json`; the pinned dark theme check in `src/assets/designTokens.spec.ts`; the SDR parts of the settings specs |
 
-`test_modules_lifecycle.py` lost each section's lifecycle tests: take a section's own in its backend step.
+`test_modules_lifecycle.py` lost each section's lifecycle tests: take a section's own in its backend step (Space's is done).
 
 ## Suite: step 20
 

@@ -10,7 +10,8 @@ Unlike `sentinel run app` it:
   every path is served, `/internal/*` included. There is no HTTPS listener and
   no service listener;
 - reloads: uvicorn's file watcher over the checkout's `backend/` and
-  `services/` restarts the worker when a `.py` file changes. The reloader is
+  `services/`, and the sections of the app that mounts it, restarts the
+  worker when a `.py` file changes. The reloader is
   `backend.platform.dev_reload`'s, which also exits when the worker dies,
   rather than holding the port open with nothing behind it;
 - keeps its data in a dev data folder, `<app root>/.dev-data/` (git-ignored)
@@ -46,11 +47,14 @@ DEV_DATA_FOLDER_NAME = ".dev-data"
 DEV_ASGI_APP = "sentinel_app.dev_asgi:app"
 
 # The checkout's folders holding the Python the app runs: core and the
-# platform in `backend/`; the composer, sections, hub, docs and SDR Manager
-# packages under `services/`.
+# platform in `backend/`; the composer, hub, docs and SDR Manager packages
+# under `services/`.
 # uvicorn restarts on `*.py` changes only, so the frontend folders under
 # `services/` cost a directory walk, never a restart.
 RELOAD_FOLDERS = ("backend", "services")
+# The same for the app that mounts the checkout: its own section, or the
+# suite's section repos.
+APP_RELOAD_FOLDERS = ("section", "sections")
 
 # Read by `sentinel_sdr_manager_local.native`, where an exported value beats its fixed one.
 SDR_MANAGER_CORE_URL_VARIABLE = "SENTINEL_CORE_URL"
@@ -75,9 +79,17 @@ def dev_data_directory(app_root: Path, requested: Path | None, environment: Mapp
 
 
 def reload_directories(checkout: Path) -> list[str]:
-    """The folders the reloader watches. Given explicitly because uvicorn's default, the working
-    directory, is the data folder once the launcher has moved into it."""
-    return [str(checkout / folder) for folder in RELOAD_FOLDERS if (checkout / folder).is_dir()]
+    """The folders the reloader watches: the platform checkout's and, when an app mounts it, its sections'.
+
+    Given explicitly because uvicorn's default, the working directory, is the
+    data folder once the launcher has moved into it.
+    """
+    app_root = installation_roots(checkout).app_root
+    folders = [
+        *(checkout / folder for folder in RELOAD_FOLDERS),
+        *(app_root / folder for folder in APP_RELOAD_FOLDERS),
+    ]
+    return [str(folder) for folder in folders if folder.is_dir()]
 
 
 def sdr_manager_environment(
