@@ -2,8 +2,9 @@
 
 - **Done:** step 1 (parity baseline, `parity/README.md`), step 2 (this repo), step 3 (optional components),
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
-  step 7 (web build), step 8 (single-section shell), step 8b (radio split) and step 9 (platform tests and CI).
-- **Next:** step 10, the Space repo and its backend. Check first that `v0.1.0` is tagged; apps mount that tag.
+  step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI) and
+  step 10 (the Space repo and its backend).
+- **Next:** step 11, the Space web app, in `~/code/sentinel-space`. Read its `CLAUDE.md` too.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -141,21 +142,35 @@
 - **A test that starts a decoder must set `CONFIG_URL`.** Without it the ADS-B decoder asks `127.0.0.1:8080`, which on a
   developer's machine may be a running Sentinel, and connects to its radio.
 
+## What step 10 left behind
+- **`~/code/sentinel-space`** (`barrygee/sentinel-space`, private): `main` is the filtered history (134 commits, only
+  `section/`); the app itself came on `feat/space-backend`. It mounts `v0.1.0`.
+- **To make the next repo**, clone `~/code/sentinel-split/baseline` with `--no-local --single-branch`, delete Sentinel's
+  `v0.1.0` tag, then run `uvx git-filter-repo --force --path services/sections/<id>/ --path-rename services/sections/<id>/:section/`.
+  Copy from `sentinel-space`: `pyproject.toml`, `pytest.ini`, `conftest.py`, `.gitignore`, `.coveragerc`, `LICENSE`,
+  `NOTICE`, `install.sh` and `CLAUDE.md`.
+- **`pyproject.toml`:** `constraint-dependencies` holds the platform's locked versions, because a path dependency brings
+  only version ranges. Newer FastAPI and Starlette make the request guard answer 503 for most routes. Refresh the list
+  each time the pin moves.
+- **A section's own dependencies** go in `section/backend/pyproject.toml`, so the suite gets them too. Lock them at the
+  baseline's versions (`uv lock --upgrade-package sgp4==2.25`). The section's own `uv.lock` was deleted.
+- **Test fixtures:** the app's `conftest.py` loads this repo's `conftest.py` from the submodule.
+- **`sentinel dev`** now also reloads on the app's `section/` and `sections/`. That is newer than `v0.1.0`: tag `v0.1.1`
+  after merging it, and move Space's pin.
+- **Checked** with `sentinel dev` and a temporary data folder: it starts on 8120, Space's routes answer, and Air's and
+  SDR's don't exist. `/api/app/sections` is empty until step 11 builds the web app.
+- **Tests:** 74 pass and 6 skip, as in the baseline plus the lifecycle test. The 6 skip because their fixed 2024 orbit is
+  too old to propagate, so nothing tests satellite positions. Checked by hand with a current orbit.
+- **`satellite_radio.json`** and `fetch_amateur_radio_data.py` are Space's but still live in the platform's `backend/`.
+- **Not done:** CI (step 11).
+
 ## For later steps
 - **Step 11 (app `package.json`):** its workspaces are `section/frontend`, `sentinel/frontend/vue`,
   `sentinel/platform/web/*` and `sentinel/services/sdr-manager-{local,remote}/frontend`. Copy the platform's `overrides`:
   npm reads them only from the root. Build with `npm run build --prefix sentinel/frontend/vue`.
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
   other apps' logs. Browsers share the `sdr_manager_session` cookie between ports of one host.
-- **Step 10 (app `pyproject.toml`):**
-  - Depend on `sentinel-backend` with `{ path = "sentinel/backend", package = false }`, as it can't be
-    built, and repeat the `[tool.uv.sources]` entries of `backend/pyproject.toml`.
-  - **Lock the platform's versions** (`backend/uv.lock`). With the newest FastAPI (0.170.2) and Starlette
-    (1.11.2) the app starts, but the request guard sees 11 endpoints instead of about 95 and answers 503
-    for the rest.
-  - Git-ignore the app root folders listed under step 4. `sentinel dev` reloads on platform code only;
-    add the app's `section/` to `RELOAD_FOLDERS`.
-- **Section repos** must declare the dependencies removed here: `sgp4` (Space); `cryptography`,
+- **Section repos** must declare the dependencies removed here: `cryptography`,
   `aiomqtt` and `meshcore` (Comms, for MeshCore). Each also brings its own import-linter contract; the
   originals are in the baseline's `backend/pyproject.toml`.
 - **Step 16 (Comms):** delete `sentinel_comms/aprs_packet` and import `backend.platform.aprs_packet`.
