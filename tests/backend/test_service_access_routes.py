@@ -1,23 +1,18 @@
-"""`service_access.py`'s kind and route grants match every service's real manifest.
+"""`service_access.py`'s kind and route grants match every platform service's real manifest.
 
 Core can't import section code (import-linter), so each service's allowed kind
 and route prefixes are written out in the access table. These tests import the
-manifests themselves and fail if the two ever disagree — a service whose new
+platform's manifests and fail if the two ever disagree — a service whose new
 route isn't granted would be refused at registration, so this catches it first.
 """
 
 from __future__ import annotations
 
 import pytest
-from sentinel_air.module import manifest as air_manifest
 from sentinel_docs.module import manifest as docs_manifest
-from sentinel_comms.module import manifest as comms_manifest
 from sentinel_radio.module import manifest as radio_manifest
-from sentinel_sdr.module import manifest as sdr_manifest
 from sentinel_sdr_manager_local.manifest import manifest as sdr_manager_local_manifest
 from sentinel_sdr_manager_remote.module import manifest as sdr_manager_remote_manifest
-from sentinel_sea.module import manifest as sea_manifest
-from sentinel_space.module import manifest as space_manifest
 
 from backend.platform.service_access import CORE_CALLER
 from backend.platform.service_access import SERVICE_ACCESS, registration_refusal
@@ -25,27 +20,26 @@ from backend.platform.service_access import SERVICE_ACCESS, registration_refusal
 MANIFESTS = {
     manifest.id: manifest
     for manifest in (
-        air_manifest,
         docs_manifest,
-        comms_manifest,
         radio_manifest,
-        sdr_manifest,
         sdr_manager_local_manifest,
         sdr_manager_remote_manifest,
-        sea_manifest,
-        space_manifest,
     )
 }
 
 
-def test_every_registering_service_has_a_manifest_here():
+# Granted here, but their manifests are in the section repos, which test them.
+SECTION_IDS = {"air", "comms", "sdr", "sea", "space"}
+
+
+def test_every_registering_service_is_a_section_or_has_a_manifest_here():
     registering = {
         caller
         for caller, access in SERVICE_ACCESS.items()
         if access.registers_as is not None
     }
 
-    assert registering == set(MANIFESTS)
+    assert registering == set(MANIFESTS) | SECTION_IDS
 
 
 @pytest.mark.parametrize("service_id", sorted(MANIFESTS))

@@ -108,8 +108,9 @@ class TestDatabaseSchema:
         for table_name in (
             "user_settings",
             "sdr_radios",
-            "sdr_stored_frequencies",
-            "satellite_catalogue",
+            "air_messages",
+            "offline_map_region",
+            "remote_sdr_hosts",
         ):
             assert table_name in schema
 
@@ -118,11 +119,8 @@ class TestDatabaseSchema:
         model definition on an old table) actually landed — this is the part
         plain `Base.metadata.create_all` alone would not prove."""
         schema = await _build_schema_snapshot(schema_engine)
-        column_names = {
-            column["name"] for column in schema["sdr_stored_frequencies"]["columns"]
-        }
-        assert "favourite" in column_names
-        assert "zoom" in column_names
+        column_names = {column["name"] for column in schema["sdr_radios"]["columns"]}
+        assert {"bandwidth", "rf_gain", "agc"} <= column_names
 
     async def test_can_actually_fail_on_a_dropped_column(self, schema_engine):
         """Validity check: removing a column from the snapshot must turn the

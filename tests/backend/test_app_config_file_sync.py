@@ -23,8 +23,7 @@ from sqlalchemy.orm import sessionmaker
 
 from backend import database as db
 from backend.config import resolved_app_config_path, settings
-from backend.models import UserSettings
-from sentinel_sdr.models import SdrSearchRange
+from backend.models import AirMessage, UserSettings
 from backend.services import app_config_file
 from backend.services.app_config_file import (
     FILE_COMMENT,
@@ -390,18 +389,9 @@ class TestCommitHook:
         self, session_factory, export_requests
     ):
         async with session_factory() as session:
-            session.add(
-                SdrSearchRange(
-                    label="Air",
-                    low_hz=118_000_000,
-                    high_hz=137_000_000,
-                    step_hz=25_000,
-                    mode="AM",
-                    created_at=1,
-                )
-            )
+            session.add(AirMessage(msg_id="1", type="squawk", title="Alert", ts=1))
             await session.commit()
-            await session.execute(delete(SdrSearchRange))
+            await session.execute(delete(AirMessage))
             await session.commit()
         assert export_requests == []
 

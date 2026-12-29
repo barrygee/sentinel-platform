@@ -21,6 +21,7 @@ from backend.platform.outbound_http import (
     read_capped_text,
 )
 
+
 def _address_record(address: str) -> tuple:
     """One getaddrinfo result for `address` (IPv6 sockaddrs carry 4 fields)."""
     if ":" in address:

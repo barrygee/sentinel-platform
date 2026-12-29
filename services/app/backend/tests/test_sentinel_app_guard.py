@@ -68,15 +68,10 @@ class TestCombinedAppClassification:
         # Raises RouteClassificationError for an unclassified route or an endpoint in two groups.
         groups = classify(guarded_sentinel_app)
 
-        # Every component's endpoints are protected, not just core's.
+        # Every platform component's endpoints are protected, not just core's.
         modules = {endpoint.split(".", 1)[0] for endpoint in groups}
         assert {
             "backend",
-            "sentinel_air",
-            "sentinel_space",
-            "sentinel_sea",
-            "sentinel_comms",
-            "sentinel_sdr",
             "sentinel_radio",
             "sentinel_docs",
             "sentinel_sdr_manager_remote",

@@ -14,7 +14,13 @@ import sys
 import types
 from pathlib import Path
 
-PARSER_PATH = Path(__file__).resolve().parents[2] / "backend" / "platform" / "aprs_packet" / "parser.py"
+PARSER_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "backend"
+    / "platform"
+    / "aprs_packet"
+    / "parser.py"
+)
 
 
 def aprs_packet_modules(fake_aprslib: types.ModuleType) -> dict[str, types.ModuleType]:

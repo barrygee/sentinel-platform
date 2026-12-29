@@ -11,10 +11,7 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
-from sentinel_air import adsb_source_router as adsb_source
-from sentinel_air import router as air
 from sentinel_docs import router as docs
-from sentinel_comms import router as comms
 from sentinel_radio.routers import (
     decode,
     decoders,
@@ -22,11 +19,8 @@ from sentinel_radio.routers import (
     radio_control,
     radios,
 )
-from sentinel_sdr import router as sdr
 from sentinel_sdr_manager_remote.routers import host_devices, host_wifi
 from sentinel_sdr_manager_remote.routers import hosts as sdr_manager_remote_hosts
-from sentinel_sea import router as sea
-from sentinel_space import router as space
 
 from backend.core import (
     app_certificate,
@@ -55,13 +49,7 @@ CORE_ROUTERS = [
     registry_router.router,
 ]
 
-SECTION_AND_HUB_ROUTERS = [
-    air.router,
-    adsb_source.router,
-    space.router,
-    comms.router,
-    sea.router,
-    sdr.router,
+COMPONENT_ROUTERS = [
     radios.router,
     radio_control.router,
     decode.router,
@@ -82,21 +70,17 @@ class TestCoreRouters:
     def test_are_cores_own_in_route_matching_order(self):
         assert core_routers() == CORE_ROUTERS
 
-    def test_the_in_process_app_keeps_the_original_route_order(self):
+    def test_the_in_process_app_puts_the_hub_before_offline_maps_and_other_services_last(
+        self,
+    ):
         assert in_process_routers() == [
-            air.router,
             notifications.router,
-            space.router,
-            comms.router,
-            sea.router,
             settings_router.router,
             radios.router,
-            sdr.router,
             radio_control.router,
             decode.router,
             decoders.router,
             iq_captures.router,
-            adsb_source.router,
             offline_map.router,
             app_sections.router,
             app_docs.router,
@@ -117,10 +101,10 @@ class TestCreateCoreApp:
         paths = [route.path for route in app.routes]
         assert paths[-1] == "/{full_path:path}"
         assert set(paths_of(settings_router.router)) <= set(paths)
-        section_paths = {
-            path for router in SECTION_AND_HUB_ROUTERS for path in paths_of(router)
+        component_paths = {
+            path for router in COMPONENT_ROUTERS for path in paths_of(router)
         }
-        assert not section_paths & set(paths)
+        assert not component_paths & set(paths)
 
     def test_runs_the_loop_lag_monitor_then_core(self):
         assert CORE_LIFECYCLES == (

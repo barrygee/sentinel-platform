@@ -265,7 +265,16 @@ class TestRealLaunch:
         port = free_port()
         # The real environment wins, so the test picks a free port instead of 8090.
         # TMPDIR: its JSON folder is made inside this test's folder, not left in /tmp.
-        process = self.run_decoder_process("adsb", tmp_path, HTTP_PORT=str(port), TMPDIR=str(tmp_path))
+        # CONFIG_URL: nothing answers there, so a Sentinel running on this machine is
+        # never asked for its source, and its radio is never connected to.
+        process = self.run_decoder_process(
+            "adsb",
+            tmp_path,
+            HTTP_PORT=str(port),
+            TMPDIR=str(tmp_path),
+            CONFIG_URL=f"http://127.0.0.1:{free_port()}/",
+            RTL_TCP_HOST="",
+        )
         try:
             deadline = time.monotonic() + 30
             while True:
@@ -284,7 +293,7 @@ class TestRealLaunch:
             assert response.text.count("<li>") == 1
             process.send_signal(signal.SIGTERM)
             output, _ = process.communicate(timeout=15)
-            assert process.returncode == 0
+            assert process.returncode == 0, output
             assert f"on 127.0.0.1:{port}".encode() in output
         finally:
             if process.poll() is None:

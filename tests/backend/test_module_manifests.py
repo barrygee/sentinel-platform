@@ -8,31 +8,11 @@ from backend.modules.manifest import SENTINEL_VERSION, SECTION_EXPOSES, section_
 from backend.platform.service_manifest import route_is_reserved
 
 
-def test_the_monolith_hosts_every_section_and_the_radio_hub():
+def test_the_app_hosts_the_radio_hub_docs_and_remote_sdr_managers():
     assert [manifest.id for manifest in MANIFESTS] == [
-        "air",
-        "space",
-        "sea",
-        "comms",
-        "sdr",
         "radio",
         "docs",
         "sdr-manager-remote",
-    ]
-
-
-def test_sections_are_in_the_shell_registration_order():
-    """Nav order is the shell's registration order (platform/web/config/federation.ts)."""
-    sections = [manifest for manifest in MANIFESTS if manifest.kind == "section"]
-
-    ordered = sorted(sections, key=lambda manifest: manifest.nav_order)
-
-    assert [manifest.id for manifest in ordered] == [
-        "air",
-        "space",
-        "sea",
-        "comms",
-        "sdr",
     ]
 
 
@@ -43,10 +23,10 @@ def test_every_manifest_points_at_this_process():
     assert {manifest.version for manifest in MANIFESTS} == {SENTINEL_VERSION}
 
 
-def test_each_section_and_platform_service_has_a_remote():
+def test_the_hub_and_sdr_manager_remote_have_a_remote_and_docs_has_none():
     # The radio hub's remote adds the Radios card; sdr-manager-remote's, the hosts in it.
     for manifest in MANIFESTS:
-        if manifest.kind in ("section", "radio", "sdr-manager-remote"):
+        if manifest.kind in ("radio", "sdr-manager-remote"):
             assert manifest.ui is not None
             assert manifest.ui.remote_entry == f"/remotes/{manifest.id}/remoteEntry.js"
         else:

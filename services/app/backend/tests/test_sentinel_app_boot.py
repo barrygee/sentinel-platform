@@ -29,8 +29,13 @@ import pytest
 
 STARTUP_TIMEOUT_SECONDS = 60
 SHUTDOWN_TIMEOUT_SECONDS = 30
-# The services `/api/app/sections` lists: those with a built UI remote.
-SECTION_IDS = {"air", "space", "sea", "comms", "sdr", "sdr-manager-remote"}
+# The services `/api/app/sections` lists: the platform's own that have a UI remote. No section is installed here.
+UI_REMOTE_IDS = {"radio", "sdr-manager-remote"}
+# The launcher always serves this checkout's build. CI builds it first, so there it must be present.
+WEB_PAGE_IS_BUILT = (Path(__file__).resolve().parents[4] / "frontend" / "spa-dist" / "remotes").is_dir()
+needs_web_build = pytest.mark.skipif(
+    not WEB_PAGE_IS_BUILT and "CI" not in os.environ, reason="no web build: run `npm run build:spa`"
+)
 
 
 @dataclass
@@ -147,19 +152,16 @@ def boot_app(tmp_path: Path) -> Iterator:
             booted_app.process.wait()
 
 
+@needs_web_build
 def test_every_component_boots_serves_and_stops_on_sigterm(boot_app) -> None:
     booted_app = boot_app()
 
     sections = httpx.get(f"{booted_app.base_url}/api/app/sections", timeout=5).json()["sections"]
-    assert {section["id"] for section in sections} == SECTION_IDS
+    assert {section["id"] for section in sections} == UI_REMOTE_IDS
     assert httpx.get(f"{booted_app.base_url}/api/app/docs", timeout=5).json() == {"deployed": True, "available": True}
     # One route of each component that has its own, answered in this one process.
     for section_path in (
-        "/api/space/satellites",
-        "/api/sea/status",
-        "/api/comms/aprs/stations",
         "/api/air/messages",
-        "/api/sdr/frequencies",
         "/api/sdr/radios",
         "/api/sdr-manager/remote/hosts",
         "/api/documentation/guides",

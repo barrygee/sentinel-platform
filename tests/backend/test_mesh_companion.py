@@ -8,7 +8,6 @@ or host that would point somewhere unexpected.
 from __future__ import annotations
 
 import pytest
-from sentinel_meshcore.config import MeshcoreConfig
 
 from backend.platform.mesh_companion import (
     InvalidMeshCompanion,
@@ -41,22 +40,6 @@ class TestAccepted:
             "readMessages": True,
             "enabled": True,
         }
-
-    @pytest.mark.parametrize(
-        "radio",
-        [
-            BLUETOOTH,
-            {**BLUETOOTH, "bleAddress": "12345678-ABCD-ABCD-ABCD-1234567890AB"},
-            SERIAL,
-            {**SERIAL, "serialDevice": "/dev/serial/by-id/usb-Heltec_T096:1"},
-            NETWORK,
-            {**NETWORK, "tcpPort": 65535},
-        ],
-    )
-    def test_what_core_accepts_the_mesh_package_accepts_too(self, radio):
-        # Two copies of the contract (core can't import the package): they must agree.
-        companion = validated_mesh_companion(radio)
-        assert MeshcoreConfig.model_validate({"companion": companion}).has_source
 
 
 class TestRefused:

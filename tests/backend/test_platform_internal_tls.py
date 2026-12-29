@@ -30,7 +30,9 @@ def fresh_cache(monkeypatch):
 @pytest.fixture(scope="module")
 def deployment(tmp_path_factory) -> Path:
     """A CA and the main app's certificate (covers `localhost`), with the CA copied beside it."""
-    return generate_native_credentials(tmp_path_factory.mktemp("credentials")).app_directory
+    return generate_native_credentials(
+        tmp_path_factory.mktemp("credentials")
+    ).app_directory
 
 
 async def _serve_tls(certificate_folder: Path):

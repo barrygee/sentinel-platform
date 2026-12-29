@@ -8,7 +8,6 @@ password that would end up in the settings.
 from __future__ import annotations
 
 import pytest
-from sentinel_meshcore.config import MeshcoreConfig
 
 from backend.platform.mesh_brokers import (
     MAX_BROKERS,
@@ -42,23 +41,6 @@ class TestAccepted:
                 "enabled": True,
             }
         ]
-
-    @pytest.mark.parametrize(
-        "fields",
-        [
-            {"host": "[fd00::1]"},
-            {"host": "fd00::1"},
-            {"port": 1},
-            {"port": 65535},
-            {"topic": "#"},
-            {"topic": "meshcore/EU/#"},
-            {"transport": "wss", "websocketPath": "/"},
-        ],
-    )
-    def test_what_core_accepts_the_mesh_package_accepts_too(self, fields):
-        # Two copies of the contract (core can't import the package): they must agree.
-        brokers = validated_mesh_brokers([broker(**fields)])
-        assert MeshcoreConfig.model_validate({"brokers": brokers}).has_source
 
     def test_as_many_as_the_cap(self):
         brokers = [broker(id=f"b{index}") for index in range(MAX_BROKERS)]

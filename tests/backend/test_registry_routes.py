@@ -127,9 +127,6 @@ class TestTheMonolithsRoutes:
             # Core's notifications sit inside Air's prefix and must stay core's.
             ("/api/air/messages", CORE_SERVICE_ID),
             ("/api/air/messages/stream", CORE_SERVICE_ID),
-            ("/api/air/aircraft", "air"),
-            # Air's SDR Manager dongle sits inside the SDR section's prefix (plan §4.4).
-            ("/api/sdr/adsb/source", "air"),
             ("/api/sdr/radios", "radio"),
             ("/api/sdr/radios/3", "radio"),
             ("/api/sdr/connect", "radio"),
@@ -139,14 +136,9 @@ class TestTheMonolithsRoutes:
             ("/api/sdr/decoders/register", "radio"),
             ("/api/sdr-manager/remote/hosts/locations", "sdr-manager-remote"),
             ("/ws/sdr/3/iq", "radio"),
-            ("/api/sdr/groups", "sdr"),
-            ("/api/sdr/data/bandplan", "sdr"),
-            ("/api/space/tle/list", "space"),
-            ("/api/sea/vessels", "sea"),
-            ("/api/comms/repeaters", "comms"),
             ("/api/settings/app", CORE_SERVICE_ID),
             ("/api/app/sections", CORE_SERVICE_ID),
-            ("/remotes/sea/remoteEntry.js", "sea"),
+            ("/remotes/radio/remoteEntry.js", "radio"),
         ],
     )
     def test_each_path_reaches_its_owner(self, table, path, service_id):
@@ -155,4 +147,6 @@ class TestTheMonolithsRoutes:
         assert route is not None and route.service_id == service_id
 
     def test_nothing_is_routed_under_internal(self, table):
-        assert table and not any(route.prefix.startswith("/internal") for route in table)
+        assert table and not any(
+            route.prefix.startswith("/internal") for route in table
+        )

@@ -204,7 +204,7 @@ class StubDecoder:
 
     def __init__(self, hub: LiveHub, channels_hz: tuple[int, ...]) -> None:
         self.config = stub.StubConfig(
-                        hub_url=hub.url,
+            hub_url=hub.url,
             pcm_port=_free_port(),
             channels_hz=channels_hz,
             report_seconds=REPORT_SECONDS,

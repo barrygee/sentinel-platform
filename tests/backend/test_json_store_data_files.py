@@ -1,8 +1,8 @@
 """Where editable data files are written and read (`SENTINEL_DATA_FILES_DIR`).
 
 Covers `backend.config.resolved_data_files_dir`, `json_store.load_data_file`'s
-fallback to the bundled seed, and that the SDR and satellite-radio files follow
-the setting when it is set before `backend` is imported (the native launcher's
+fallback to the bundled seed, and that the data folder follows the setting when
+it is set before `backend` is imported (the native launcher's
 contract).
 """
 
@@ -35,7 +35,9 @@ class TestResolvedDataFilesDir:
         monkeypatch.setattr(settings, "sentinel_data_files_dir", str(tmp_path))
         assert resolved_data_files_dir() == tmp_path
 
-    def test_it_is_read_from_the_sentinel_data_files_dir_variable(self, monkeypatch, tmp_path: Path):
+    def test_it_is_read_from_the_sentinel_data_files_dir_variable(
+        self, monkeypatch, tmp_path: Path
+    ):
         monkeypatch.setenv("SENTINEL_DATA_FILES_DIR", str(tmp_path))
         assert Settings(_env_file=None).sentinel_data_files_dir == str(tmp_path)
 
@@ -61,7 +63,9 @@ class TestLoadDataFile:
         assert load_data_file(tmp_path / "a.json", tmp_path / "b.json") == {}
 
     def test_neither_file_gives_the_default_when_one_is_passed(self, tmp_path: Path):
-        assert load_data_file(tmp_path / "a.json", tmp_path / "b.json", default=[]) == []
+        assert (
+            load_data_file(tmp_path / "a.json", tmp_path / "b.json", default=[]) == []
+        )
 
     def test_a_broken_edited_file_is_not_replaced_by_the_seed(self, tmp_path: Path):
         # The edited copy exists, so it is the source of truth even when it is
@@ -84,20 +88,16 @@ def test_the_files_follow_the_setting_when_set_before_import(tmp_path: Path):
     script = (
         "import json\n"
         "from backend.services import json_store\n"
-        "from sentinel_sdr.services import sdr_data\n"
-        "from sentinel_space.services import sat_radio\n"
         "print(json.dumps({\n"
         "  'data_files_dir': str(json_store.DATA_FILES_DIR),\n"
         "  'bundled': str(json_store.BUNDLED_DATA_DIR),\n"
-        "  'frequencies': str(sdr_data.FREQUENCIES_FILE),\n"
-        "  'frequencies_seed': str(sdr_data.FREQUENCIES_SEED_FILE),\n"
-        "  'bandplan': str(sdr_data.BANDPLAN_FILE),\n"
-        "  'bandplan_seed': str(sdr_data.BANDPLAN_SEED_FILE),\n"
-        "  'radio': str(sat_radio.RADIO_FILE),\n"
-        "  'radio_seed': str(sat_radio.RADIO_SEED_FILE),\n"
         "}))\n"
     )
-    environment = {**os.environ, "SENTINEL_DATA_FILES_DIR": str(data_files_dir), "PYTHONPATH": str(REPO_ROOT)}
+    environment = {
+        **os.environ,
+        "SENTINEL_DATA_FILES_DIR": str(data_files_dir),
+        "PYTHONPATH": str(REPO_ROOT),
+    }
     completed = subprocess.run(
         [sys.executable, "-c", script],
         cwd=REPO_ROOT,
@@ -111,9 +111,3 @@ def test_the_files_follow_the_setting_when_set_before_import(tmp_path: Path):
 
     assert paths["data_files_dir"] == str(data_files_dir)
     assert paths["bundled"] == str(bundled)
-    assert paths["frequencies"] == str(data_files_dir / "sdr_frequencies.json")
-    assert paths["bandplan"] == str(data_files_dir / "sdr_bandplan.json")
-    assert paths["radio"] == str(data_files_dir / "satellite_radio.json")
-    assert paths["frequencies_seed"] == str(bundled / "sdr_frequencies.json")
-    assert paths["bandplan_seed"] == str(bundled / "sdr_bandplan.json")
-    assert paths["radio_seed"] == str(bundled / "satellite_radio.json")
