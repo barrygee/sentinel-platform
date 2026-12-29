@@ -137,6 +137,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Put the radio's save buttons at the end of their fields
 - Leave times out of the channels list
 - Give every scroll bar one dark colour per theme
+- Put the chat and lists on a solid dark grey
 
 ### Chores
 
@@ -224,6 +225,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #923 from barrygee/feat/mesh-nodes-side-panel
 - Merge pull request #924 from barrygee/fix/mesh-channel-list-times
 - Merge pull request #925 from barrygee/fix/mesh-scrollbar-colour
+- Merge pull request #926 from barrygee/fix/mesh-solid-ground
 
 ### Refactoring
 
@@ -301,6 +303,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild with the message times beside their boxes
 - Rebuild without times in the channels list
 - Rebuild with one scroll bar colour per theme
+- Rebuild with the mesh chat on a solid ground
 
 ### Continuous Integration
 
