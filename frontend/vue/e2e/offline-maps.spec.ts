@@ -46,7 +46,7 @@ const COMPLETED_REGION = {
 }
 
 async function openOfflineMaps(page: Page): Promise<Locator> {
-  await page.goto('/air/')
+  await page.goto('/')
   await waitForShellHydration(page)
   await page.getByRole('button', { name: /^settings$/i }).click()
   const dialog = page.locator('[role="dialog"]')

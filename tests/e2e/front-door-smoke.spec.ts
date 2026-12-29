@@ -39,7 +39,7 @@ test('the web listener never routes /internal/, whatever the method or spelling'
 test('the shell document is served with a script CSP that allows no inline injection', async ({
     request,
 }) => {
-    const response = await request.get('/air/');
+    const response = await request.get('/');
     expect(response.status()).toBe(200);
     const policy = response.headers()['content-security-policy'] ?? '';
     const scriptSrc = policy
@@ -53,32 +53,23 @@ test('the shell document is served with a script CSP that allows no inline injec
     expect(policy).toContain("object-src 'none'");
 });
 
-test('the shell and every section remote load with no CSP violation', async ({ page }) => {
-    test.skip(isSdrManagerLocalOnly, 'SDR Manager-only mode has no sections');
+test('the shell and the platform remotes load with no CSP violation', async ({ page }) => {
+    test.skip(isSdrManagerLocalOnly, 'SDR Manager-only mode has its own suite');
     const violations: string[] = [];
     page.on('console', (message) => {
         if (/Content Security Policy/i.test(message.text())) violations.push(message.text());
     });
-    await page.goto('/air/');
-    const domainsNav = page.getByRole('navigation', { name: /domains/i });
-    await expect(domainsNav).toBeVisible({ timeout: 15_000 });
+    // Settings › SDR draws cards from every platform remote, so their code really runs.
+    await page.goto(isDeployed('radio') ? '/settings/sdr' : '/settings/app');
+    await expect(page.locator('#settings-section-heading')).toBeVisible({ timeout: 15_000 });
     // The inline boot script ran (it sets the map palette before first paint; MINT on a fresh install).
     await expect(page.locator('html')).toHaveAttribute('data-map-theme', 'mint');
-
-    // Visit each enabled section so its remote's code actually executes.
-    const sectionLinks = await domainsNav.getByRole('link').all();
-    expect(sectionLinks.length).toBeGreaterThan(0);
-    for (const link of sectionLinks) {
-        await link.click();
-        await expect(link).toHaveAttribute('aria-current', 'page');
-        await expect(page.locator('main#main')).toBeAttached();
-    }
     expect(violations).toEqual([]);
 });
 
 test('the alerts SSE stream reaches the browser unbuffered', async ({ page }) => {
     test.skip(isSdrManagerLocalOnly, 'SDR Manager-only mode opens no alerts stream');
-    await page.goto('/air/');
+    await page.goto('/');
     // Read the first chunk only: a proxy that buffered the stream would hold it
     // until the server closes the connection, which it never does.
     const firstChunk = await page.evaluate(async () => {
@@ -104,7 +95,7 @@ test('the alerts SSE stream reaches the browser unbuffered', async ({ page }) =>
 test('the SDR WebSocket upgrades', async ({ page }) => {
     test.skip(!isDeployed('radio'), 'The radio hub is not deployed');
 
-    await page.goto('/air/');
+    await page.goto('/');
     // No radio 999 exists; the hub may close straight after, but the upgrade
     // itself proves the web listener passes WebSockets to it.
     // The root tsconfig has no DOM lib, so the page's host is passed in.

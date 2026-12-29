@@ -9,8 +9,6 @@ const shared = vi.hoisted(() => ({
   locationUnavailable: null as null | { value: boolean },
   startGps: null as null | ReturnType<typeof vi.fn>,
   hydrateFromConfig: null as null | ReturnType<typeof vi.fn>,
-  airStart: null as null | ReturnType<typeof vi.fn>,
-  spaceStart: null as null | ReturnType<typeof vi.fn>,
   route: null as null | { path: string; name?: string; meta: { domain?: string } },
 }))
 
@@ -58,20 +56,6 @@ vi.mock('@sentinel/map-kit/composables/useUserLocation', async () => {
 const hydrateRingOrigin = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 vi.mock('@sentinel/map-kit/composables/useRangeRingOrigin', () => ({
   useRangeRingOrigin: () => ({ hydrateFromConfig: hydrateRingOrigin }),
-}))
-
-vi.mock('@sentinel/section-air/composables/useAirAlertsService', () => ({
-  useAirAlertsService: () => {
-    shared.airStart = vi.fn()
-    return { start: shared.airStart }
-  },
-}))
-
-vi.mock('@sentinel/section-space/composables/useSpaceAlertsService', () => ({
-  useSpaceAlertsService: () => {
-    shared.spaceStart = vi.fn()
-    return { start: shared.spaceStart }
-  },
 }))
 
 // ExportAllControl is imported by SettingRow → SettingsPanel → App. App stubs
@@ -190,6 +174,10 @@ vi.mock('@sentinel/shell-api/services/offlineMapsApi', async (importOriginal) =>
 }))
 
 import App from './App.vue'
+import {
+  registerBackgroundService,
+  resetBackgroundServicesForTests,
+} from '@sentinel/shell-api/shell/backgroundServices'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useNotificationsStore } from '@sentinel/shell-api/stores/notifications'
 import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
@@ -243,7 +231,9 @@ describe('App', () => {
   })
 
   describe('mount lifecycle', () => {
-    it('hydrates location from config, then starts GPS and the alert services', async () => {
+    it('hydrates location from config, then starts GPS and the background services', async () => {
+      const startBackgroundService = vi.fn()
+      registerBackgroundService({ id: 'stand-in-alerts', start: startBackgroundService })
       mountApp()
       await flushPromises()
       expect(shared.hydrateFromConfig).toHaveBeenCalled()
@@ -251,8 +241,8 @@ describe('App', () => {
       // the location does.
       expect(hydrateRingOrigin).toHaveBeenCalled()
       expect(shared.startGps).toHaveBeenCalled()
-      expect(shared.airStart).toHaveBeenCalled()
-      expect(shared.spaceStart).toHaveBeenCalled()
+      expect(startBackgroundService).toHaveBeenCalledOnce()
+      resetBackgroundServicesForTests()
     })
 
     it('fetches offline-map status and regions so a running download resumes polling from app bootstrap', async () => {

@@ -1,17 +1,19 @@
 import { test, expect } from '@playwright/test'
 import { waitForShellHydration } from './support/hydrationGate'
-import { installDefaultMocks } from './support/mockApi'
+import { installDefaultMocks, installUnavailableSections } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 
 /**
  * App shell tests: routing, navigation, document titles, focus management,
- * ARIA live regions, and domain gating.
+ * and ARIA live regions. The sections are the shell's stand-ins for ones it
+ * cannot load, so what is tested is the shell's part alone.
  */
 
 test.describe('App shell', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
     await installDefaultMocks(page)
+    await installUnavailableSections(page)
   })
 
   test('root path redirects to /air/', async ({ page }) => {
@@ -106,47 +108,20 @@ test.describe('App shell', () => {
     // These regions are always mounted — they start empty but must exist for
     // screen readers to register them before any announcement fires.
     //
-    // `.first()` because several are legitimately mounted at once: the shell's
-    // own region plus the per-feature ones (the SDR panel is teleported into
-    // every route, so its frequency-manager and favourites regions are present
-    // here too). The assertion is "at least one is registered", not "exactly
-    // one" — a bare locator would trip Playwright's strict mode.
+    // `.first()`: the shell and its features may each mount one, and one is enough.
     await expect(page.locator('[role="status"][aria-live="polite"]').first()).toBeAttached()
     await expect(page.locator('[role="alert"][aria-live="assertive"]').first()).toBeAttached()
   })
+})
 
-  test('disabled domain redirects to first enabled domain', async ({ page }) => {
-    // Seed enabledDomains without 'space' so /space/ triggers the guard
-    await page.addInitScript(() => {
-      // The appStore reads enabledDomains via its own hydration logic from the
-      // settings API, but the router guard reads the Pinia store. We stub the
-      // settings API to return a restricted domain list.
-    })
-    // Override the settings API to disable the space domain
-    await page.route('/api/settings/app', (route) => {
-      void route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({ enabledDomains: ['air', 'sea', 'comms', 'sdr'] }),
-      })
-    })
+test('says why when no section is installed, with Settings still in reach', async ({ page }) => {
+  await clearPersistedState(page)
+  await installDefaultMocks(page)
+  await page.goto('/')
+  await waitForShellHydration(page)
 
-    // The app store's enabledDomains is seeded from localStorage by the store itself.
-    // The simplest way to test the guard is to navigate while the store holds
-    // a restricted list — seed it via localStorage before goto.
-    await page.addInitScript(() => {
-      // appStore doesn't persist enabledDomains to localStorage by default,
-      // but the router guard reads the store. We can't easily override the
-      // store from outside without modifying app code. This test verifies that
-      // navigation works correctly given the default enabledDomains (all 5).
-      // The domain-gating integration is fully covered in the unit tests for
-      // the router guard (router/index.ts). For the e2e suite we verify the
-      // redirect mechanism by testing that valid domains route correctly.
-    })
-
-    // The domain gating redirect is exercised end-to-end by navigating to a
-    // valid domain — the guard passes and we land on the correct route.
-    await page.goto('/air/')
-    await waitForShellHydration(page)
-    await expect(page).toHaveURL(/\/air\//)
-  })
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('main#main').getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: /domains/i })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^settings$/i })).toBeVisible()
 })
