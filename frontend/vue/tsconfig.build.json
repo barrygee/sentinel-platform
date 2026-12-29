@@ -1,0 +1,6 @@
+{
+  // What `npm run build` type-checks: the shell's own code, without its specs.
+  // An app builds the shell but does not run the platform's tests.
+  "extends": "./tsconfig.json",
+  "exclude": ["src/**/*.spec.ts", "src/test/**"]
+}

@@ -1,90 +1,52 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import type { SectionSource } from './sectionLoader'
 
 /**
- * `sections.ts` has no logic of its own — it lists every section's `./register`
- * module in nav order (then the SDR Manager remote). This spec loads each one and calls its `register()`, as
- * `loadSections` does at boot, and proves that reaches the shared registry for
- * all five domains, including the sdr persistent radio pane, rather than just
- * asserting the file "doesn't throw".
- *
- * Each section's real view (and SDR's real tab panel) is mocked out to a tiny
- * stub: the thing under test is the registration wiring, not the view's own
- * behaviour (which each view's own spec already covers), and importing the
- * five real views — full MapLibre maps and all — is unnecessarily heavy for
- * what this test asserts.
+ * `sections.ts` narrows the list generated from the app's manifest
+ * (`webRemotesPlugin`) to the parts the backend runs. The list is a stand-in
+ * here, except in the last test, as this repo holds no section.
  */
-vi.mock('@sentinel/section-air/AirView.vue', () => ({ default: { name: 'AirView' } }))
-vi.mock('@sentinel/section-space/SpaceView.vue', () => ({ default: { name: 'SpaceView' } }))
-vi.mock('@sentinel/section-sea/SeaView.vue', () => ({ default: { name: 'SeaView' } }))
-vi.mock('@sentinel/section-comms/CommsView.vue', () => ({ default: { name: 'CommsView' } }))
-vi.mock('@sentinel/section-sdr/SdrView.vue', () => ({ default: { name: 'SdrView' } }))
-vi.mock('@sentinel/section-sdr/SdrTabPanel.vue', () => ({ default: { name: 'SdrTabPanel' } }))
+const MAP_SECTIONS = ['air', 'space']
+const EVERY_REMOTE = [...MAP_SECTIONS, 'sdr-manager-local', 'sdr-manager-remote']
+
+const generatedRemotes: SectionSource[] = [
+  ...MAP_SECTIONS.map((id): SectionSource => ({ id, kind: 'section', load: vi.fn() })),
+  { id: 'sdr-manager-local', kind: 'sdr-manager-local', load: vi.fn() },
+  { id: 'sdr-manager-remote', kind: 'sdr-manager-remote', load: vi.fn() },
+]
+
+async function listedIds(): Promise<string[]> {
+  const { sectionSources } = await import('./sections')
+  return (await sectionSources()).map((source) => source.id)
+}
 
 describe('shell/sections', () => {
-  it('registers every domain section with the shared registry', async () => {
+  beforeEach(() => {
     vi.resetModules()
-    const { sectionSources } = await import('./sections')
-    const sources = await sectionSources()
-    expect(sources.map((source) => source.id)).toEqual([
-      'air',
-      'space',
-      'sea',
-      'comms',
-      'sdr',
-      'sdr-manager-local',
-      'sdr-manager-remote',
-    ])
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    for (const source of sources) (await source.load()).default({ pinia })
-    const { getRegisteredSections, getPersistentRadioPaneLoader } =
-      await import('@sentinel/shell-api/shell/sectionRegistry')
-    const { default: SdrTabPanel } = await import('@sentinel/section-sdr/SdrTabPanel.vue')
-
-    // The SDR Manager remotes add settings, never a map section.
-    const sections = getRegisteredSections()
-    expect(sections.map((section) => section.id)).toEqual(['air', 'space', 'sea', 'comms', 'sdr'])
-    expect((await getPersistentRadioPaneLoader()!()).default).toBe(SdrTabPanel)
+    vi.doMock('virtual:sentinel-web-remotes', () => ({ webRemotes: generatedRemotes }))
+  })
+  afterEach(() => {
+    vi.doUnmock('virtual:sentinel-web-remotes')
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
   })
 
   it('asks no backend in specs, loading every remote', async () => {
     const fetchSpy = vi.fn()
     vi.stubGlobal('fetch', fetchSpy)
-    vi.resetModules()
-    const { sectionSources } = await import('./sections')
-    expect((await sectionSources()).map((source) => source.id)).toEqual([
-      'air',
-      'space',
-      'sea',
-      'comms',
-      'sdr',
-      'sdr-manager-local',
-      'sdr-manager-remote',
-    ])
+
+    expect(await listedIds()).toEqual(EVERY_REMOTE)
     expect(fetchSpy).not.toHaveBeenCalled()
-    vi.unstubAllGlobals()
   })
 
   describe('which SDR Manager remotes it loads, in the dev server', () => {
     beforeEach(() => {
       vi.stubEnv('MODE', 'development')
     })
-    afterEach(() => {
-      vi.unstubAllGlobals()
-      vi.unstubAllEnvs()
-    })
-
-    const MAP_SECTIONS = ['air', 'space', 'sea', 'comms', 'sdr']
 
     function answer(response: unknown, ok = true): void {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok, json: async () => response }))
-    }
-
-    async function listedIds(): Promise<string[]> {
-      vi.resetModules()
-      const { sectionSources } = await import('./sections')
-      return (await sectionSources()).map((source) => source.id)
     }
 
     it('asks the backend which parts are deployed', async () => {
@@ -99,17 +61,8 @@ describe('shell/sections', () => {
     })
 
     it('loads neither SDR Manager remote when none is deployed', async () => {
-      answer({ sections: [{ id: 'sdr' }] })
+      answer({ sections: [{ id: 'space' }] })
       expect(await listedIds()).toEqual(MAP_SECTIONS)
-    })
-
-    it('loads sdr-manager-local when it is deployed', async () => {
-      answer({ sections: [{ id: 'sdr-manager-local' }, { id: 'sdr-manager-remote' }] })
-      expect(await listedIds()).toEqual([
-        ...MAP_SECTIONS,
-        'sdr-manager-local',
-        'sdr-manager-remote',
-      ])
     })
 
     it('ignores list entries without a usable id', async () => {
@@ -126,11 +79,21 @@ describe('shell/sections', () => {
       ['the answer holds no list', () => answer({ sections: 'nope' })],
     ])('loads both when %s: with no list to go by, nothing is left out', async (_case, arrange) => {
       arrange()
-      expect(await listedIds()).toEqual([
-        ...MAP_SECTIONS,
-        'sdr-manager-local',
-        'sdr-manager-remote',
-      ])
+      expect(await listedIds()).toEqual(EVERY_REMOTE)
     })
+  })
+
+  it('without an app, has the real SDR Manager remotes, which register no map section', async () => {
+    vi.doUnmock('virtual:sentinel-web-remotes')
+    const { sectionSources } = await import('./sections')
+    const { getRegisteredSections } = await import('@sentinel/shell-api/shell/sectionRegistry')
+    const pinia = createPinia()
+    setActivePinia(pinia)
+
+    const sources = await sectionSources()
+    for (const source of sources) (await source.load()).default({ pinia })
+
+    expect(sources.map((source) => source.id)).toEqual(['sdr-manager-local', 'sdr-manager-remote'])
+    expect(getRegisteredSections()).toEqual([])
   })
 })

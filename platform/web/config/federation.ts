@@ -8,9 +8,9 @@
  */
 import { federation } from '@module-federation/vite'
 import { readdirSync } from 'node:fs'
-import { dirname, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { relative, resolve } from 'node:path'
 import type { Plugin, PluginOption } from 'vite'
+import { PLATFORM_ROOT } from './appLayout.ts'
 
 /**
  * Libraries the shell always loads and every section uses. A second copy of
@@ -49,8 +49,6 @@ const SHARED_PACKAGE_PREFIXES = SHARED_PACKAGE_NAMES.map((name) => `${name}/`)
 
 const MAP_KIT_PREFIX = '@sentinel/map-kit/'
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
-
 /**
  * Every module of the shared packages (or of `packageNames`), as the specifier
  * a section imports it by: `.vue` files with their extension, `.ts` modules without. Specs, type
@@ -66,7 +64,7 @@ export function sharedPackageModuleSpecifiers(
   const specifiers: string[] = []
   for (const packageName of packageNames) {
     const packageDir = SHARED_PACKAGES[packageName]
-    const sourceDir = resolve(REPO_ROOT, packageDir, 'src')
+    const sourceDir = resolve(PLATFORM_ROOT, packageDir, 'src')
     for (const entry of readdirSync(sourceDir, { recursive: true, withFileTypes: true })) {
       if (!entry.isFile()) continue
       const path = relative(sourceDir, resolve(entry.parentPath, entry.name))

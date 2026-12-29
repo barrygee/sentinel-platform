@@ -5,6 +5,7 @@
   "description": "Shared TypeScript, ESLint, Prettier and Vitest settings for the Sentinel web packages and the SPA.",
   "type": "module",
   "exports": {
+    "./app-layout": "./appLayout.ts",
     "./eslint": "./eslint.ts",
     "./vitest": "./vitest.ts",
     "./test-setup": "./test-setup.ts",

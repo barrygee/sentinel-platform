@@ -1,6 +1,9 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import type { UserConfig } from 'vite'
+import { readAppLayout } from '@sentinel/web-config/app-layout'
 import viteConfig from './vite.config'
+
+vi.mock('@sentinel/web-config/app-layout', { spy: true })
 
 /**
  * The shell's Vite config decides where `/api` and `/ws` go in each server.
@@ -31,5 +34,43 @@ describe('vite.config', () => {
 
     expect(proxy['/api']?.target).toBe('http://localhost:8080')
     expect(proxy['/ws']?.target).toBe('ws://localhost:8080')
+  })
+
+  describe('for an app that mounts the platform', () => {
+    afterEach(() => {
+      vi.mocked(readAppLayout).mockReset()
+    })
+
+    function resolveMountedConfig(): UserConfig {
+      vi.mocked(readAppLayout).mockReturnValue({
+        platformRoot: '/app/sentinel',
+        appRoot: '/app',
+        spaDistDirectory: '/app/spa-dist',
+        webPort: 8120,
+        remotes: [],
+      })
+      return resolveConfig('serve')
+    }
+
+    it("forwards every proxied path to the app's own port", () => {
+      const proxy = resolveMountedConfig().server?.proxy as Record<string, { target: string }>
+
+      expect(
+        Object.fromEntries(Object.entries(proxy).map(([path, { target }]) => [path, target])),
+      ).toEqual({
+        '/api': 'http://localhost:8120',
+        '/ws': 'ws://localhost:8120',
+        '/assets': 'http://localhost:8120',
+        '/frontend': 'http://localhost:8120',
+      })
+    })
+
+    it("serves the app's files, whose sections are outside the platform, and nothing above", () => {
+      expect(resolveMountedConfig().server?.fs?.allow).toEqual(['/app', '/app/sentinel'])
+    })
+
+    it("builds into the app's folder", () => {
+      expect(resolveMountedConfig().build?.outDir).toBe('/app/spa-dist')
+    })
   })
 })

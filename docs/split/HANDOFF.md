@@ -1,12 +1,13 @@
 # Handoff
 
 - **Done:** step 1 (parity baseline, `parity/README.md`), step 2 (this repo), step 3 (optional components),
-  step 4 (app root separate from platform root), step 5 (app identity) and step 6 (installer and update).
-- **Next:** step 7, web build.
+  step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update) and
+  step 7 (web build).
+- **Next:** step 8, single-section shell.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
-- **Expected to fail for now:** `npm ci`, whose lock file still names the section packages (step 7).
+- **Expected to fail for now:** the web specs and type check listed under step 7, and the root `npm run lint` (step 9).
 - **Workflows** run only when started by hand until step 9. `ci.yml` still names the removed folders.
 
 ## What step 3 left behind
@@ -63,13 +64,38 @@
   still separate them on Linux.
 - The `--polkit` rule is now one file per app and covers only that app's units.
 
+## What step 7 left behind
+- `platform/web/config/appLayout.ts` reads `sentinel-app.json` for the web build: app root, build folder, backend port
+  and remotes. `SPA_DIST_DIRECTORY` moves the build folder, as for the backend. It is the TypeScript side of
+  `native_paths.py` and `app_identity.py`; keep them in step.
+- **Sections** are found by package name, `@sentinel/section-<id>`, in `section/frontend` and
+  `sections/*/section/frontend`, and kept if `components` lists them. A listed component that is neither the
+  platform's nor found stops the build, so a new platform component must be added to `PLATFORM_COMPONENT_IDS`.
+- **SDR Manager remotes:** `sdr-manager-local` is built when the app has `radio`, `sdr-manager-remote` when it is listed.
+- `shell/sections.ts` gets its list from the generated module `virtual:sentinel-web-remotes` (`webRemotesPlugin`).
+  `npm run build` in `frontend/vue` builds the shell, then each remote (`scripts/build-web-remotes.mts`).
+  The build type-checks the shell without its specs (`tsconfig.build.json`).
+- The dev server forwards to the app's own port, and may serve files from the app root.
+- The platform's own `frontend/spa-dist` is git-ignored. Each app commits its `spa-dist/`.
+- **Checked** in a browser with a stand-in API: the platform alone (no sections), and a dummy app with the real Space
+  section, both built and in the dev server. The suite layout was only checked for finding its sections, not built.
+- **Not checked:** the build served by the real backend, and `npm ci` on Linux beyond a dry run.
+- **Lock file:** `npm install` on a Mac drops `@emnapi/core`, `@emnapi/runtime` and `yaml`, and leaves removed workspaces
+  marked `extraneous`. Both were put right by hand; look for them after changing workspaces.
+- **Tests:** the new code is covered; `appLayout.ts` is held to 100%. Nine of the shell's 79 spec files still fail
+  because they need section code, and six of those fail `vue-tsc --noEmit` too; step 9 sorts them. `sections.spec.ts`
+  no longer registers the five real sections, as they aren't here: step 20 should bring that check back in the suite.
+- The root `npm run lint` reports 23 errors in `docs/split/parity/*.cjs`. They were there before this step.
+
 ## Backend tests in this repo
 Run `uv run --project backend pytest --continue-on-collection-errors`. Baseline on `main`
 after step 5: 5218 pass, 39 fail and 17 files don't import. After step 6, on Linux: 5221, 38 and 17. They need a section, the goldens of the whole app, or `spa-dist`;
 step 9 sorts them. One does not: the real ADS-B decoder launch also fails in the baseline on this Mac.
 
 ## For later steps
-- **Step 7 (web build):** Vite's dev proxy still points at 8080, but `sentinel dev` in an app now uses its own web port.
+- **Step 11 (app `package.json`):** its workspaces are `section/frontend`, `sentinel/frontend/vue`,
+  `sentinel/platform/web/*` and `sentinel/services/sdr-manager-{local,remote}/frontend`. Copy the platform's `overrides`:
+  npm reads them only from the root. Build with `npm run build --prefix sentinel/frontend/vue`.
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
   other apps' logs. Browsers share the `sdr_manager_session` cookie between ports of one host.
 - **Step 10 (app `pyproject.toml`):**
@@ -88,5 +114,5 @@ step 9 sorts them. One does not: the real ADS-B decoder launch also fails in the
 - **Steps 18 and 20 (SDR, suite):** bring back the `isolate_sdr_data_files` fixture from the baseline's root
   `conftest.py`. Without it, tests can overwrite the SDR seed files.
 
-## Step 6 scope
-See step 6 in `PLAN.md`. Done when a dummy app installs, updates and uninstalls.
+## Step 8 scope
+See step 8 in `PLAN.md`. Done when each "fix in platform" item in `parity/` is ticked.
