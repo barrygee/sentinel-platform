@@ -12,7 +12,6 @@ dependencies = [
     "uvicorn[standard]>=0.41.0",
     "jinja2>=3.1",
     "greenlet>=3.3.2",
-    "sgp4>=2.23",
     "python-multipart>=0.0.9",
     "numpy>=1.26",
     "aiofiles>=24.1",
@@ -21,47 +20,27 @@ dependencies = [
     # argon2id for SDR Manager's console password (sentinel_sdr_manager_local, Sentry ADR-0010):
     # memory-hard, so a stolen database is expensive to attack offline.
     "argon2-cffi>=23.1",
-    # Each section's backend package (services/sections/<id>/backend), the radio hub's
-    # (services/radio/backend), the docs service's (services/docs/backend) and
-    # sdr-manager-local's (services/sdr-manager-local/backend), installed editable.
-    "sentinel-air",
+    # The composer (services/app/backend), the radio hub, the docs service and both SDR Managers,
+    # installed editable. No section: each app installs its own, and the composer loads what it finds.
     "sentinel-app",
     "sentinel-docs",
-    "sentinel-comms",
-    "sentinel-meshcore",
     "sentinel-radio",
-    "sentinel-sdr",
     "sentinel-sdr-manager-local",
     "sentinel-sdr-manager-remote",
-    "sentinel-sea",
-    "sentinel-space",
     "fastapi-guard==8.1.2",
-    # APRS packet parsing for Comms's KISS TNC feed (sentinel_comms.aprs_packet), the
+    # APRS packet parsing for Comms's KISS TNC feed (backend.platform.aprs_packet), the
     # same pinned version the APRS decoder parses off-air packets with.
     "aprslib==0.7.2",
-    # MeshCore channel decryption and advert signatures (sentinel_meshcore.packet).
-    "cryptography>=46",
-    # MeshCore packets from the operator's MQTT brokers (sentinel_meshcore.sources),
-    # and the certificate authorities those brokers are checked against.
-    "aiomqtt>=2.5.1",
+    # The usual certificate authorities, for backend.platform.internal_tls.
     "certifi>=2024.7.4",
-    # The operator's MeshCore companion radio, over Bluetooth, USB or the network
-    # (sentinel_meshcore.sources.companion). Brings bleak, the Bluetooth library.
-    "meshcore>=2.3.25",
 ]
 
 [tool.uv.sources]
-sentinel-air = { path = "../services/sections/air/backend", editable = true }
 sentinel-app = { path = "../services/app/backend", editable = true }
 sentinel-docs = { path = "../services/docs/backend", editable = true }
-sentinel-comms = { path = "../services/sections/comms/backend", editable = true }
-sentinel-meshcore = { path = "../services/meshcore/backend", editable = true }
 sentinel-radio = { path = "../services/radio/backend", editable = true }
-sentinel-sdr = { path = "../services/sections/sdr/backend", editable = true }
 sentinel-sdr-manager-local = { path = "../services/sdr-manager-local/backend", editable = true }
 sentinel-sdr-manager-remote = { path = "../services/sdr-manager-remote/backend", editable = true }
-sentinel-sea = { path = "../services/sections/sea/backend", editable = true }
-sentinel-space = { path = "../services/sections/space/backend", editable = true }
 
 [dependency-groups]
 dev = [
@@ -134,26 +113,28 @@ ignore_missing_imports = true
 # until the per-service DB split (P6). Each ignore_imports entry is a known
 # crossing with the phase that removes it — delete the entry when it goes.
 [tool.importlinter]
-# Core plus each package that has moved out of backend/: the sections (services/sections/<id>/backend),
-# the radio hub (services/radio/backend), the docs service (services/docs/backend),
-# sdr-manager-local and sdr-manager-remote (services/sdr-manager-{local,remote}/backend),
-# the MeshCore live map (services/meshcore/backend)
-# and the main app's composer (services/app/backend).
-root_packages = ["backend", "sentinel_air", "sentinel_app", "sentinel_docs", "sentinel_comms", "sentinel_meshcore", "sentinel_radio", "sentinel_sdr", "sentinel_sdr_manager_local", "sentinel_sdr_manager_remote", "sentinel_sea", "sentinel_space"]
+# Core plus each package that has moved out of backend/: the radio hub (services/radio/backend),
+# the docs service (services/docs/backend), sdr-manager-local and sdr-manager-remote
+# (services/sdr-manager-{local,remote}/backend) and the main app's composer (services/app/backend).
+root_packages = ["backend", "sentinel_app", "sentinel_docs", "sentinel_radio", "sentinel_sdr_manager_local", "sentinel_sdr_manager_remote"]
+# The sections and MeshCore live in repos of their own. External packages are in the
+# graph so the contracts below can still forbid importing them.
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Core imports no section"
 type = "forbidden"
 allow_indirect_imports = true
 # All of backend: sections and the radio hub run as services of their own, and
-# only the main app's composer (sentinel_app, services/app/backend) imports them.
+# only the main app's composer (sentinel_app, services/app/backend) loads them, by name.
 source_modules = [
     "backend",
 ]
 # A developer script, never imported by the app: it regenerates Comms's bundled
-# repeater list (backend/data/uk_repeaters.json) with Comms's own parser.
+# repeater list (backend/data/uk_repeaters.json) with Comms's own parser, so it needs
+# Comms installed. It moves to the Comms repo (step 16 of docs/split/PLAN.md).
 ignore_imports = [
-    "backend.scripts.refresh_repeaters -> sentinel_comms.services.repeaters",
+    "backend.scripts.refresh_repeaters -> sentinel_comms",
 ]
 forbidden_modules = [
     "sentinel_air",
@@ -163,95 +144,6 @@ forbidden_modules = [
     "sentinel_sdr",
     "sentinel_radio",
     "sentinel_docs",
-    "sentinel_sdr_manager_local",
-    "sentinel_sdr_manager_remote",
-    "sentinel_meshcore",
-]
-
-[[tool.importlinter.contracts]]
-name = "Air imports no other section"
-type = "forbidden"
-allow_indirect_imports = true
-source_modules = [
-    "sentinel_air",
-]
-forbidden_modules = [
-    "sentinel_space",
-    "sentinel_sea",
-    "sentinel_comms",
-    "sentinel_sdr",
-    "sentinel_radio",
-    "sentinel_sdr_manager_local",
-    "sentinel_sdr_manager_remote",
-    "sentinel_meshcore",
-]
-
-[[tool.importlinter.contracts]]
-name = "Space imports no other section"
-type = "forbidden"
-allow_indirect_imports = true
-source_modules = [
-    "sentinel_space",
-]
-forbidden_modules = [
-    "sentinel_air",
-    "sentinel_sea",
-    "sentinel_comms",
-    "sentinel_sdr",
-    "sentinel_radio",
-    "sentinel_sdr_manager_local",
-    "sentinel_sdr_manager_remote",
-    "sentinel_meshcore",
-]
-
-[[tool.importlinter.contracts]]
-name = "Sea imports no other section"
-type = "forbidden"
-allow_indirect_imports = true
-source_modules = [
-    "sentinel_sea",
-]
-forbidden_modules = [
-    "sentinel_air",
-    "sentinel_space",
-    "sentinel_comms",
-    "sentinel_sdr",
-    "sentinel_radio",
-    "sentinel_sdr_manager_local",
-    "sentinel_sdr_manager_remote",
-    "sentinel_meshcore",
-]
-
-[[tool.importlinter.contracts]]
-name = "Comms imports no other section"
-type = "forbidden"
-allow_indirect_imports = true
-source_modules = [
-    "sentinel_comms",
-]
-forbidden_modules = [
-    "sentinel_air",
-    "sentinel_space",
-    "sentinel_sea",
-    "sentinel_sdr",
-    "sentinel_radio",
-    "sentinel_sdr_manager_local",
-    "sentinel_sdr_manager_remote",
-]
-
-[[tool.importlinter.contracts]]
-name = "SDR section imports no other section"
-type = "forbidden"
-allow_indirect_imports = true
-source_modules = [
-    "sentinel_sdr",
-]
-forbidden_modules = [
-    "sentinel_air",
-    "sentinel_space",
-    "sentinel_sea",
-    "sentinel_comms",
-    "sentinel_radio",
     "sentinel_sdr_manager_local",
     "sentinel_sdr_manager_remote",
     "sentinel_meshcore",
@@ -333,41 +225,13 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "MeshCore imports nothing from Sentinel"
-type = "forbidden"
-# The MeshCore live map runs inside COMMS or on its own (ADR 0012), so it may
-# not depend on core, any section or the composer. Its host hands it a config.
-source_modules = [
-    "sentinel_meshcore",
-]
-forbidden_modules = [
-    "backend",
-    "sentinel_air",
-    "sentinel_app",
-    "sentinel_comms",
-    "sentinel_docs",
-    "sentinel_radio",
-    "sentinel_sdr",
-    "sentinel_sdr_manager_local",
-    "sentinel_sdr_manager_remote",
-    "sentinel_sea",
-    "sentinel_space",
-]
-
-[[tool.importlinter.contracts]]
 name = "Nothing imports the main app's composer"
 type = "forbidden"
-# sentinel_app sits on top of everything: it imports core and every section to
-# put them in one process (services/app/backend). Nothing it composes may import
+# sentinel_app sits on top of everything: it loads core and every installed section
+# to put them in one process (services/app/backend). Nothing it composes may import
 # it back, or a section would depend on which other parts happen to be running.
 source_modules = [
     "backend",
-    "sentinel_air",
-    "sentinel_space",
-    "sentinel_sea",
-    "sentinel_comms",
-    "sentinel_meshcore",
-    "sentinel_sdr",
     "sentinel_radio",
     "sentinel_docs",
     "sentinel_sdr_manager_local",

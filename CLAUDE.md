@@ -4,8 +4,8 @@
 `-space`, `-sea`, `-comms`, `-sdr`) and `sentinel-suite`, which runs them all together. Each app mounts
 this repo as a git submodule at `sentinel/`. It holds no section code.
 
-**Status: being split out of Sentinel.** Not runnable on its own until step 3 of `docs/split/PLAN.md`.
-Read `docs/split/HANDOFF.md` first: it says which step is next.
+**Status: being split out of Sentinel**, following `docs/split/PLAN.md`. The backend starts with no
+section installed; the web shell does not build yet (step 7). Read `docs/split/HANDOFF.md` first: it says which step is next.
 
 ## Rules
 - `~/code/Sentinel` is the original app and is **read-only**. Never edit it or push to its remote. The

@@ -11,19 +11,34 @@ Core always runs. Every other part is a component, named by its service id
   allows. `core` may be listed, and alone it means core and nothing else.
   It is how a section is switched off in the field, and how CI reproduces the
   sections-absent and sdr-absent legs without separate containers.
+
+A chosen component runs only if its package is installed. The sections live in
+repos of their own, and each app installs just the ones it is made of
+(`COMPONENT_PACKAGES`, `installed_components`).
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
+from importlib.util import find_spec
 
 from backend.config import Settings
 
-# Every component. Each id is the service id of the part's manifest, as the
-# native-smoke legs name them.
-ALL_COMPONENTS: frozenset[str] = frozenset(
-    {"air", "space", "sea", "comms", "sdr", "radio", "docs", "sdr-manager-remote"}
-)
+# Every component and the Python package it is loaded from. Each id is the
+# service id of the part's manifest, as the native-smoke legs name them.
+COMPONENT_PACKAGES: dict[str, str] = {
+    "air": "sentinel_air",
+    "space": "sentinel_space",
+    "sea": "sentinel_sea",
+    "comms": "sentinel_comms",
+    "sdr": "sentinel_sdr",
+    "radio": "sentinel_radio",
+    "docs": "sentinel_docs",
+    "sdr-manager-remote": "sentinel_sdr_manager_remote",
+}
+
+# Every component there is, installed or not.
+ALL_COMPONENTS: frozenset[str] = frozenset(COMPONENT_PACKAGES)
 
 # What each mode allows. SDR Manager-only mode serves just SDR Manager's
 # Settings page, which needs core and the in-app docs but no section.
@@ -88,6 +103,17 @@ def select_components(mode: str, component_list: str) -> frozenset[str]:
 def components_from_settings(app_settings: Settings) -> frozenset[str]:
     """The components this deployment runs, from its SENTINEL_MODE and SENTINEL_COMPONENTS."""
     return select_components(app_settings.sentinel_mode, app_settings.sentinel_components)
+
+
+def installed_components() -> frozenset[str]:
+    """The components whose package can be imported here.
+
+    Only looks for the package, without importing it, so a package that is
+    installed but broken still fails loudly when it is loaded.
+    """
+    return frozenset(
+        component_id for component_id, package in COMPONENT_PACKAGES.items() if find_spec(package) is not None
+    )
 
 
 def keep_selected[PartType](

@@ -2,7 +2,7 @@
 tests/backend/test_decoder_aprs_entrypoint.py
 
 Tests for the APRS decoder sidecar's pure logic (decoder/aprs/entrypoint.py,
-and the shared packet parser it imports, sentinel_comms/aprs_packet/parser.py):
+and the shared packet parser it imports, backend/platform/aprs_packet/parser.py):
 Direwolf stdout → TNC2 extraction, aprslib-based structured parsing, ingest POST,
 config fetch, command assembly, and line handling. The module lives in the
 separate aprs-decoder image; it imports aprslib (not installed in the backend
@@ -30,13 +30,13 @@ def _load_entrypoint():
     fake_aprslib.parse = lambda packet: {}  # replaced per-test
     fake_aprslib.ParseError = type("ParseError", (Exception,), {})
     fake_aprslib.UnknownFormat = type("UnknownFormat", (Exception,), {})
-    sys.modules["aprslib"] = fake_aprslib
     packet_modules = aprs_packet_modules(fake_aprslib)
-    sys.modules.update(packet_modules)
     spec = importlib.util.spec_from_file_location("aprs_entrypoint", _ENTRYPOINT_PATH)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
-    spec.loader.exec_module(module)
+    # Only while it loads: left in place, the fake would reach every later test that imports aprslib.
+    with patch.dict(sys.modules, {"aprslib": fake_aprslib, **packet_modules}):
+        spec.loader.exec_module(module)
     return module, packet_modules["aprs_packet.parser"]
 
 

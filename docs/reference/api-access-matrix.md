@@ -49,8 +49,6 @@ Profile `core`.
 | GET | `/health` | `internal`, `operator` | `health` | Health probes: this machine (loopback), core's registry probes (internal), the operator. |
 | GET | `/favicon.ico` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
 | GET | `/assets/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
-| GET | `/fonts/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
-| GET | `/spa-assets/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
 | GET | `/remotes/{remote_path:path}` | `page` | `spa_shell` | Section UI remotes (Module Federation), served by each section; core answers 404. |
 | GET | `/{full_path:path}` | `page` | `spa_shell` | The SPA shell for every client-side route (vue-router). Last: it matches every GET. |
 
@@ -141,62 +139,11 @@ Profile `sentinel`.
 | GET | `/api/docs` | `operator` | `default` | API reference pages and schema: the operator's machine only. |
 | GET | `/docs/oauth2-redirect` | `operator` | `default` | API reference pages and schema: the operator's machine only. |
 | GET | `/api/redoc` | `operator` | `default` | API reference pages and schema: the operator's machine only. |
-| GET | `/api/air/adsb/point/{lat}/{lon}/{radius}` | `browser` | `default` | Air: aircraft (polled every 10 s), tracked aircraft. |
-| GET | `/api/air/tracking` | `browser` | `default` | Air: aircraft (polled every 10 s), tracked aircraft. |
-| POST | `/api/air/tracking` | `browser` | `json_write` | Air: tracked aircraft. |
-| DELETE | `/api/air/tracking/{hex}` | `browser` | `json_write` | Air: tracked aircraft. |
 | GET | `/api/air/messages` | `browser` | `body_free_action` | Notifications: list, raise from the SPA, dismiss. |
 | GET | `/api/air/messages/stream` | `browser` | `streams` | Notifications: the SSE stream, opened once per tab. |
 | POST | `/api/air/messages` | `browser` | `body_free_action` | Notifications: list, raise from the SPA, dismiss. |
 | DELETE | `/api/air/messages/{msg_id}` | `browser` | `body_free_action` | Notifications: list, raise from the SPA, dismiss. |
 | DELETE | `/api/air/messages` | `browser` | `body_free_action` | Notifications: list, raise from the SPA, dismiss. |
-| GET | `/api/space/iss` | `browser` | `default` | Space: positions, day/night, TLE lists, the radio file. |
-| GET | `/api/space/satellite/{norad_id}` | `browser` | `default` | Space: positions, day/night, TLE lists, the radio file. |
-| GET | `/api/space/iss/passes` | `browser` | `pass_prediction` | Space: satellite pass prediction. |
-| GET | `/api/space/satellite/{norad_id}/passes` | `browser` | `pass_prediction` | Space: satellite pass prediction. |
-| GET | `/api/space/passes` | `browser` | `pass_prediction` | Space: satellite pass prediction. |
-| GET | `/api/space/daynight` | `browser` | `default` | Space: positions, day/night, TLE lists, the radio file. |
-| GET | `/api/space/tle/status` | `browser` | `default` | Space: positions, day/night, TLE lists, the radio file. |
-| GET | `/api/space/tle/list` | `browser` | `default` | Space: positions, day/night, TLE lists, the radio file. |
-| GET | `/api/space/tle/uncategorised` | `browser` | `default` | Space: positions, day/night, TLE lists, the radio file. |
-| POST | `/api/space/tle/fetch` | `browser` | `tle_input` | Space: pasted TLE text and TLE fetches from a source URL. |
-| POST | `/api/space/tle/manual` | `browser` | `tle_input` | Space: pasted TLE text and TLE fetches from a source URL. |
-| PATCH | `/api/space/tle/category` | `browser` | `json_write` | Space: recategorising and clearing TLEs. |
-| PATCH | `/api/space/tle/satellite` | `browser` | `json_write` | Space: recategorising and clearing TLEs. |
-| GET | `/api/space/radio/file` | `browser` | `default` | Space: positions, day/night, TLE lists, the radio file. |
-| POST | `/api/space/radio/file` | `browser` | `data_file_upload` | Space: the satellite-radio data file. |
-| DELETE | `/api/space/tle` | `browser` | `json_write` | Space: recategorising and clearing TLEs. |
-| GET | `/api/comms/aprs/stations` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
-| GET | `/api/comms/repeaters` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
-| POST | `/api/comms/repeaters/refresh` | `browser` | `expensive_jobs` | Comms: downloading the repeater list once (UPDATE NOW). |
-| GET | `/api/comms/repeaters/file` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
-| POST | `/api/comms/repeaters/file` | `browser` | `data_file_upload` | Comms: the repeater data file. |
-| GET | `/api/comms/mesh/status` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
-| PUT | `/api/comms/mesh/brokers/{broker_id}/password` | `browser` | `settings_write` | Comms: saving a MeshCore broker's password (write-only). |
-| POST | `/api/comms/mesh/companion/scan` | `browser` | `expensive_jobs` | Comms: looking for MeshCore companion radios over Bluetooth, for a few seconds. |
-| PUT | `/api/comms/mesh/companion/pin` | `browser` | `settings_write` | Comms: saving the MeshCore companion radio's Bluetooth PIN (write-only). |
-| GET | `/api/comms/mesh/nodes` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
-| GET | `/api/comms/mesh/links` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
-| GET | `/api/comms/mesh/packets` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
-| GET | `/api/comms/mesh/packets/{packet_hash}` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
-| GET | `/api/comms/mesh/messages` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
-| GET | `/api/comms/mesh/sending` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
-| PUT | `/api/comms/mesh/sending/login` | `browser` | `mesh_transmit` | Comms: setting, changing or removing the MeshCore sending login (needs the current password). |
-| POST | `/api/comms/mesh/sending/sign-in` | `browser` | `mesh_transmit` | Comms: signing in with the MeshCore sending login, so that this browser can send. |
-| POST | `/api/comms/mesh/sending/scopes` | `browser` | `mesh_transmit` | Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's name, default scope and location (only from a browser signed in to send). |
-| DELETE | `/api/comms/mesh/sending/scopes/{name}` | `browser` | `default` | Comms: removing a MeshCore scope, or a radio that isn't connected, from its list (only from a browser signed in to send). |
-| PUT | `/api/comms/mesh/sending/channel-scope` | `browser` | `mesh_transmit` | Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's name, default scope and location (only from a browser signed in to send). |
-| PUT | `/api/comms/mesh/sending/default-scope` | `browser` | `mesh_transmit` | Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's name, default scope and location (only from a browser signed in to send). |
-| POST | `/api/comms/mesh/sending/announcement` | `browser` | `mesh_transmit` | Comms: having the MeshCore companion radio announce itself, once (only from a browser signed in to send). |
-| GET | `/api/comms/mesh/sending/radios` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
-| DELETE | `/api/comms/mesh/sending/radios/{public_key}` | `browser` | `default` | Comms: removing a MeshCore scope, or a radio that isn't connected, from its list (only from a browser signed in to send). |
-| PUT | `/api/comms/mesh/sending/name` | `browser` | `mesh_transmit` | Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's name, default scope and location (only from a browser signed in to send). |
-| PUT | `/api/comms/mesh/sending/location` | `browser` | `mesh_transmit` | Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's name, default scope and location (only from a browser signed in to send). |
-| POST | `/api/comms/mesh/messages` | `browser` | `mesh_transmit` | Comms: sending a message through the MeshCore companion radio (only from a browser signed in to send). |
-| GET | `/api/comms/mesh/live/stream` | `browser` | `streams` | Comms: the MeshCore live map's event stream, opened once per open map. |
-| GET | `/api/sea/vessels` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
-| GET | `/api/sea/vessels/{mmsi}/track` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
-| GET | `/api/sea/status` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
 | GET | `/api/settings` | `browser`, `internal` | `default` | Settings: the SPA, and every section through the settings client (no credential). |
 | GET | `/api/settings/config/preview` | `browser` | `default` | Config file preview and the live file's status (which visible tabs poll every 5 s). |
 | POST | `/api/settings/config/upload` | `browser` | `config_upload` | Config file upload (Settings › Upload). |
@@ -208,30 +155,6 @@ Profile `sentinel`.
 | POST | `/api/sdr/radios` | `browser` | `json_write` | Radio hub: adding, editing and removing radios. |
 | PUT | `/api/sdr/radios/{radio_id}` | `browser` | `json_write` | Radio hub: adding, editing and removing radios. |
 | DELETE | `/api/sdr/radios/{radio_id}` | `browser` | `json_write` | Radio hub: adding, editing and removing radios. |
-| GET | `/api/sdr/groups` | `browser` | `default` | SDR: groups, frequencies, search ranges, band plan, recordings, where they are saved, and their files. |
-| POST | `/api/sdr/groups` | `browser` | `json_write` | SDR: editing groups, frequencies, search ranges and recordings. |
-| PUT | `/api/sdr/groups/{group_id}` | `browser` | `json_write` | SDR: editing groups, frequencies, search ranges and recordings. |
-| DELETE | `/api/sdr/groups/{group_id}` | `browser` | `json_write` | SDR: editing groups, frequencies, search ranges and recordings. |
-| GET | `/api/sdr/frequencies` | `browser` | `default` | SDR: groups, frequencies, search ranges, band plan, recordings, where they are saved, and their files. |
-| POST | `/api/sdr/frequencies` | `browser` | `json_write` | SDR: editing groups, frequencies, search ranges and recordings. |
-| PUT | `/api/sdr/frequencies/{freq_id}` | `browser` | `json_write` | SDR: editing groups, frequencies, search ranges and recordings. |
-| PATCH | `/api/sdr/frequencies/{freq_id}` | `browser` | `json_write` | SDR: editing groups, frequencies, search ranges and recordings. |
-| DELETE | `/api/sdr/frequencies/{freq_id}` | `browser` | `json_write` | SDR: editing groups, frequencies, search ranges and recordings. |
-| GET | `/api/sdr/search-ranges` | `browser` | `default` | SDR: groups, frequencies, search ranges, band plan, recordings, where they are saved, and their files. |
-| POST | `/api/sdr/search-ranges` | `browser` | `json_write` | SDR: editing groups, frequencies, search ranges and recordings. |
-| PUT | `/api/sdr/search-ranges/{range_id}` | `browser` | `json_write` | SDR: editing groups, frequencies, search ranges and recordings. |
-| DELETE | `/api/sdr/search-ranges/{range_id}` | `browser` | `json_write` | SDR: editing groups, frequencies, search ranges and recordings. |
-| GET | `/api/sdr/data/frequencies` | `browser` | `default` | SDR: groups, frequencies, search ranges, band plan, recordings, where they are saved, and their files. |
-| POST | `/api/sdr/data/frequencies` | `browser` | `data_file_upload` | SDR: the frequency and band-plan data files. |
-| GET | `/api/sdr/data/bandplan` | `browser` | `default` | SDR: groups, frequencies, search ranges, band plan, recordings, where they are saved, and their files. |
-| POST | `/api/sdr/data/bandplan` | `browser` | `data_file_upload` | SDR: the frequency and band-plan data files. |
-| GET | `/api/sdr/recordings` | `browser` | `default` | SDR: groups, frequencies, search ranges, band plan, recordings, where they are saved, and their files. |
-| POST | `/api/sdr/recordings/start` | `browser` | `radio_control` | SDR: starting a recording. |
-| POST | `/api/sdr/recordings/stop` | `browser` | `recording_upload` | SDR: stopping a recording, which uploads its WAV. |
-| PATCH | `/api/sdr/recordings/{rec_id}` | `browser` | `json_write` | SDR: editing groups, frequencies, search ranges and recordings. |
-| DELETE | `/api/sdr/recordings/{rec_id}` | `browser` | `json_write` | SDR: editing groups, frequencies, search ranges and recordings. |
-| GET | `/api/sdr/recordings/{rec_id}/file` | `browser` | `default` | SDR: groups, frequencies, search ranges, band plan, recordings, where they are saved, and their files. |
-| GET | `/api/sdr/recordings/{rec_id}/iq` | `browser` | `default` | SDR: groups, frequencies, search ranges, band plan, recordings, where they are saved, and their files. |
 | POST | `/api/sdr/connect` | `browser` | `radio_control` | Radio hub: starting and stopping decoders, connecting radios. |
 | POST | `/api/sdr/disconnect` | `browser` | `radio_control` | Radio hub: starting and stopping decoders, connecting radios. |
 | GET | `/api/sdr/status/{radio_id}` | `browser` | `default` | Radio hub: radios, their status (polled every 3 s), decoder kinds and status. |
@@ -261,12 +184,6 @@ Profile `sentinel`.
 | GET | `/api/sdr/decoders/{kind}/config` | `decoder` | `decoder_control` | Radio hub: decoders polling their config and registering their manifest. |
 | GET | `/internal/radio-hub/iq-captures/{capture_id}` | `service` | `internal` | Staged IQ captures, collected by the SDR section from the hub. |
 | DELETE | `/internal/radio-hub/iq-captures/{capture_id}` | `service` | `internal` | Staged IQ captures, collected by the SDR section from the hub. |
-| GET | `/api/sdr/adsb/source` | `browser` | `default` | Air: the configured ADS-B source. |
-| PUT | `/api/sdr/adsb/source` | `browser` | `json_write` | Air: choosing the ADS-B source and leasing it. |
-| DELETE | `/api/sdr/adsb/source` | `browser` | `json_write` | Air: choosing the ADS-B source and leasing it. |
-| POST | `/api/sdr/adsb/claim` | `browser` | `json_write` | Air: choosing the ADS-B source and leasing it. |
-| DELETE | `/api/sdr/adsb/claim` | `browser` | `json_write` | Air: choosing the ADS-B source and leasing it. |
-| GET | `/api/sdr/adsb/config` | `internal` | `decoder_control` | Air: the ADS-B decoder polls its config on the main app's loopback listener, without a credential. |
 | GET | `/api/offline-map/basemap/{zoom}/{tile_x}/{tile_y}` | `browser` | `map_tiles` | Offline map tiles, and the live preview tiles the Offline Maps area map shows (MapLibre fetches them from the page). |
 | GET | `/api/offline-map/preview/{zoom}/{tile_x}/{tile_y}` | `browser` | `map_tiles` | Offline map tiles, and the live preview tiles the Offline Maps area map shows (MapLibre fetches them from the page). |
 | GET | `/api/offline-map/status` | `browser` | `default` | Offline map status and regions (polled every 1.5 s during a download). |
@@ -310,7 +227,5 @@ Profile `sentinel`.
 | GET | `/health` | `internal`, `operator` | `health` | Health probes: this machine (loopback), core's registry probes (internal), the operator. |
 | GET | `/favicon.ico` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
 | GET | `/assets/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
-| GET | `/fonts/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
-| GET | `/spa-assets/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
 | GET | `/remotes/**` | `page` | `spa_shell` | Section UI remotes (Module Federation), served by each section; core answers 404. |
 | GET | `/{full_path:path}` | `page` | `spa_shell` | The SPA shell for every client-side route (vue-router). Last: it matches every GET. |

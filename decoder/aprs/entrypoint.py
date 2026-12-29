@@ -104,7 +104,7 @@ def extract_packet(line: str) -> str | None:
     return match.group(1).strip() or None
 
 
-# Packet parsing lives in Comms's shared `aprs_packet` package, so packets from a
+# Packet parsing lives in the shared `aprs_packet` package (backend/platform), so packets from a
 # KISS TNC parse exactly as the ones decoded here do.
 
 # ── backend ingest ────────────────────────────────────────────────────────────

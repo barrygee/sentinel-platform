@@ -31,14 +31,10 @@ settings.guard_enabled = False
 
 from backend import models  # noqa: E402,F401 — register ORM models with Base
 
-# Each moved section's tables, so `db_setup` builds the whole schema.
-import sentinel_air.models  # noqa: E402,F401
-import sentinel_comms.models  # noqa: E402,F401
-import sentinel_sdr.models  # noqa: E402,F401
+# Each moved service's tables, so `db_setup` builds the whole schema. An installed
+# section's tables come with the app imported below, which loads its router.
 import sentinel_sdr_manager_local.models  # noqa: E402,F401
 import sentinel_sdr_manager_remote.models  # noqa: E402,F401
-import sentinel_sea.models  # noqa: E402,F401
-import sentinel_space.models  # noqa: E402,F401
 from backend.database import Base, get_db  # noqa: E402
 from tests.in_process_app import app  # noqa: E402
 
@@ -113,29 +109,6 @@ def no_cached_sdr_host_snapshot():
     forget_hosts_snapshot()
     yield
     forget_hosts_snapshot()
-
-
-@pytest.fixture(autouse=True)
-def isolate_sdr_data_files(tmp_path, monkeypatch):
-    """Keep tests from clobbering the committed SDR seed files.
-
-    Frequency CRUD and the config reconcile write the curated source-of-truth
-    files (backend/data/sdr_frequencies.json and sdr_bandplan.json) back to disk
-    via sdr_data.write_sdr_frequencies_file / write_sdr_bandplan_file — they read
-    the module-level path globals at call time. Without isolation a test run
-    would overwrite those seed files with whatever the in-memory test DB held
-    (e.g. a single test frequency). Redirect both paths, and the bundled seeds
-    read while they are missing, into a per-test tmp dir so each test starts
-    from no file at all; monkeypatch reverts them afterwards.
-    """
-    from sentinel_sdr.services import sdr_data
-
-    monkeypatch.setattr(sdr_data, "FREQUENCIES_FILE", tmp_path / "sdr_frequencies.json")
-    monkeypatch.setattr(sdr_data, "BANDPLAN_FILE", tmp_path / "sdr_bandplan.json")
-    monkeypatch.setattr(
-        sdr_data, "FREQUENCIES_SEED_FILE", tmp_path / "sdr_frequencies.json"
-    )
-    monkeypatch.setattr(sdr_data, "BANDPLAN_SEED_FILE", tmp_path / "sdr_bandplan.json")
 
 
 @pytest.fixture()
