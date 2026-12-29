@@ -10,8 +10,11 @@ The launcher sets the main app's environment, in this order:
 4. create the data folders and change into the data folder. `backend.config`
    reads `.env` from the working directory, so a `.env` in the checkout is
    never picked up;
-5. put the checkout on `sys.path`: `backend` is the checkout's own folder, not
+5. put the platform checkout on `sys.path`: `backend` is its own folder, not
    an installed package.
+
+`checkout` here is always the platform's; the app root is worked out from it
+(`native_paths.installation_roots`).
 
 Only then may `backend` be imported: its settings object is built at import.
 """
@@ -25,7 +28,7 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
-from sentinel_app.native_paths import NativeAppPaths, installed_checkout
+from sentinel_app.native_paths import NativeAppPaths, installation_roots, installed_checkout
 
 # The browser ports listen on every address, so the LAN reaches the page. The service listener is
 # for processes on this machine only, so it is loopback whatever the host.
@@ -51,12 +54,12 @@ CERTIFICATE_AUTHORITY_FILE = "certificate-authority.pem"
 
 
 def find_checkout(module_file: Path = Path(__file__)) -> Path:
-    """The Sentinel checkout this package runs from.
+    """The platform checkout this package runs from.
 
     The package is installed editable from `services/app/backend/`, so the
-    checkout is four folders above the package's. It holds the SPA build,
-    the bundled tiles and the getting-started guides the app serves, and the
-    `data/` folder (`native_paths`).
+    checkout is four folders above the package's. It holds the code, the
+    decoders, the bundled tiles and the getting-started guides the app serves.
+    The data, `sentinel.env` and web build are the app root's (`native_paths`).
     """
     return installed_checkout(module_file)
 
@@ -89,6 +92,7 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
         # checkout with changed files.
         "SENTINEL_DATA_FILES_DIR": str(paths.data_files_directory),
         "DOCS_SOURCE_DIRECTORY": str(checkout),
+        "SPA_DIST_DIRECTORY": str(installation_roots(checkout).spa_dist_directory),
         # Every section and the hub are in this process: settings are read
         # locally, there is no monolith database to import from, and the hub
         # registers (and tells decoders to dial) the app's own address.

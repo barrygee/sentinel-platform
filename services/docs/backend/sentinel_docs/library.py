@@ -1,4 +1,4 @@
-"""The getting-started guides the docs service serves, read from the repo's markdown.
+"""The getting-started guides the docs service serves, read from the platform's markdown.
 
 The in-app docs are two step-by-step guides, one per way of running Sentinel:
 `docs/getting-started/full-sentinel.md` and
@@ -7,7 +7,7 @@ on GitHub are the same text.
 
 Both are read on each request: they are small, and it means an edit shows on
 the next load with no rebuild or restart, because they are read from the
-checkout's guides folder.
+platform checkout's guides folder.
 """
 
 from __future__ import annotations
@@ -30,10 +30,10 @@ class GuidesMissing(RuntimeError):
 
 
 def docs_source_root() -> Path:
-    """The folder holding `docs/`: `DOCS_SOURCE_DIRECTORY`, else the checkout's root."""
+    """The folder holding `docs/`: `DOCS_SOURCE_DIRECTORY`, else the platform checkout's root."""
     if settings.docs_source_directory:
         return Path(settings.docs_source_directory).resolve()
-    # services/docs/backend/sentinel_docs/library.py → the repo root (/app in the image).
+    # services/docs/backend/sentinel_docs/library.py → the platform root, whichever app mounts it.
     return Path(__file__).resolve().parents[4]
 
 

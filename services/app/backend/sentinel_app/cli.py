@@ -7,7 +7,7 @@
     sentinel start | stop | restart      every installed process at once
     sentinel status                      one line per process; exit 3 unless all are running
     sentinel logs [PROCESS [KIND]] [-f] [-n LINES]
-                                         journald on Linux, the checkout's logs/ on macOS
+                                         journald on Linux, the app root's logs/ on macOS
     sentinel run app | sdr-manager-local | decoder KIND
                                          one process in the foreground, as the services run it
     sentinel dev [--host HOST] [--port PORT] [--data-directory PATH]
@@ -64,7 +64,7 @@ from sentinel_app.launcher import (
     find_checkout,
     prepare_process,
 )
-from sentinel_app.native_paths import UnsupportedPlatformError, legacy_paths, native_app_paths
+from sentinel_app.native_paths import UnsupportedPlatformError, installation_roots, legacy_paths, native_app_paths
 from sentinel_app.service_commands import CommandContext, run_service_command
 from sentinel_app.service_control.control import service_control_for
 from sentinel_app.service_control.installation import (
@@ -142,7 +142,7 @@ def _add_dev_command(commands: argparse._SubParsersAction) -> None:  # type: ign
         "--data-directory",
         type=Path,
         default=None,
-        help="the dev data folder (default: SENTINEL_DATA_DIRECTORY, else .dev-data in the checkout)",
+        help="the dev data folder (default: SENTINEL_DATA_DIRECTORY, else .dev-data in the app root)",
     )
     dev_command.add_argument(
         "--with-local-sdrs",
@@ -342,7 +342,7 @@ def run_maintenance(parsed: argparse.Namespace) -> int:
 
         return reset_transmit_login()
     if parsed.command == "update":
-        return run_update(UpdateContext(find_checkout()))
+        return run_update(UpdateContext(installation_roots(find_checkout()).app_root))
     if parsed.config_action == "path":
         return config_commands.config_path(native_app_paths())
     return config_commands.config_edit(native_app_paths())

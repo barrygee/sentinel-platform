@@ -74,6 +74,17 @@ class TestNativePaths:
         assert paths.data_directory == checkout / "data" / "sdr-manager-local"
         assert paths.credentials_directory == checkout / "data" / "credentials" / "sdr-manager-local"
 
+    def test_mounted_in_an_app_its_files_and_web_build_are_the_apps(self, checkout: Path) -> None:
+        app_root = checkout.parent
+        (app_root / "sentinel-app.json").write_text("{}")
+
+        paths = native_paths(checkout, environment={}, platform_name="darwin")
+
+        assert paths.checkout == checkout
+        assert paths.env_file == app_root / "sentinel.env"
+        assert paths.sentinel_data_directory == app_root / "data"
+        assert native_environment(paths, {})["SPA_DIST_DIRECTORY"] == str(app_root / "spa-dist")
+
     def test_its_credentials_are_the_folder_native_credentials_writes_for_it(self, paths: NativePaths) -> None:
         # The same folder backend.scripts.native_credentials fills (NativeCredentialPaths).
         from backend.scripts.native_credentials import NativeCredentialPaths
@@ -195,6 +206,7 @@ class TestNativeEnvironment:
         assert native_environment(paths, {}) == {
             "PYTHONUNBUFFERED": "1",
             "DB_PATH": str(paths.database),
+            "SPA_DIST_DIRECTORY": str(paths.checkout / "frontend" / "spa-dist"),
             "SENTINEL_CORE_URL": "http://127.0.0.1:8081",
             "SERVICE_INTERNAL_URL": "https://127.0.0.1:8000",
             "SDR_MANAGER_LOCAL_TLS_CERTIFICATE_FILE": str(credentials / "certificate.pem"),

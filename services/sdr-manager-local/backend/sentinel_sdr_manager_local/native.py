@@ -16,7 +16,7 @@ sets, before any `backend` module reads them, the variables it runs with:
   - its database in `<data>/sdr-manager-local/`, the only folder it writes.
 
 `<data>` and `sentinel.env` are the main app's (`sentinel_app.native_paths`):
-the checkout's `data/` folder and `data/sentinel.env`, moved by
+the app root's `data/` folder and `sentinel.env`, moved by
 `SENTINEL_DATA_DIRECTORY` / `SENTINEL_ENV_FILE`.
 """
 
@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import dotenv_values
-from sentinel_app.native_paths import native_app_paths
+from sentinel_app.native_paths import installation_roots, native_app_paths
 
 SERVICE_ID = "sdr-manager-local"
 CREDENTIALS_FOLDER = "credentials"
@@ -66,6 +66,7 @@ class NativePaths:
     """Every file and folder a native `sdr-manager-local` uses."""
 
     checkout: Path
+    """The platform checkout: the code and the librtlsdr build. The rest is in the app root."""
     sentinel_data_directory: Path
     env_file: Path
 
@@ -84,7 +85,7 @@ class NativePaths:
 
 
 def find_checkout(module_file: Path = Path(__file__)) -> Path:
-    """The Sentinel checkout this package is installed from.
+    """The platform checkout this package is installed from.
 
     The package is installed editable from `services/sdr-manager-local/backend/`,
     so the checkout is four folders above the package's; it is recognised by
@@ -100,13 +101,14 @@ def native_paths(
     environment: Mapping[str, str] = os.environ,
     platform_name: str = sys.platform,
 ) -> NativePaths:
-    """This machine's paths, in `checkout` (the one this package is installed from unless a test passes one).
+    """This machine's paths, for the platform `checkout` (the one this package is installed from unless a test
+    passes one) and the app that mounts it.
 
     Raises:
         sentinel_app.native_paths.UnsupportedPlatformError: not Linux or macOS.
     """
     checkout = checkout or find_checkout()
-    app_paths = native_app_paths(environment, platform_name, checkout)
+    app_paths = native_app_paths(environment, platform_name, installation_roots(checkout).app_root)
     return NativePaths(
         checkout=checkout,
         sentinel_data_directory=app_paths.data_directory,
@@ -137,6 +139,8 @@ def fixed_environment(paths: NativePaths, port: int) -> dict[str, str]:
     return {
         "PYTHONUNBUFFERED": "1",
         "DB_PATH": str(paths.database),
+        # Its own UI remote is part of the app's web build.
+        "SPA_DIST_DIRECTORY": str(installation_roots(paths.checkout).spa_dist_directory),
         "SENTINEL_CORE_URL": CORE_SERVICE_URL,
         # The address it registers: the main process dials it to proxy
         # `/api/sdr-manager/local/`, over HTTPS verified with the deployment CA.

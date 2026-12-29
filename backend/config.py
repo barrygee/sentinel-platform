@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic_settings import BaseSettings
 
-# Repo root, used to resolve the bundled base PMTiles archives from a relative
+# The platform checkout's root, used to resolve the bundled base PMTiles archives from a relative
 # default without depending on the process's current working directory.
 _ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -240,6 +240,12 @@ class Settings(BaseSettings):
     # (`sentinel_docs`) serves. Empty = the checkout's root.
     docs_source_directory: str = ""
 
+    # ── Web build ────────────────────────────────────────────────────────────
+    # The built shell and section remotes to serve. The launcher sets it: the
+    # build belongs to the app that mounts this platform, not to the platform.
+    # Empty = `frontend/spa-dist` in this checkout.
+    spa_dist_directory: str = ""
+
     # ── App mode (ADR 0007) ──────────────────────────────────────────────────
     # Which shell core serves: `full` (the map, every section) or
     # `sdr-manager-local-only` (just this machine's SDRs, shared with other
@@ -403,6 +409,12 @@ def resolved_offline_tiles_dir() -> Path:
     if not db_path.is_absolute():
         db_path = _ROOT_DIR / db_path
     return db_path.parent / "tiles"
+
+
+def resolved_spa_dist_dir() -> Path:
+    """Resolve `settings.spa_dist_directory` to the folder the web build is served from."""
+    # `or` before the join: joining an empty path would give the root itself.
+    return _ROOT_DIR / (settings.spa_dist_directory or Path("frontend") / "spa-dist")
 
 
 def resolved_data_files_dir() -> Path:

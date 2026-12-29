@@ -11,6 +11,7 @@ import os
 from collections.abc import Collection
 from pathlib import Path
 
+from backend.config import resolved_spa_dist_dir
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
@@ -97,5 +98,5 @@ class RemotesStaticFiles(StaticFiles):
 
 
 def remotes_dir() -> Path:
-    """Where the SPA build puts every section's remote (`frontend/spa-dist/remotes`)."""
-    return Path(__file__).resolve().parents[2] / "frontend" / "spa-dist" / "remotes"
+    """Where the SPA build puts every section's remote (`remotes/` in the web build)."""
+    return resolved_spa_dist_dir() / "remotes"

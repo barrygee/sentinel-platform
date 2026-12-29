@@ -15,6 +15,11 @@ section installed; the web shell does not build yet (step 7). Read `docs/split/H
 - Standalone apps tune a radio only for their decoder. Listening features belong to the SDR section.
 - Feature branches, Conventional Commits, PRs. No tests until the owner confirms at push time.
 
+## Two roots
+The **platform root** is this repo; the **app root** is the folder above it when that holds
+`sentinel-app.json`, else this repo itself. Data, `sentinel.env`, logs, venv and `spa-dist` belong to the
+app root. Never work either out by hand: use `sentinel_app.native_paths.installation_roots()`.
+
 ## Where things are
 | Path | What |
 |---|---|

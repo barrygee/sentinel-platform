@@ -1,18 +1,22 @@
 """Where a native Sentinel keeps its config, data and logs (ADR 0009).
 
-Everything lives in the checkout Sentinel is installed from, so deleting that
-folder leaves nothing of Sentinel's behind but its service files:
+Two folders matter (`InstallationRoots`). The platform root is this repo's
+checkout: the shared code, decoders and assets. The app root is the app that
+mounts it as a submodule, recognised by its `sentinel-app.json`; a platform
+checkout on its own is its own app root.
+
+Everything an install writes lives in the app root, so deleting that folder
+leaves nothing of Sentinel's behind but its service files:
 
 | | Linux (systemd, user `sentinel`) | macOS (launchd, the installing user) |
 |---|---|---|
-| Config | `<checkout>/sentinel.env` | `<checkout>/sentinel.env` |
-| Data | `<checkout>/data/` | `<checkout>/data/` |
-| Logs | journald (no log folder) | `<checkout>/logs/` |
+| Config | `<app>/sentinel.env` | `<app>/sentinel.env` |
+| Data | `<app>/data/` | `<app>/data/` |
+| Logs | journald (no log folder) | `<app>/logs/` |
 
-All three are git-ignored. `sentinel.env` sits beside `sentinel.env.example`,
-not in `data/`: on Linux the service account owns `data/` and could replace
-any file in it, but not one in the checkout, so a process can't rewrite its
-own settings. Sentinel used to keep them in the OS's own
+All three are git-ignored. `sentinel.env` sits in the app root, not in
+`data/`: on Linux the service account owns `data/` and could replace any file
+in it, but not one beside it, so a process can't rewrite its own settings. Sentinel used to keep them in the OS's own
 places (`LegacyPaths`); `sentinel install` moves an old install's data in.
 
 `SENTINEL_DATA_DIRECTORY` and `SENTINEL_ENV_FILE` move them, for a dev data
@@ -37,11 +41,14 @@ LIVE_CONFIG_FILE_NAME = "sentinel_config.json"
 DATA_DIRECTORY_VARIABLE = "SENTINEL_DATA_DIRECTORY"
 ENV_FILE_VARIABLE = "SENTINEL_ENV_FILE"
 
-# The checkout's folders (both in .gitignore).
+# The file at the root of an app that mounts the platform as a submodule: it marks the app root.
+APP_MANIFEST_FILE_NAME = "sentinel-app.json"
+
+# The app root's folders (both in .gitignore).
 DATA_FOLDER_NAME = "data"
 LOG_FOLDER_NAME = "logs"
 
-# Where Sentinel kept them before they moved into the checkout.
+# Where Sentinel kept them before they moved into the app root.
 LEGACY_LINUX_CONFIG_DIRECTORY = Path("/etc/sentinel")
 LEGACY_LINUX_DATA_DIRECTORY = Path("/var/lib/sentinel")
 LEGACY_MACOS_APPLICATION_FOLDER = Path("Library") / "Application Support" / "Sentinel"
@@ -88,7 +95,7 @@ class NativeAppPaths:
 
     @property
     def data_files_directory(self) -> Path:
-        """Where the app writes the data files edited in it (`SENTINEL_DATA_FILES_DIR`); the checkout's
+        """Where the app writes the data files edited in it (`SENTINEL_DATA_FILES_DIR`); the platform's
         `backend/data` copies are read until then."""
         return self.data_directory / "data-files"
 
@@ -114,7 +121,7 @@ class NativeAppPaths:
 
 @dataclass(frozen=True)
 class LegacyPaths:
-    """Where an install made before the data moved into the checkout kept it: the OS's own places."""
+    """Where an install made before the data moved into the app root kept it: the OS's own places."""
 
     data_directory: Path
     # Outside the data folder on Linux (`/etc/sentinel/`), inside it on macOS.
@@ -123,9 +130,45 @@ class LegacyPaths:
     log_directory: Path | None
 
 
+@dataclass(frozen=True)
+class InstallationRoots:
+    """The platform's checkout and the app it runs in, with the folders that depend on which app that is."""
+
+    platform_root: Path
+    """The shared code (`backend/`, `services/`), `decoder/` and its builds, `frontend/assets` and `docs/`."""
+    app_root: Path
+    """The app's `sentinel.env`, data, logs, venv and web build; `platform_root` when no app mounts the platform."""
+
+    @property
+    def is_mounted(self) -> bool:
+        """Whether an app mounts this platform, rather than it running on its own."""
+        return self.app_root != self.platform_root
+
+    @property
+    def virtual_environment(self) -> Path:
+        """The venv the services run from: an app's `pyproject.toml` is at its root, the platform's in `backend/`."""
+        return self.app_root / ".venv" if self.is_mounted else self.platform_root / "backend" / ".venv"
+
+    @property
+    def spa_dist_directory(self) -> Path:
+        """The web build served to browsers: the shell plus this app's sections."""
+        return self.app_root / "spa-dist" if self.is_mounted else self.platform_root / "frontend" / "spa-dist"
+
+
 def installed_checkout(module_file: Path = Path(__file__)) -> Path:
-    """The checkout this package is installed from (editable, from `services/app/backend/`): four folders up."""
+    """The platform checkout this package is installed from (editable, from `services/app/backend/`): four folders up."""
     return module_file.resolve().parent.parents[3]
+
+
+def installation_roots(platform_root: Path | None = None) -> InstallationRoots:
+    """The roots for `platform_root` (default: the checkout this package is installed from).
+
+    The folder above it is the app root when it holds `sentinel-app.json`.
+    """
+    platform_root = platform_root or installed_checkout()
+    parent = platform_root.parent
+    app_root = parent if (parent / APP_MANIFEST_FILE_NAME).is_file() else platform_root
+    return InstallationRoots(platform_root=platform_root, app_root=app_root)
 
 
 def _require_supported(platform_name: str) -> bool:
@@ -141,17 +184,17 @@ def _require_supported(platform_name: str) -> bool:
     raise UnsupportedPlatformError(f"native Sentinel runs on Linux and macOS, not {platform_name!r}")
 
 
-def default_paths(platform_name: str, checkout: Path) -> NativeAppPaths:
-    """The standard paths for `platform_name` (`sys.platform`'s value): all inside `checkout`.
+def default_paths(platform_name: str, app_root: Path) -> NativeAppPaths:
+    """The standard paths for `platform_name` (`sys.platform`'s value): all inside `app_root`.
 
     Raises:
         UnsupportedPlatformError: not Linux or macOS.
     """
     is_linux = _require_supported(platform_name)
     return NativeAppPaths(
-        env_file=checkout / ENV_FILE_NAME,
-        data_directory=checkout / DATA_FOLDER_NAME,
-        log_directory=None if is_linux else checkout / LOG_FOLDER_NAME,
+        env_file=app_root / ENV_FILE_NAME,
+        data_directory=app_root / DATA_FOLDER_NAME,
+        log_directory=None if is_linux else app_root / LOG_FOLDER_NAME,
     )
 
 
@@ -178,15 +221,15 @@ def legacy_paths(platform_name: str, home: Path) -> LegacyPaths:
 def native_app_paths(
     environment: Mapping[str, str] = os.environ,
     platform_name: str = sys.platform,
-    checkout: Path | None = None,
+    app_root: Path | None = None,
 ) -> NativeAppPaths:
-    """This machine's paths: the OS defaults, moved by `SENTINEL_DATA_DIRECTORY` / `SENTINEL_ENV_FILE`.
+    """This machine's paths: the app root's folders, moved by `SENTINEL_DATA_DIRECTORY` / `SENTINEL_ENV_FILE`.
 
     A moved data folder brings its own `sentinel.env` unless `SENTINEL_ENV_FILE`
     also says where it is, so a dev or test data folder never picks up the
     installed config.
     """
-    defaults = default_paths(platform_name, checkout or installed_checkout())
+    defaults = default_paths(platform_name, app_root or installation_roots().app_root)
     data_directory_override = environment.get(DATA_DIRECTORY_VARIABLE, "").strip()
     env_file_override = environment.get(ENV_FILE_VARIABLE, "").strip()
     data_directory = Path(data_directory_override).expanduser().resolve() if data_directory_override else None

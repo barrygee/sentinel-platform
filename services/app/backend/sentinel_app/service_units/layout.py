@@ -1,6 +1,6 @@
 """What the service-manager files describe: the processes, the command each runs, and where things are.
 
-Every unit or LaunchAgent runs `<checkout>/backend/.venv/bin/sentinel run <process>`
+Every unit or LaunchAgent runs the app venv's `sentinel run <process>`
 (ADR 0009). The process names here are the contract `sentinel run` accepts:
 `app`, `sdr-manager-local`, and `decoder <kind>`.
 """
@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from sentinel_app.native_paths import NativeAppPaths
+from sentinel_app.native_paths import NativeAppPaths, installation_roots
 
 APP_PROCESS = "app"
 SDR_MANAGER_LOCAL_PROCESS = "sdr-manager-local"
@@ -44,6 +44,7 @@ class ServiceLayout:
     """
 
     checkout: Path
+    """The platform checkout; the venv may belong to the app that mounts it."""
     paths: NativeAppPaths
     user: str = DEFAULT_SERVICE_USER
     group: str = DEFAULT_SERVICE_USER
@@ -55,8 +56,8 @@ class ServiceLayout:
 
     @property
     def sentinel_executable(self) -> Path:
-        """The `sentinel` script the backend venv installs (services/app's `[project.scripts]`)."""
-        return self.checkout / "backend" / ".venv" / "bin" / "sentinel"
+        """The `sentinel` script the app's venv installs (services/app's `[project.scripts]`)."""
+        return installation_roots(self.checkout).virtual_environment / "bin" / "sentinel"
 
     @property
     def native_binaries(self) -> Path:

@@ -26,7 +26,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.responses import Response
 from starlette.types import Scope
 
-FRONTEND_ASSETS_DIR = SPA_DIR.parent / "assets"
+# The platform's own, whichever app's web build is served.
+FRONTEND_ASSETS_DIR = Path(__file__).resolve().parents[2] / "frontend" / "assets"
 
 # Keep a copy, but ask whether it is still current before each use; an
 # unchanged file costs an empty 304.
