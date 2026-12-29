@@ -34,8 +34,17 @@ class ServiceControl(Protocol):
         """Whether the app's unit or LaunchAgent is in place."""
         ...
 
+    def installed_apps(self) -> list[str]:
+        """The command of every Sentinel app installed on this machine (macOS: for this user), sorted."""
+        ...
+
+    def sdr_manager_owner(self) -> str | None:
+        """The command of the app whose services include this machine's SDR Manager: this app when it does, else
+        another; None when there is none."""
+        ...
+
     def install(self, layout: ServiceLayout, start: bool) -> list[Path]:
-        """Write the service files, register them to start at boot or login, and start them when `start` is set;
+        """Write the service files (SDR Manager's only when the layout has one, else removing it), register them to start at boot or login, and start them when `start` is set;
         returns the files written."""
         ...
 

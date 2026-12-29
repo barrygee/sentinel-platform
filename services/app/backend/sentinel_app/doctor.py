@@ -45,6 +45,7 @@ from sentinel_app.launcher import (
 )
 from sentinel_app.native_paths import NativeAppPaths, installation_roots
 from sentinel_app.service_control.control import ServiceControl
+from sentinel_app.service_control.sdr_manager_sharing import runs_own_sdr_manager, shared_sdr_manager
 from sentinel_app.service_units.layout import ServiceLayout
 
 HTTP_TIMEOUT_S = 3.0
@@ -370,10 +371,26 @@ def _sdr_manager_check(check: native_checks.StatusCheck, fix: str) -> Callable[[
     return run_sdr_manager_check
 
 
+def check_sdr_manager_elsewhere(context: DoctorContext) -> CheckResult:
+    """Stands in for SDR Manager's own checks when this app doesn't run one."""
+    owner = shared_sdr_manager(context.identity, context.control)
+    if owner is None:
+        return CheckResult("SDR Manager", "ok", "not needed: this app uses no radio")
+    return CheckResult("SDR Manager", "ok", f"run by {owner}; check it with that command's doctor")
+
+
 DoctorCheck = Callable[[DoctorContext], CheckResult]
 
+SDR_MANAGER_CHECKS: tuple[DoctorCheck, ...] = (
+    _sdr_manager_check(native_checks.check_certificate, REPAIR_CREDENTIALS_FIX),
+    _sdr_manager_check(native_checks.check_api, SDR_MANAGER_FIX),
+    _sdr_manager_check(native_checks.check_credentials, REPAIR_CREDENTIALS_FIX),
+    _sdr_manager_check(native_checks.check_library, LIBRTLSDR_FIX),
+    _sdr_manager_check(native_checks.check_library_version, LIBRTLSDR_FIX),
+)
 
-def doctor_checks(ports: AppPorts) -> tuple[DoctorCheck, ...]:
+
+def doctor_checks(ports: AppPorts, runs_sdr_manager: bool = True) -> tuple[DoctorCheck, ...]:
     """Every check, in report order, for an app on `ports`."""
     return (
         check_platform,
@@ -386,11 +403,7 @@ def doctor_checks(ports: AppPorts) -> tuple[DoctorCheck, ...]:
         check_loop_lag,
         check_app_credentials,
         check_app_certificate,
-        _sdr_manager_check(native_checks.check_certificate, REPAIR_CREDENTIALS_FIX),
-        _sdr_manager_check(native_checks.check_api, SDR_MANAGER_FIX),
-        _sdr_manager_check(native_checks.check_credentials, REPAIR_CREDENTIALS_FIX),
-        _sdr_manager_check(native_checks.check_library, LIBRTLSDR_FIX),
-        _sdr_manager_check(native_checks.check_library_version, LIBRTLSDR_FIX),
+        *(SDR_MANAGER_CHECKS if runs_sdr_manager else (check_sdr_manager_elsewhere,)),
         check_decoders,
     )
 
@@ -399,13 +412,14 @@ def doctor(context: DoctorContext) -> int:
     """Print the report; exit 1 when anything needs fixing, else 0."""
     # run_checks is typed for SDR Manager's CheckContext but only hands each check the context it is given,
     # so a list of DoctorContext checks runs the same; hence the ignore.
+    checks = doctor_checks(context.identity.ports, runs_own_sdr_manager(context.identity, context.control))
     results = [
         replace(
             result,
             detail=context.identity.name_commands(result.detail),
             fix=context.identity.name_commands(result.fix),
         )
-        for result in run_checks(doctor_checks(context.identity.ports), context)  # type: ignore[arg-type]
+        for result in run_checks(checks, context)  # type: ignore[arg-type]
     ]
     print(format_report(results, f"{context.identity.title} on this machine"))
     return 1 if any(result.outcome == "problem" for result in results) else 0

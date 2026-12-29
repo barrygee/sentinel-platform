@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from sentinel_app.app_identity import AppIdentity, app_identity
-from sentinel_app.native_paths import LegacyPaths, NativeAppPaths
+from sentinel_app.native_paths import LegacyPaths, NativeAppPaths, installation_roots
 from sentinel_app.service_control.commands import CommandNotFoundError, ProcessReplacer, replace_process
 from sentinel_app.service_control.control import ServiceControl, ServiceControlError
 from sentinel_app.service_control.data_migration import (
@@ -40,6 +40,7 @@ from sentinel_app.service_control.installation import (
     generate_credentials,
     prepare_installation,
 )
+from sentinel_app.service_control.sdr_manager_sharing import runs_own_sdr_manager, shared_sdr_manager
 from sentinel_app.service_units.layout import ServiceLayout
 
 EXIT_OK = 0
@@ -111,7 +112,14 @@ def install(context: CommandContext, user: str, group: str, start: bool) -> int:
     require_root(context, "install")
     owner = context.find_owner(user, group) if context.is_linux else None
     # launchd ignores the account names: macOS runs every agent as the installing user.
-    layout = ServiceLayout(context.checkout, context.paths, user, group)
+    shared_owner = shared_sdr_manager(context.identity, context.control)
+    layout = ServiceLayout(
+        context.checkout,
+        context.paths,
+        user,
+        group,
+        with_sdr_manager_local=runs_own_sdr_manager(context.identity, context.control),
+    )
     if not layout.sentinel_executable.is_file():
         print(
             f"warning: {layout.sentinel_executable} does not exist yet; the services can't start until it does "
@@ -131,6 +139,11 @@ def install(context: CommandContext, user: str, group: str, start: bool) -> int:
         if start
         else f"{title} is installed; start it with `{command} start`."
     )
+    if shared_owner is not None:
+        print(
+            f"{shared_owner} already runs this machine's SDR Manager, so {title} doesn't run another. To use its "
+            "dongles, add it as an SDR host in Settings: address 127.0.0.1, port 8000 unless you changed it."
+        )
     print(f"Check it with `{command} status`; the page is on http://<this machine>:{context.identity.ports.web}")
     return EXIT_OK
 
@@ -166,12 +179,19 @@ def uninstall(context: CommandContext, keep_data: bool, assume_yes: bool) -> int
         print(f"This deletes {context.identity.title}'s data, settings and logs:\n{listing}")
         if not (assume_yes or context.confirm("Delete them?")):
             raise CommandFailure("nothing removed; pass --keep-data to keep the data, or --yes to delete it")
+    ran_sdr_manager = context.control.sdr_manager_owner() == context.identity.command
     for removed_file in context.control.uninstall():
         print(f"removed {removed_file}")
     for removed_path in remove_data(context.paths) if doomed else []:
         print(f"deleted {removed_path}")
     kept = " Its data is kept in " + str(context.paths.data_directory) + "." if keep_data else ""
-    print(f"{context.identity.title}'s services are removed.{kept} The checkout {context.checkout} is left as it is.")
+    app_root = installation_roots(context.checkout).app_root
+    print(f"{context.identity.title}'s services are removed.{kept} The checkout {app_root} is left as it is.")
+    if ran_sdr_manager and (others := context.control.installed_apps()):
+        print(
+            f"It ran the SDR Manager that the other Sentinel apps here share ({', '.join(others)}). "
+            "To give one of them the dongles, run its install.sh again."
+        )
     return EXIT_OK
 
 

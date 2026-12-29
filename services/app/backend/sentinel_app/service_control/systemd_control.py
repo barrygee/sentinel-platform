@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from sentinel_app.app_identity import AppIdentity, app_identity
+from sentinel_app.app_identity import STANDALONE_COMMAND, AppIdentity, app_identity
 from sentinel_app.service_control.commands import CommandResult, CommandRunner, run_command
 from sentinel_app.service_control.control import ProcessStatus, ServiceControlError
 from sentinel_app.service_units.layout import APP_PROCESS, DECODER_PROCESS, SDR_MANAGER_LOCAL_PROCESS, ServiceLayout
@@ -61,11 +61,36 @@ class SystemdControl:
     def is_installed(self) -> bool:
         return (self.unit_directory / self.unit_names.app).is_file()
 
+    def _commands_with(self, unit_suffix: str) -> list[str]:
+        """The command of each Sentinel app that has a `<command><unit_suffix>` unit here, sorted."""
+        return sorted(
+            unit.name.removesuffix(unit_suffix)
+            for unit in self.unit_directory.glob(f"{STANDALONE_COMMAND}*{unit_suffix}")
+        )
+
+    def installed_apps(self) -> list[str]:
+        return self._commands_with("-app.service")
+
+    def sdr_manager_owner(self) -> str | None:
+        owners = self._commands_with("-sdr-manager-local.service")
+        return self.unit_names.prefix if self.unit_names.prefix in owners else next(iter(owners), None)
+
+    def _remove_sdr_manager(self) -> None:
+        unit_file = self.unit_directory / self.unit_names.sdr_manager_local
+        if unit_file.is_file():
+            self._systemctl("disable", "--now", self.unit_names.sdr_manager_local)
+            unit_file.unlink()
+
     def install(self, layout: ServiceLayout, start: bool) -> list[Path]:
+        services = [self.unit_names.app]
+        if layout.with_sdr_manager_local:
+            services.append(self.unit_names.sdr_manager_local)
+        else:
+            self._remove_sdr_manager()
         written = write_unit_files(self.unit_directory, systemd_units(layout))
         self._systemctl("daemon-reload")
         # The target too, so it starts at boot. Decoders are opt-in.
-        self._systemctl("enable", self.unit_names.target, self.unit_names.app, self.unit_names.sdr_manager_local)
+        self._systemctl("enable", self.unit_names.target, *services)
         if start:
             # `restart`, not `start`: a reinstall (an update) must pick up the new code.
             self._systemctl("restart", self.unit_names.target)

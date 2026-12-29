@@ -49,6 +49,8 @@ class ServiceLayout:
     paths: NativeAppPaths
     user: str = DEFAULT_SERVICE_USER
     group: str = DEFAULT_SERVICE_USER
+    with_sdr_manager_local: bool = True
+    """Off when the app uses no radio, or another app here already runs this machine's SDR Manager."""
 
     def __post_init__(self) -> None:
         for role, name in (("user", self.user), ("group", self.group)):
