@@ -343,6 +343,10 @@ jobs:
       - name: Check this runner can take the install
         run: scripts/ci/native-smoke.sh up
 
+      # The platform's web build isn't committed, and install.sh doesn't make one.
+      - name: Build the web app
+        run: npm run build:spa
+
       - name: Install Sentinel with install.sh
         run: scripts/ci/native-smoke.sh install
 

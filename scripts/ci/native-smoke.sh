@@ -87,19 +87,23 @@ start_machine() {
 }
 
 # The files git would commit (tracked and new, not ignored), so no
-# node_modules, venv or build output of this checkout's goes in.
+# node_modules, venv or build output of this checkout's goes in. The web build is
+# the exception: an app commits its own, but the platform's is git-ignored.
 copy_checkout() {
     sudo install -d -o "$(id -un)" -g "$(id -gn)" "$machine_checkout"
-    (cd "$checkout" && git ls-files -z --cached --others --exclude-standard \
+    (cd "$checkout" && (git ls-files -z --cached --others --exclude-standard \
         | while IFS= read -r -d '' tracked_file; do
             # A file deleted in the working tree is still listed until committed.
             [[ -e "$tracked_file" ]] && printf '%s\0' "$tracked_file"
-        done \
+        done
+        printf '%s\0' frontend/spa-dist) \
         | COPYFILE_DISABLE=1 tar --create --null --files-from - --file -) \
         | tar --extract --file - --directory "$machine_checkout" --no-same-owner --warning=no-unknown-keyword
 }
 
 install_sentinel() {
+    [[ -f "$checkout/frontend/spa-dist/index.html" ]] \
+        || fail "no web build to install: run npm run build:spa first"
     local install_options=(--yes --decoders "${NATIVE_SMOKE_DECODERS:-none}")
     if is_mac; then
         (cd "$checkout" && ./install.sh "${install_options[@]}")
