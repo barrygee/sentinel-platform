@@ -2,8 +2,8 @@
 
 - **Done:** step 1 (parity baseline, `parity/README.md`), step 2 (this repo), step 3 (optional components),
   step 4 (app root separate from platform root) and step 5 (app identity).
-- **Now:** step 6 (installer and update) is written but not tested. See "What step 6 left behind".
-- **Next:** finish step 6, then step 7, web build.
+- **Done on Linux:** step 6 (installer and update). Its check still has to be run on a Mac.
+- **Next:** that check, then step 7, web build.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -44,9 +44,10 @@
   own) and one with the stub decoder. Service files were written to temporary folders only, never loaded.
 
 ## What step 6 left behind
-- **Still to do:** tests for the changes below, and the step's check (a dummy app installs, updates and uninstalls) on
-  a Mac and on Linux with systemd. Only shellcheck and ruff have been run. The fake service managers in
-  `test_sentinel_app_service_commands.py` and `test_sentinel_app_doctor.py` need `installed_apps()` and `sdr_manager_owner()`.
+- **Still to do:** run the check on a Mac (a dummy app installs, updates and uninstalls). Only tests with a fake
+  `launchctl` cover macOS so far.
+- **Checked on Linux** with real systemd, on x86_64 without a dongle: two dummy apps side by side, one with the APRS
+  and ADS-B decoders. Install, update with a moved submodule, sharing SDR Manager, handing it over and uninstall all worked.
 - `scripts/install/app-install.sh` is the app's `install.sh`, to copy into each app (step 10). It fetches missing
   submodules, then runs the platform's `install.sh`.
 - `install.sh` asks `python -m sentinel_app.install_facts` for the app root, names, decoders and whether to run SDR
@@ -63,7 +64,7 @@
 
 ## Backend tests in this repo
 Run `uv run --project backend pytest --continue-on-collection-errors`. Baseline on `main`
-after step 5: 5218 pass, 39 fail and 17 files don't import. They need a section, the goldens of the whole app, or `spa-dist`;
+after step 5: 5218 pass, 39 fail and 17 files don't import. After step 6, on Linux: 5221, 38 and 17. They need a section, the goldens of the whole app, or `spa-dist`;
 step 9 sorts them. One does not: the real ADS-B decoder launch also fails in the baseline on this Mac.
 
 ## For later steps

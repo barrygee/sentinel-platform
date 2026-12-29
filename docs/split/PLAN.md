@@ -20,7 +20,7 @@ What blocks it today:
 ## Status (2026-12-29)
 - **Step 1 done.** Baseline is Sentinel `0464f667`; findings are in `~/code/sentinel-split/parity/README.md`.
 - **Steps 2 to 5 done.** Details are in `docs/split/HANDOFF.md`.
-- **Step 6 written, not yet tested.** It still needs its tests and its check: a dummy app installs, updates and uninstalls.
+- **Step 6 done on Linux.** Its check, a dummy app installing, updating and uninstalling, still has to be run on a Mac.
 - **Decision (platforms):** the apps must work on macOS as well as Linux, and on Windows later if possible. So nothing may depend on Linux-only setup such as one user account per app. Windows itself is not in this plan.
 - `fix/mesh-solid-ground` has been merged, so nothing is waiting on it.
 - **Decision (radio scope):** a standalone app only needs its radio tuned to the right frequency for its decoder. Listening features (tune buttons, satellite auto-tune and recording, saved repeater frequencies) work only where the SDR section is present: `sentinel-sdr` and `sentinel-suite`.

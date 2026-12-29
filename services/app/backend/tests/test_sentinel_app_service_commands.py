@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from sentinel_app import decoder_commands, service_commands
+from sentinel_app.app_identity import AppIdentity
 from sentinel_app.native_paths import LegacyPaths, NativeAppPaths
 from sentinel_app.service_commands import CommandContext, CommandFailure, ask_on_terminal, run_service_command
 from sentinel_app.service_control import installation
@@ -31,9 +32,17 @@ class FakeControl:
         self.status_list = statuses or []
         self.written = [Path("/etc/systemd/system/sentinel-app.service")]
         self.decoders: list[str] = []
+        self.sdr_manager: str | None = None
+        self.apps: list[str] = []
 
     def is_installed(self) -> bool:
         return self.installed
+
+    def installed_apps(self) -> list[str]:
+        return self.apps
+
+    def sdr_manager_owner(self) -> str | None:
+        return self.sdr_manager
 
     def install(self, layout: ServiceLayout, start: bool) -> list[Path]:
         self.calls.append(("install", layout, start))
@@ -296,6 +305,58 @@ class TestUninstall:
     def test_linux_without_root_is_refused(self, tmp_path: Path) -> None:
         with pytest.raises(CommandFailure, match="run it with sudo"):
             service_commands.uninstall(make_context(tmp_path, FakeControl(), is_root=False), True, False)
+
+
+class TestSharingOneSdrManager:
+    """One app on the machine runs SDR Manager; the others connect to it."""
+
+    def installed_layout(self, tmp_path: Path, owner: str | None) -> ServiceLayout:
+        control = FakeControl(installed=False)
+        control.sdr_manager = owner
+        service_commands.install(make_context(tmp_path, control), "sentinel", "sentinel", start=False)
+        ((_, layout, _),) = control.calls
+        return layout
+
+    @pytest.mark.parametrize("owner", [None, "sentinel"])
+    def test_the_first_app_installs_it_and_a_reinstall_keeps_it(self, tmp_path: Path, owner: str | None) -> None:
+        assert self.installed_layout(tmp_path, owner).with_sdr_manager_local
+
+    def test_a_later_app_installs_none_and_says_how_to_use_the_first_ones(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert not self.installed_layout(tmp_path, "sentinel-air").with_sdr_manager_local
+        output = capsys.readouterr().out
+        assert "sentinel-air already runs this machine's SDR Manager" in output
+        assert "127.0.0.1, port 8000" in output
+
+    @pytest.mark.parametrize("owner", [None, "sentinel-air"])
+    def test_an_app_without_a_radio_installs_none_and_mentions_none(
+        self, tmp_path: Path, owner: str | None, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        space = AppIdentity(title="Sentinel Space", command="sentinel-space", components="space,docs", decoders=())
+        monkeypatch.setattr(service_commands, "app_identity", lambda checkout=None: space)
+
+        assert not self.installed_layout(tmp_path, owner).with_sdr_manager_local
+        assert "SDR Manager" not in capsys.readouterr().out
+
+    @pytest.mark.parametrize(
+        ("owner", "others", "told"),
+        [
+            ("sentinel", ["sentinel-air", "sentinel-sea"], True),
+            ("sentinel", [], False),
+            ("sentinel-air", ["sentinel-air"], False),
+        ],
+    )
+    def test_uninstalling_the_owner_tells_the_other_apps_operator(
+        self, tmp_path: Path, owner: str, others: list[str], told: bool, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        control = FakeControl()
+        control.sdr_manager, control.apps = owner, others
+
+        service_commands.uninstall(make_context(tmp_path, control), keep_data=True, assume_yes=False)
+
+        output = capsys.readouterr().out
+        assert (f"share ({', '.join(others)}). To give one of them the dongles" in output) is told
 
 
 class TestStartStopRestart:

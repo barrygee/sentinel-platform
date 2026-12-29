@@ -312,12 +312,13 @@ def adsb_any_address_drop_in(identity: AppIdentity = STANDALONE_IDENTITY) -> str
 def systemd_units(layout: ServiceLayout) -> dict[str, str]:
     """Every file to put in `/etc/systemd/system/`, keyed by its path there."""
     names = UnitNames(layout.identity.command)
-    units = {
+    sdr_manager_unit = (
+        {names.sdr_manager_local: sdr_manager_local_unit(layout)} if layout.with_sdr_manager_local else {}
+    )
+    return {
         names.target: target_unit(layout.identity),
         names.app: app_unit(layout),
+        **sdr_manager_unit,
         names.decoder_template: decoder_template_unit(layout),
         names.adsb_any_address_drop_in: adsb_any_address_drop_in(layout.identity),
     }
-    if layout.with_sdr_manager_local:
-        units[names.sdr_manager_local] = sdr_manager_local_unit(layout)
-    return units

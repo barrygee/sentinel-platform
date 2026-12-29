@@ -137,7 +137,7 @@ class TestUpdate:
         checkout = tmp_path / "Sentinel"
         checkout.mkdir()
 
-        with pytest.raises(UpdateFailure, match=r"not installed with install\.sh \(no \.native/install-options\)"):
+        with pytest.raises(UpdateFailure, match=r"not installed with install\.sh \(no .*/\.native/install-options\)"):
             update(_context(checkout, git, []))
 
         assert git.commands == []
@@ -170,6 +170,58 @@ class TestUpdate:
 
         with pytest.raises(UpdateFailure, match=r"^`git rev-parse HEAD` failed: exit code 129$"):
             update(_context(checkout, git, []))
+
+
+class TestUpdateAnAppThatMountsThePlatform:
+    AT_ITS_PIN = f" {OLD_COMMIT} sentinel (v0.1.0)\n"
+    ELSEWHERE = f"+{OLD_COMMIT} sentinel (v0.1.0)\n"
+    NEVER_FETCHED = f"-{OLD_COMMIT} sentinel\n"
+
+    @pytest.fixture
+    def app(self, checkout: Path) -> Path:
+        """An app whose platform submodule is `checkout`: the options are saved there, not in the app."""
+        return checkout.parent
+
+    def _update(self, app: Path, checkout: Path, git: FakeGit) -> list[list[str]]:
+        became: list[list[str]] = []
+        context = _context(app, git, became)
+        context.platform_root = checkout
+        assert update(context) == 0
+        return became
+
+    @pytest.mark.parametrize("status", [ELSEWHERE, NEVER_FETCHED, AT_ITS_PIN + NEVER_FETCHED])
+    def test_submodules_move_to_the_pulled_pins_before_the_apps_install_sh_runs(
+        self, app: Path, checkout: Path, status: str
+    ) -> None:
+        git = FakeGit(_ok(OLD_COMMIT), _ok(), _ok(NEW_COMMIT), _ok(status), _ok())
+
+        became = self._update(app, checkout, git)
+
+        assert [command[3:] for command in git.commands[3:]] == [
+            ["submodule", "status"],
+            ["submodule", "update", "--init"],
+        ]
+        assert became == [[str(app / "install.sh"), "--reuse-options"]]
+
+    def test_an_update_that_stopped_before_the_submodules_is_finished(
+        self, app: Path, checkout: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        git = FakeGit(_ok(OLD_COMMIT), _ok(), _ok(OLD_COMMIT), _ok(self.ELSEWHERE), _ok())
+
+        assert self._update(app, checkout, git) != []
+        assert "Updated the submodules; installing it" in capsys.readouterr().out
+
+    def test_nothing_new_anywhere_reinstalls_nothing(self, app: Path, checkout: Path) -> None:
+        git = FakeGit(_ok(OLD_COMMIT), _ok(), _ok(OLD_COMMIT), _ok(self.AT_ITS_PIN))
+
+        assert self._update(app, checkout, git) == []
+
+    def test_a_submodule_with_changes_in_the_way_stops_the_update(self, app: Path, checkout: Path) -> None:
+        refused = CommandResult(1, "", "error: Your local changes would be overwritten")
+        git = FakeGit(_ok(OLD_COMMIT), _ok(), _ok(NEW_COMMIT), _ok(self.ELSEWHERE), refused)
+
+        with pytest.raises(UpdateFailure, match="submodule update --init` failed: error: Your local changes"):
+            self._update(app, checkout, git)
 
 
 class TestRunUpdate:

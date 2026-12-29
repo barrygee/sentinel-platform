@@ -7,6 +7,7 @@ The unit folder is a real temporary folder, so what `install` writes and
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -123,6 +124,47 @@ class TestEnabledServices:
             "sentinel-decoder@aprs.service",
             "sentinel-sdr-manager-local.service",
         ]
+
+
+class TestSharingOneSdrManager:
+    def test_none_installed(self, control: SystemdControl) -> None:
+        assert control.sdr_manager_owner() is None
+        assert control.installed_apps() == []
+
+    def test_finds_every_app_and_whose_sdr_manager_it_is(self, control: SystemdControl, tmp_path: Path) -> None:
+        for unit in ("sentinel-air-app", "sentinel-space-app", "sentinel-air-sdr-manager-local", "other-app"):
+            (tmp_path / f"{unit}.service").write_text("")
+
+        assert control.installed_apps() == ["sentinel-air", "sentinel-space"]
+        assert control.sdr_manager_owner() == "sentinel-air"
+
+    def test_its_own_wins_over_another_apps(self, control: SystemdControl, tmp_path: Path) -> None:
+        (tmp_path / "sentinel-air-sdr-manager-local.service").write_text("")
+        control.install(LAYOUT, start=False)
+
+        assert control.sdr_manager_owner() == "sentinel"
+
+    def test_a_layout_without_one_writes_and_enables_none(
+        self, control: SystemdControl, systemctl: FakeSystemctl, tmp_path: Path
+    ) -> None:
+        control.install(replace(LAYOUT, with_sdr_manager_local=False), start=False)
+
+        assert not (tmp_path / "sentinel-sdr-manager-local.service").exists()
+        assert systemctl.calls == [
+            ["systemctl", "daemon-reload"],
+            ["systemctl", "enable", "sentinel.target", "sentinel-app.service"],
+        ]
+
+    def test_a_layout_without_one_removes_the_one_it_had(
+        self, control: SystemdControl, systemctl: FakeSystemctl, tmp_path: Path
+    ) -> None:
+        control.install(LAYOUT, start=False)
+        systemctl.calls.clear()
+
+        control.install(replace(LAYOUT, with_sdr_manager_local=False), start=False)
+
+        assert not (tmp_path / "sentinel-sdr-manager-local.service").exists()
+        assert systemctl.calls[0] == ["systemctl", "disable", "--now", "sentinel-sdr-manager-local.service"]
 
 
 class TestUninstall:

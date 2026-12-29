@@ -42,7 +42,9 @@ MANIFEST: dict[str, Any] = {
     "portBase": 8110,
     "components": ["air", "radio"],
 }
-AIR = AppIdentity(title="Sentinel Air", command="sentinel-air", ports=AppPorts.in_block(8110), components="air,radio")
+AIR = AppIdentity(
+    title="Sentinel Air", command="sentinel-air", ports=AppPorts.in_block(8110), components="air,radio", decoders=()
+)
 
 
 @pytest.fixture
@@ -91,7 +93,29 @@ class TestReadAppIdentity:
         assert read_app_identity(write_manifest(manifest_file)) == AIR
 
     def test_other_keys_are_ignored(self, manifest_file: Path) -> None:
-        assert read_app_identity(write_manifest(manifest_file, decoders=["adsb"])) == AIR
+        assert read_app_identity(write_manifest(manifest_file, spare="value")) == AIR
+
+    def test_decoders_come_in_a_fixed_order_without_repeats(self, manifest_file: Path) -> None:
+        identity = read_app_identity(write_manifest(manifest_file, decoders=["voice", "ais", "aprs", "ais"]))
+
+        assert identity.decoders == ("aprs", "ais", "voice")
+
+    @pytest.mark.parametrize("decoders", ["adsb", None, ["dmr"], [7], [["adsb"]], ["stub"]])
+    def test_refuses_decoders_install_sh_cant_build(self, manifest_file: Path, decoders: object) -> None:
+        with pytest.raises(AppManifestError, match='"decoders" must be'):
+            read_app_identity(write_manifest(manifest_file, decoders=decoders))
+
+    @pytest.mark.parametrize(
+        ("components", "uses_radio"), [(["air", "radio"], True), (["space", "docs"], False), ([], False)]
+    )
+    def test_an_app_uses_a_radio_when_it_runs_the_hub(
+        self, manifest_file: Path, components: list[str], uses_radio: bool
+    ) -> None:
+        assert read_app_identity(write_manifest(manifest_file, components=components)).uses_radio is uses_radio
+
+    def test_everything_installed_includes_the_radio_and_every_decoder(self) -> None:
+        assert STANDALONE_IDENTITY.uses_radio
+        assert STANDALONE_IDENTITY.decoders == ("aprs", "ais", "adsb", "voice")
 
     def test_the_title_is_trimmed(self, manifest_file: Path) -> None:
         assert read_app_identity(write_manifest(manifest_file, title="  Sentinel Air ")).title == "Sentinel Air"

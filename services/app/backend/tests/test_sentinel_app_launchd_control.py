@@ -9,6 +9,7 @@ from __future__ import annotations
 import plistlib
 import time
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -73,6 +74,38 @@ def agents(tmp_path: Path) -> Path:
 def place_agent(tmp_path: Path, label: str) -> None:
     agents(tmp_path).mkdir(parents=True, exist_ok=True)
     (agents(tmp_path) / f"{label}.plist").write_bytes(plistlib.dumps({"Label": label}))
+
+
+class TestSharingOneSdrManager:
+    def test_none_installed(self, control: LaunchdControl) -> None:
+        assert control.sdr_manager_owner() is None
+        assert control.installed_apps() == []
+
+    def test_finds_every_app_and_whose_sdr_manager_it_is(self, control: LaunchdControl, tmp_path: Path) -> None:
+        for label in (
+            "uk.sentinel-air.app",
+            "uk.sentinel-sea.app",
+            "uk.sentinel-air.sdr-manager-local",
+            "uk.other.app",
+        ):
+            place_agent(tmp_path, label)
+
+        assert control.installed_apps() == ["sentinel-air", "sentinel-sea"]
+        assert control.sdr_manager_owner() == "sentinel-air"
+
+        place_agent(tmp_path, SDR_MANAGER)
+        assert control.sdr_manager_owner() == "sentinel"
+
+    def test_a_layout_without_one_removes_the_one_it_had(
+        self, control: LaunchdControl, launchctl: FakeLaunchctl, layout: ServiceLayout
+    ) -> None:
+        control.install(layout, start=True)
+        assert launchctl.loaded == {APP, SDR_MANAGER}
+
+        control.install(replace(layout, with_sdr_manager_local=False), start=True)
+
+        assert launchctl.loaded == {APP}
+        assert control.installed_labels() == [APP]
 
 
 class TestInstalledLabels:
