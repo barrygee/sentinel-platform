@@ -245,6 +245,9 @@ class Settings(BaseSettings):
     # build belongs to the app that mounts this platform, not to the platform.
     # Empty = `frontend/spa-dist` in this checkout.
     spa_dist_directory: str = ""
+    # The app's name, which a browser gives it once installed (Home Screen, Dock).
+    # The launcher sets it from the app's `sentinel-app.json`.
+    app_title: str = "Sentinel"
 
     # ── App mode (ADR 0007) ──────────────────────────────────────────────────
     # Which shell core serves: `full` (the map, every section) or

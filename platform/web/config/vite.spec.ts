@@ -1,7 +1,13 @@
 import type { Plugin, UserConfig } from 'vite'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { WebRemote } from './appLayout.ts'
-import { sentinelSectionViteConfig, WEB_REMOTES_ID, webRemotesPlugin } from './vite.ts'
+import {
+  APP_TITLE_ID,
+  appTitlePlugin,
+  sentinelSectionViteConfig,
+  WEB_REMOTES_ID,
+  webRemotesPlugin,
+} from './vite.ts'
 
 function sectionRemote(id: string): WebRemote {
   return {
@@ -91,6 +97,48 @@ describe('webRemotesPlugin', () => {
       'index.html',
       'sections/air/section/frontend/src/section.ts',
     ])
+  })
+})
+
+describe('appTitlePlugin', () => {
+  function transformHtml(title: string, html: string): string {
+    const { handler, order } = appTitlePlugin(title).transformIndexHtml as unknown as {
+      handler: (html: string) => string
+      order: string
+    }
+    // Any later and Vite warns about both names as undefined environment variables.
+    expect(order).toBe('pre')
+    return handler(html)
+  }
+
+  it.each(['Sentinel Space', 'Say "hello"\nworld'])('exports the title %j', async (title) => {
+    const plugin = appTitlePlugin(title)
+    const code = callHook(plugin, 'load', callHook(plugin, 'resolveId', APP_TITLE_ID)) as string
+    const generated = await import(/* @vite-ignore */ `data:text/javascript,${encodeURI(code)}`)
+
+    expect(generated.appTitle).toBe(title)
+  })
+
+  it('leaves every other module alone', () => {
+    const plugin = appTitlePlugin('Sentinel')
+
+    expect(callHook(plugin, 'resolveId', './appTitle')).toBeUndefined()
+    expect(callHook(plugin, 'load', '/app/src/main.ts')).toBeUndefined()
+  })
+
+  it('names the page in capitals and the installed app as written', () => {
+    expect(
+      transformHtml(
+        'Sentinel Space',
+        '<title>%SENTINEL_PAGE_TITLE%</title><meta content="%SENTINEL_APP_TITLE%" />',
+      ),
+    ).toBe('<title>SENTINEL SPACE</title><meta content="Sentinel Space" />')
+  })
+
+  it('escapes a title that would otherwise be read as HTML', () => {
+    expect(transformHtml('A<b> & "c" $&', '<meta content="%SENTINEL_APP_TITLE%" />')).toBe(
+      '<meta content="A&lt;b&gt; &amp; &quot;c&quot; $&amp;" />',
+    )
   })
 })
 

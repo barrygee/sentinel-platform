@@ -160,7 +160,7 @@ registerSettingItems([
     id: 'export-all',
     modes: FULL_APP_ONLY,
     label: 'Export All Settings',
-    desc: 'Save every Sentinel setting, the SDR frequencies and band plan, and this machine’s SDR Manager settings to a folder you choose.',
+    desc: 'Save every setting, and any data files kept separately from them, to a folder you choose.',
     searchTerms:
       'backup back up export all files folder configuration config sdr manager sentinel_config',
     control: { component: ExportAllControl },

@@ -13,7 +13,7 @@ import pytest
 
 from sentinel_app import cli, dev_server, native_paths
 from sentinel_app.doctor import check_checkout
-from sentinel_app.launcher import fixed_environment
+from sentinel_app.launcher import fixed_environment, native_environment
 from sentinel_app.native_paths import (
     APP_MANIFEST_FILE_NAME,
     InstallationRoots,
@@ -111,6 +111,20 @@ class TestEverythingFollowsTheRoots:
 
         assert environment["SPA_DIST_DIRECTORY"] == str(app_root / "spa-dist")
         assert environment["DOCS_SOURCE_DIRECTORY"] == str(platform_root)
+
+    def test_the_launcher_passes_on_the_apps_name_whatever_the_env_file_says(
+        self, app_root: Path, platform_root: Path
+    ) -> None:
+        paths = default_paths("darwin", app_root)
+
+        environment = native_environment(paths, {"APP_TITLE": "Something else"}, platform_root, 8900)
+
+        assert environment["APP_TITLE"] == "Sentinel Example"
+
+    def test_the_launcher_calls_a_standalone_platform_sentinel(self, tmp_path: Path) -> None:
+        environment = native_environment(default_paths("darwin", tmp_path), {}, tmp_path, 8080)
+
+        assert environment["APP_TITLE"] == "Sentinel"
 
     def test_the_launcher_serves_a_standalone_platforms_own_web_build(self, tmp_path: Path) -> None:
         environment = fixed_environment(default_paths("darwin", tmp_path), tmp_path, 8080)

@@ -6,6 +6,7 @@ temporary directory, so each case controls exactly which files exist.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -234,3 +235,56 @@ class TestUnbuiltSpa:
         _app, client = serve()
 
         assert client.get("/").status_code == 503
+
+
+class TestWebManifest:
+    """The name a browser gives the app once it is installed."""
+
+    MANIFEST_PATH = "/assets/app-icons/mint/manifest.webmanifest"
+
+    @pytest.fixture()
+    def manifest(self, frontend: Path) -> dict[str, object]:
+        """A theme's manifest as the platform ships it, on disk."""
+        manifest: dict[str, object] = {
+            "id": "/",
+            "name": "Sentinel",
+            "short_name": "Sentinel",
+            "icons": [{"src": "/assets/app-icons/mint/icon-192.png"}],
+        }
+        folder = frontend / "assets" / "app-icons" / "mint"
+        folder.mkdir(parents=True)
+        (folder / "manifest.webmanifest").write_text(json.dumps(manifest))
+        return manifest
+
+    def test_has_the_apps_own_name_and_is_otherwise_unchanged(
+        self, manifest, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(spa_serving.settings, "app_title", "Sentinel Space")
+        _, client = serve()
+
+        response = client.get(self.MANIFEST_PATH)
+
+        assert response.status_code == 200
+        assert response.json() == {
+            **manifest,
+            "name": "Sentinel Space",
+            "short_name": "Sentinel Space",
+        }
+        assert response.headers["content-type"] == "application/manifest+json"
+
+    def test_is_rechecked_by_browsers_so_a_renamed_app_shows(self, manifest) -> None:
+        _, client = serve()
+
+        assert client.get(self.MANIFEST_PATH).headers["cache-control"] == "no-cache"
+
+    def test_says_sentinel_when_no_app_mounts_the_platform(self, manifest) -> None:
+        _, client = serve()
+
+        assert client.get(self.MANIFEST_PATH).json() == manifest
+
+    def test_a_missing_manifest_is_not_found(self, manifest) -> None:
+        _, client = serve()
+
+        assert (
+            client.get("/assets/app-icons/none/manifest.webmanifest").status_code == 404
+        )

@@ -1,6 +1,6 @@
 /**
- * Which app the web build is for: its folders, its backend's port and the
- * remotes it is made of, from the app root's `sentinel-app.json`.
+ * Which app the web build is for: its name, its folders, its backend's port and
+ * the remotes it is made of, from the app root's `sentinel-app.json`.
  *
  * The TypeScript side of `sentinel_app/native_paths.py` (the two roots) and
  * `sentinel_app/app_identity.py` (the manifest); keep them in step. The folder
@@ -22,7 +22,8 @@ const APP_MANIFEST_FILE_NAME = 'sentinel-app.json'
 /** The environment variable the launchers also use to say where the web build is. */
 const SPA_DIST_DIRECTORY_VARIABLE = 'SPA_DIST_DIRECTORY'
 
-/** The web port of a platform that no app mounts (`AppPorts.web`). */
+/** The name and web port of a platform that no app mounts (`STANDALONE_IDENTITY`). */
+const STANDALONE_TITLE = 'Sentinel'
 const STANDALONE_WEB_PORT = 8080
 
 const SECTION_PACKAGE_PREFIX = '@sentinel/section-'
@@ -55,6 +56,8 @@ export interface WebRemote {
 
 /** The app a web build is for. */
 export interface AppLayout {
+  /** The app's name, e.g. `Sentinel Space`. */
+  title: string
   platformRoot: string
   /** The folder holding `sentinel-app.json`; `platformRoot` when no app mounts the platform. */
   appRoot: string
@@ -67,12 +70,13 @@ export interface AppLayout {
 }
 
 interface AppManifest {
+  title: string
   /** Null when the manifest lists none, which means everything installed. */
   components: ReadonlySet<string> | null
   webPort: number
 }
 
-/** Reads the two manifest values the web build needs. The backend checks the rest. */
+/** Reads the manifest values the web build needs. The backend checks the rest. */
 function readAppManifest(manifestFile: string): AppManifest {
   let manifest: unknown
   try {
@@ -83,18 +87,22 @@ function readAppManifest(manifestFile: string): AppManifest {
   if (typeof manifest !== 'object' || manifest === null || Array.isArray(manifest)) {
     throw new Error(`${manifestFile}: it must hold one JSON object`)
   }
-  const { components, portBase } = manifest as Record<string, unknown>
+  const { title, components, portBase } = manifest as Record<string, unknown>
+  if (typeof title !== 'string' || title.trim() === '') {
+    throw new Error(`${manifestFile}: "title" must be the app's name`)
+  }
   if (typeof portBase !== 'number' || !Number.isInteger(portBase)) {
     throw new Error(`${manifestFile}: "portBase" must be a whole number`)
   }
-  if (components === undefined) return { components: null, webPort: portBase }
+  const identity = { title: title.trim(), webPort: portBase }
+  if (components === undefined) return { ...identity, components: null }
   if (!Array.isArray(components) || !components.every((entry) => typeof entry === 'string')) {
     throw new Error(`${manifestFile}: "components" must be a list of component ids`)
   }
   // Trimmed and lower-cased as the backend reads them (`parse_component_list`).
   return {
+    ...identity,
     components: new Set(components.map((entry) => entry.trim().toLowerCase())),
-    webPort: portBase,
   }
 }
 
@@ -200,11 +208,12 @@ export function readAppLayout(
   const appRoot = isMounted ? parentDirectory : platformRoot
   const manifest = isMounted
     ? readAppManifest(resolve(appRoot, APP_MANIFEST_FILE_NAME))
-    : { components: null, webPort: STANDALONE_WEB_PORT }
+    : { title: STANDALONE_TITLE, components: null, webPort: STANDALONE_WEB_PORT }
 
   const requestedDirectory = environment[SPA_DIST_DIRECTORY_VARIABLE]?.trim()
   const defaultDirectory = resolve(appRoot, isMounted ? 'spa-dist' : 'frontend/spa-dist')
   return {
+    title: manifest.title,
     platformRoot,
     appRoot,
     spaDistDirectory: requestedDirectory ? resolve(requestedDirectory) : defaultDirectory,

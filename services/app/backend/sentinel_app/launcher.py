@@ -140,9 +140,10 @@ def native_environment(
 
     A default stands where `sentinel.env` leaves its name blank.
     """
-    defaults = default_environment(app_identity(checkout))
+    identity = app_identity(checkout)
+    defaults = default_environment(identity)
     own_values = {name: value for name, value in env_values.items() if value.strip() or name not in defaults}
-    return {**defaults, **own_values, **fixed_environment(paths, checkout, port)}
+    return {**defaults, **own_values, **fixed_environment(paths, checkout, port), "APP_TITLE": identity.title}
 
 
 def prepare_process(

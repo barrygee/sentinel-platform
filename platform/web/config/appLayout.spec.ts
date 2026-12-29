@@ -8,9 +8,13 @@ import { PLATFORM_ROOT, readAppLayout } from './appLayout.ts'
 let appRoot: string
 let platformRoot: string
 
-function writeManifest(manifest: unknown): void {
-  const text = typeof manifest === 'string' ? manifest : JSON.stringify(manifest)
+function writeManifestText(text: string): void {
   writeFileSync(join(appRoot, 'sentinel-app.json'), text)
+}
+
+/** Writes a manifest with these values, and a title unless they set one. */
+function writeManifest(values: Record<string, unknown>): void {
+  writeManifestText(JSON.stringify({ title: 'Sentinel Example', ...values }))
 }
 
 /** Creates a web package in `folder` (relative to the app root) with the given `package.json`. */
@@ -41,6 +45,7 @@ describe('a platform that no app mounts', () => {
     const layout = readAppLayout(platformRoot, {})
 
     expect(layout.appRoot).toBe(platformRoot)
+    expect(layout.title).toBe('Sentinel')
     expect(layout.webPort).toBe(8080)
     expect(layout.spaDistDirectory).toBe(join(platformRoot, 'frontend/spa-dist'))
     expect(layout.remotes.map((remote) => remote.id)).toEqual([
@@ -62,13 +67,14 @@ describe('a platform that no app mounts', () => {
 })
 
 describe('an app that mounts the platform', () => {
-  it('builds into its own folder and uses its own port', () => {
-    writeManifest({ portBase: 8120, components: [] })
+  it('has its own name, folder and port', () => {
+    writeManifest({ title: ' Sentinel Space ', portBase: 8120, components: [] })
 
     const layout = readAppLayout(platformRoot, {})
 
     expect(layout.platformRoot).toBe(platformRoot)
     expect(layout.appRoot).toBe(dirname(platformRoot))
+    expect(layout.title).toBe('Sentinel Space')
     expect(layout.webPort).toBe(8120)
     expect(layout.spaDistDirectory).toBe(join(appRoot, 'spa-dist'))
   })
@@ -190,20 +196,26 @@ describe('the remotes', () => {
 describe('a wrong manifest', () => {
   it.each([
     ['not JSON', 'nope', /sentinel-app\.json: .*JSON/],
-    ['a list', [], /it must hold one JSON object/],
+    ['a list', '[]', /it must hold one JSON object/],
     ['null', 'null', /it must hold one JSON object/],
     ['a bare number', '7', /it must hold one JSON object/],
-    ['without a port', {}, /"portBase" must be a whole number/],
-    ['with a port in quotes', { portBase: '8120' }, /"portBase" must be a whole number/],
-    ['with a fractional port', { portBase: 8120.5 }, /"portBase" must be a whole number/],
-    [
-      'with components in one string',
-      { portBase: 8120, components: 'air' },
-      /"components" must be/,
-    ],
-    ['with a component that is no id', { portBase: 8120, components: [7] }, /"components" must be/],
-  ])('is refused when it is %s', (_case, manifest, message) => {
-    writeManifest(manifest)
+  ])('is refused when it is %s', (_case, text, message) => {
+    writeManifestText(text)
+
+    expect(() => readAppLayout(platformRoot, {})).toThrow(message)
+  })
+
+  it.each([
+    ['no title', { title: undefined, portBase: 8120 }, /"title" must be the app's name/],
+    ['a blank title', { title: '  ', portBase: 8120 }, /"title" must be the app's name/],
+    ['a title that is no text', { title: 7, portBase: 8120 }, /"title" must be the app's name/],
+    ['no port', {}, /"portBase" must be a whole number/],
+    ['a port in quotes', { portBase: '8120' }, /"portBase" must be a whole number/],
+    ['a fractional port', { portBase: 8120.5 }, /"portBase" must be a whole number/],
+    ['components in one string', { portBase: 8120, components: 'air' }, /"components" must be/],
+    ['a component that is no id', { portBase: 8120, components: [7] }, /"components" must be/],
+  ])('is refused when it has %s', (_case, values, message) => {
+    writeManifest(values)
 
     expect(() => readAppLayout(platformRoot, {})).toThrow(message)
   })

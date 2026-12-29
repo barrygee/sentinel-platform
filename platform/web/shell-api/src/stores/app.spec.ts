@@ -2,10 +2,16 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useAppStore } from './app'
 
+const registry = vi.hoisted(() => ({ sectionIds: [] as string[] }))
+vi.mock('@sentinel/shell-api/shell/sectionRegistry', () => ({
+  getSectionRoutes: () => registry.sectionIds.map((id) => ({ meta: { domain: id } })),
+}))
+
 describe('app store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     localStorage.clear()
+    registry.sectionIds = []
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -66,7 +72,22 @@ describe('app store', () => {
     expect(store.firstEnabledDomain()).toBe('space')
   })
 
-  it('firstEnabledDomain falls back to "air" when none are enabled', () => {
+  it('firstEnabledDomain skips enabled domains this app has no section for', () => {
+    registry.sectionIds = ['sea', 'space']
+    // As before the settings are read: every section there is, Air first.
+    expect(useAppStore().firstEnabledDomain()).toBe('space')
+  })
+
+  it('firstEnabledDomain is a section the app has when none of them is enabled', () => {
+    registry.sectionIds = ['space', 'sea']
+    const store = useAppStore()
+    store.setEnabledDomains(['air'])
+    expect(store.firstEnabledDomain()).toBe('space')
+    store.setEnabledDomains([])
+    expect(store.firstEnabledDomain()).toBe('space')
+  })
+
+  it('firstEnabledDomain falls back to "air" with no section registered and none enabled', () => {
     const store = useAppStore()
     store.setEnabledDomains([])
     expect(store.firstEnabledDomain()).toBe('air')

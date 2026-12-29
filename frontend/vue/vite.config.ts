@@ -7,6 +7,7 @@ import {
 } from '@sentinel/web-config/federation'
 import { readAppLayout } from '@sentinel/web-config/app-layout'
 import {
+  appTitlePlugin,
   sectionsPreviewPlugin,
   sentinelVuePlugin,
   webRemotesPlugin,
@@ -22,7 +23,7 @@ import {
  * packages directly instead, so HMR and vitest see one ordinary module graph.
  * SENTINEL_SECTIONS=static forces the direct imports into a build too.
  *
- * Which sections, where the build goes and which backend the dev server
+ * The app's name, which sections, where the build goes and which backend the dev server
  * forwards to all follow from the app's `sentinel-app.json` (`readAppLayout`).
  */
 export default defineConfig(({ command }) => {
@@ -39,6 +40,7 @@ export default defineConfig(({ command }) => {
       sharedPackageModulesPlugin({ federated }),
       // The sections `shell/sections` imports directly.
       webRemotesPlugin(appLayout.remotes),
+      appTitlePlugin(appLayout.title),
       // `vite preview` (the e2e server) also answers GET /api/app/sections.
       sectionsPreviewPlugin(appLayout.spaDistDirectory),
     ],

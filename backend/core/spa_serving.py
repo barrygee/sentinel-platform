@@ -9,10 +9,12 @@ text/html MIME error.
 
 from __future__ import annotations
 
+import json
 import os
 from collections.abc import Collection
 from pathlib import Path
 
+from backend.config import settings
 from backend.core import spa_csp
 from backend.core.app_sections import SPA_DIR
 from backend.platform.remote_files import (
@@ -35,9 +37,10 @@ REVALIDATE_CACHE_CONTROL = "no-cache"
 
 
 class MapAssetsStaticFiles(StaticFiles):
-    """Serves `/assets/…`, having browsers recheck the JSON files (the map styles).
+    """Serves `/assets/…`: the web app manifests under the app's own name, and
+    the JSON files (the map styles) with browsers told to recheck them.
 
-    Their names never change, and without a rule a browser guesses a lifetime
+    The JSON files' names never change, and without a rule a browser guesses a lifetime
     from Last-Modified: hours, for a style last changed days ago. After an
     upgrade it would go on drawing the old map, even through a hard reload,
     since the map fetches its style after the page has loaded.
@@ -50,10 +53,26 @@ class MapAssetsStaticFiles(StaticFiles):
         scope: Scope,
         status_code: int = 200,
     ) -> Response:
+        if Path(full_path).suffix == ".webmanifest":
+            return _named_web_manifest(Path(full_path), settings.app_title)
         response = super().file_response(full_path, stat_result, scope, status_code)
         if Path(full_path).suffix == ".json":
             response.headers["Cache-Control"] = REVALIDATE_CACHE_CONTROL
         return response
+
+
+def _named_web_manifest(manifest_file: Path, app_title: str) -> Response:
+    """The web app manifest with `app_title` as its name.
+
+    The files are the platform's, shared by every app, and all say "Sentinel":
+    two apps installed from one machine would otherwise look the same.
+    """
+    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+    return JSONResponse(
+        {**manifest, "name": app_title, "short_name": app_title},
+        media_type="application/manifest+json",
+        headers={"Cache-Control": REVALIDATE_CACHE_CONTROL},
+    )
 
 
 def mount_spa(app: FastAPI, *, serve_section_remotes: bool, withheld_section_remotes: Collection[str] = ()) -> None:

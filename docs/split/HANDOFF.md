@@ -1,9 +1,9 @@
 # Handoff
 
 - **Done:** step 1 (parity baseline, `parity/README.md`), step 2 (this repo), step 3 (optional components),
-  step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update) and
-  step 7 (web build).
-- **Next:** step 8, single-section shell.
+  step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
+  step 7 (web build) and step 8 (single-section shell).
+- **Next:** step 8b, the radio capability split.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -79,13 +79,29 @@
 - The platform's own `frontend/spa-dist` is git-ignored. Each app commits its `spa-dist/`.
 - **Checked** in a browser with a stand-in API: the platform alone (no sections), and a dummy app with the real Space
   section, both built and in the dev server. The suite layout was only checked for finding its sections, not built.
-- **Not checked:** the build served by the real backend, and `npm ci` on Linux beyond a dry run.
+- **Not checked:** `npm ci` on Linux beyond a dry run. (Step 8 ran the build on the real backend.)
 - **Lock file:** `npm install` on a Mac drops `@emnapi/core`, `@emnapi/runtime` and `yaml`, and leaves removed workspaces
   marked `extraneous`. Both were put right by hand; look for them after changing workspaces.
 - **Tests:** the new code is covered; `appLayout.ts` is held to 100%. Nine of the shell's 79 spec files still fail
   because they need section code, and six of those fail `vue-tsc --noEmit` too; step 9 sorts them. `sections.spec.ts`
   no longer registers the five real sections, as they aren't here: step 20 should bring that check back in the suite.
 - The root `npm run lint` reports 23 errors in `docs/split/parity/*.cjs`. They were there before this step.
+
+## What step 8 left behind
+- **App name:** the manifest's `title` is now required by the web build too. It sets the page titles, the name beside
+  the logo (`shell/appTitle.ts`) and the name a browser installs the app under. The backend gets it as `APP_TITLE`
+  and puts it in `/assets/app-icons/<theme>/manifest.webmanifest`. Use `pageTitle()`, never a hard-coded `SENTINEL —`.
+- **One registered section:** no section links in the nav bar or phone menu, and its page title is just the app's name.
+  It goes by what is registered, not enabled, so Sentinel with one section left on is unchanged.
+- **Landing section:** `firstEnabledDomain()` picks from the sections the app has, not from a fixed list starting with Air.
+- **EXPORT ALL** writes only the settings file itself. Any other file comes from `registerConfigExport`. **Step 19 must
+  register** `sdr_frequencies.json` (`/api/sdr/data/frequencies`) and `sdr_bandplan.json` (`/api/sdr/data/bandplan`) in
+  the SDR section, or the suite's export loses them.
+- **Unchanged:** the app icon is the same for every app; only the name differs.
+- **Checked** on the real backend with a dummy Space app: titles, nav, landing from `/`, `/air/` and `/land/`, closing
+  Settings, export, no failed requests, and a 320 px phone width.
+- **Tests:** the new code is fully covered. `App.spec.ts` now uses stand-in sections, so only one of its tests still
+  needs section code (the Air and Space alert services).
 
 ## Backend tests in this repo
 Run `uv run --project backend pytest --continue-on-collection-errors`. Baseline on `main`
@@ -114,5 +130,6 @@ step 9 sorts them. One does not: the real ADS-B decoder launch also fails in the
 - **Steps 18 and 20 (SDR, suite):** bring back the `isolate_sdr_data_files` fixture from the baseline's root
   `conftest.py`. Without it, tests can overwrite the SDR seed files.
 
-## Step 8 scope
-See step 8 in `PLAN.md`. Done when each "fix in platform" item in `parity/` is ticked.
+## Step 8b scope
+See "Decision (radio scope)" in `PLAN.md`: split `radio` into receivers (platform) and listening (SDR section), with the
+Radios settings page in the platform. Done when gaps G1, G2 and G3 in `parity/README.md` are fixed.

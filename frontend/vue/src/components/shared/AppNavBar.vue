@@ -2,6 +2,7 @@
   <header id="nav">
     <div id="nav-logo">
       <img id="logo-img" src="/assets/logo.svg" alt="SENTINEL" />
+      <span v-if="NAME_BESIDE_LOGO" class="nav-app-name">{{ NAME_BESIDE_LOGO }}</span>
     </div>
     <slot />
   </header>
@@ -11,8 +12,10 @@
 /**
  * `AppNavBar` — the fixed top bar with the SENTINEL logo, shared by the full
  * app (which slots in its section links and mobile menu button) and SDR
- * Manager-only mode (logo only), so both modes draw the same bar.
+ * Manager-only mode (logo only), so both modes draw the same bar. An app with a
+ * name of its own has it written after the logo: SENTINEL SPACE.
  */
+import { NAME_BESIDE_LOGO } from '@/shell/appTitle'
 </script>
 
 <style scoped>
@@ -61,6 +64,18 @@
   height: 26px;
   width: 142px;
   display: block;
+}
+
+/* The app's own name, set to read on from the logo's wordmark: the same ink, and
+   a size that gives Barlow's capitals the wordmark's 17px cap height. */
+.nav-app-name {
+  margin-left: 8px;
+  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--rail-ink);
 }
 
 /* padding-left stays 10px at every size so the logo ⊙ stays at x≈22px. */
