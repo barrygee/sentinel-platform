@@ -8,15 +8,12 @@
 # requests. Start it for a change that touches the install, the service files, the
 # launcher or the decoder builds, and before a release:
 #   gh workflow run macos-smoke.yml --ref <branch>
-# The nightly run on main catches what was merged without it.
 #
-#   full-local-mock   everything, SDR Manager on simulated dongles, decoders on.
-#   local-only-mock   SDR Manager-only mode: no map app, no sections.
-# The legs with a section missing run on Linux only (ci.yml).
+#   platform-full     every platform service, SDR Manager on simulated dongles, decoders on.
+#   local-only-mock   SDR Manager-only mode: no map app.
 name: macos-smoke
 
 on:
-  # Manual only until the platform's gates pass on their own (docs/split/PLAN.md, step 9).
   workflow_dispatch:
 
 permissions:
@@ -35,9 +32,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - deployment: full-local-mock
+          - deployment: platform-full
             decoders: all
-            sections: space:service,comms:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:service
+            sections: space:absent,comms:absent,air:absent,sea:absent,radio:service,sdr:absent,sdr-manager-remote:service,sdr-manager-local:service
           - deployment: local-only-mock
             mode: sdr-manager-local-only
             app_mode: sdr-manager-local-only
@@ -79,7 +76,7 @@ jobs:
       - name: Set this leg's deployment in sentinel.env
         run: scripts/ci/native-smoke.sh configure
 
-      - name: Wait for the main app and this leg's sections
+      - name: Wait for the main app and this leg's services
         run: scripts/ci/native-smoke.sh wait
 
       - name: Processes, listeners and decoders

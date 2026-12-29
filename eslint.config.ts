@@ -19,6 +19,8 @@ export default tseslint.config(
             'services/**',
             'backend/**',
             'coverage/**',
+            // One-off probes of the original app, kept with the checklists they fed.
+            'docs/split/**',
         ],
     },
 

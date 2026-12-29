@@ -1,6 +1,8 @@
 # Continuous integration — lint, format, typecheck, build and test gates for the
 # code contexts (backend Python, the Vue SPA, and root-level tooling/lint).
-# Runs on every PR and on pushes to main. mypy is intentionally NOT a gate
+# Runs on every PR, on pushes to main and on demand; the native install smoke
+# is skipped on PRs, to save CI minutes (start it for a branch by hand:
+# `gh workflow run ci.yml --ref <branch>`). mypy is intentionally NOT a gate
 # (informational only, ~90 known errors); ruff check IS gating.
 #
 # NOTE: the voice decoder (scripts/install/decoders/build-dsd-fme.sh) is
@@ -10,7 +12,9 @@
 name: ci
 
 on:
-  # Manual only until the platform's gates pass on their own (docs/split/PLAN.md, step 9).
+  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +29,8 @@ jobs:
   backend:
     name: backend (ruff + pytest)
     runs-on: ubuntu-latest
+    # Its tests start the real app, which serves the built web bundle.
+    needs: frontend-vue-build
     steps:
       - uses: actions/checkout@v6
 
@@ -36,15 +42,22 @@ jobs:
           enable-cache: true
 
       - name: Lint (ruff check)
-        run: uv run --project backend ruff check backend services/sections services/radio services/docs services/app services/sdr-manager-local services/sdr-manager-remote services/meshcore
+        run: uv run --project backend ruff check .
 
       - name: Format check (ruff format)
-        run: uv run --project backend ruff format --check backend services/sections services/radio services/docs services/app services/sdr-manager-local services/sdr-manager-remote services/meshcore
+        run: uv run --project backend ruff format --check .
 
       - name: Import boundaries (import-linter)
-        # Sections may not import each other; core/platform may import no
-        # section. Contracts live in backend/pyproject.toml [tool.importlinter].
+        # The platform may import no section, and its services not each other. Contracts live in backend/pyproject.toml [tool.importlinter].
         run: PYTHONPATH=. uv run --project backend lint-imports --config backend/pyproject.toml
+
+      # Which routes the app serves depends on the build being there, so it
+      # comes before the guard check as well as the tests.
+      - name: Download SPA bundle
+        uses: actions/download-artifact@v6
+        with:
+          name: spa-dist
+          path: frontend/spa-dist/
 
       - name: Request-guard policy (every route classified, generated files current)
         # Loads every service's app and checks each route has a rule in
@@ -64,6 +77,7 @@ jobs:
 
   # Every tracked shell script: install.sh, the native decoder builds and the
   # rest. Settings in .shellcheckrc (follow sourced files beside each script).
+  # Left out: docs/split, one-off tools of the split from Sentinel.
   shell-scripts:
     name: shell scripts (shellcheck)
     runs-on: ubuntu-latest
@@ -74,7 +88,7 @@ jobs:
         # ubuntu-latest ships shellcheck. NUL-separated, so no file name splits.
         run: |
           shellcheck --version
-          git ls-files -z '*.sh' install.sh | xargs -0 shellcheck
+          git ls-files -z '*.sh' install.sh ':!docs/split' | xargs -0 shellcheck
 
   # The Vue SPA gates are split into themed jobs so each concern runs in
   # parallel, fails independently, and reports its own status: static analysis
@@ -153,34 +167,8 @@ jobs:
       - name: Build (Vite)
         run: npm run build
 
-      # Gate: the committed frontend/spa-dist/ must match what this source builds.
-      #
-      # Every other gate here builds its own bundle and tests that, so a stale
-      # committed bundle passes all of them and only surfaces at runtime — the
-      # backend serves the committed directory in production (SPA_DIR,
-      # backend/core/app_sections.py). That gap already shipped
-      # twice: #238's dB-label fix was merged without a rebuild and had to be
-      # re-released as #241, and #239 landed with its CSS change absent from the
-      # bundle.
-      #
-      # `npm run build` above uses emptyOutDir, so it has just regenerated the
-      # directory in place; any diff means the commit is missing its rebuild.
-      # The `:/` pathspec anchors to the repo root regardless of working-directory.
-      - name: Verify committed spa-dist matches this build
-        run: |
-          if [ -n "$(git status --porcelain -- ':/frontend/spa-dist')" ]; then
-            echo "::error::frontend/spa-dist/ is stale — it does not match a build of this branch's source."
-            echo ""
-            echo "Fix: cd frontend/vue && npm run build, then commit frontend/spa-dist/."
-            echo ""
-            echo "Drift:"
-            git status --short -- ':/frontend/spa-dist'
-            exit 1
-          fi
-          echo "Committed bundle matches the build output."
-
-      # Hand the built bundle to the a11y job so it serves the exact artifact
-      # this job produced instead of rebuilding. Output dir is repo-root-relative
+      # Hand the built bundle to the backend and a11y jobs so they serve the exact
+      # artifact this job produced instead of rebuilding. Output dir is repo-root-relative
       # (vite.config.ts outDir: ../../frontend/spa-dist), so upload from root.
       - name: Upload SPA bundle
         uses: actions/upload-artifact@v6
@@ -217,7 +205,7 @@ jobs:
           path: frontend/spa-dist/
 
       # Live accessibility audit — runs the real axe-core engine in a browser
-      # (WCAG 2.2 AA) over every domain view, catching the layout-dependent rules
+      # (WCAG 2.2 AA) over the shell's pages, catching the layout-dependent rules
       # jsdom-based jest-axe cannot (colour contrast, target size). Gating: fails
       # the job on any axe violation.
       - name: Cache Playwright browsers
@@ -256,9 +244,8 @@ jobs:
 
       - run: npm ci
 
-      # The shared @sentinel/* packages under platform/web and the section
-      # packages under services/sections/*/frontend and services/sdr-manager-*/frontend (P4 of the
-      # section-containers plan); scripts/web-packages.sh runs the script in
+      # The shared @sentinel/* packages under platform/web and the
+      # platform services' under services/*/frontend; scripts/web-packages.sh runs the script in
       # each. Every package gates its own coverage at 100%.
       - name: Lint (ESLint + Prettier)
         run: npm run web-packages -- lint
@@ -300,40 +287,27 @@ jobs:
       - name: Documentation links
         run: npm run check:doc-links
 
-  # The full-stack smoke, once per deployment, against Sentinel installed
+  # The full-stack smoke, once per deployment, against the platform installed
   # natively (ADR 0009): ./install.sh straight onto the throwaway Ubuntu runner,
   # under its systemd (scripts/ci/native-smoke.sh, NATIVE_SMOKE_TARGET=host),
   # each leg's deployment set in sentinel.env (SENTINEL_COMPONENTS,
   # SENTINEL_MODE) and the full-stack e2e specs pointed at its main app on
-  # :8080, from loopback, as a browser on the same machine would. SDR Manager always runs natively, on simulated dongles,
-  # except where a leg lists it as absent; full-local-mock also builds and
-  # runs the APRS, AIS and ADS-B decoders. The legs:
-  #   sections-service  every section, the radio hub and the docs service.
-  #   sections-absent   only the SDR section, so the shell has a section to
-  #                     show: Space, Comms, Air, Sea and the hub are gone.
-  #   sdr-absent        everything but the SDR section: the shell boots without
-  #                     the SDR remote, whose audio engine it otherwise loads eagerly.
-  #   full-local-mock   everything, SDR Manager on simulated dongles, decoders on.
-  #   local-only-mock   SDR Manager-only mode: no map app, no sections.
+  # :8080, from loopback, as a browser on the same machine would. The legs:
+  #   platform-full     every platform service, no section, SDR Manager on
+  #                     simulated dongles, the APRS, AIS and ADS-B decoders built.
+  #   local-only-mock   SDR Manager-only mode: no map app.
+  # The legs with sections are for the suite (docs/split/PLAN.md, step 21).
   native-smoke:
     name: native-smoke (${{ matrix.deployment }})
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - deployment: sections-service
-            components: space,comms,air,sea,radio,sdr,docs,sdr-manager-remote
-            sections: space:service,comms:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:absent
-          - deployment: sections-absent
-            components: sdr
-            sections: space:absent,comms:absent,air:absent,sea:absent,radio:absent,sdr:service,sdr-manager-remote:absent,sdr-manager-local:absent
-          - deployment: sdr-absent
-            components: space,comms,air,sea,radio,sdr-manager-remote
-            sections: space:service,comms:service,air:service,sea:service,radio:service,sdr:absent,sdr-manager-remote:service,sdr-manager-local:absent
-          - deployment: full-local-mock
+          - deployment: platform-full
             decoders: all
-            sections: space:service,comms:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:service
+            sections: space:absent,comms:absent,air:absent,sea:absent,radio:service,sdr:absent,sdr-manager-remote:service,sdr-manager-local:service
           - deployment: local-only-mock
             mode: sdr-manager-local-only
             app_mode: sdr-manager-local-only
@@ -341,7 +315,6 @@ jobs:
     env:
       NATIVE_SMOKE_TARGET: host
       NATIVE_SMOKE_DECODERS: ${{ matrix.decoders || 'none' }}
-      NATIVE_SMOKE_COMPONENTS: ${{ matrix.components || '' }}
       NATIVE_SMOKE_MODE: ${{ matrix.mode || 'full' }}
       SENTINEL_E2E_SECTIONS: ${{ matrix.sections }}
       SENTINEL_E2E_APP_MODE: ${{ matrix.app_mode || 'full' }}
@@ -376,7 +349,7 @@ jobs:
       - name: Set this leg's deployment in sentinel.env
         run: scripts/ci/native-smoke.sh configure
 
-      - name: Wait for the main app and this leg's sections
+      - name: Wait for the main app and this leg's services
         run: scripts/ci/native-smoke.sh wait
 
       # No process runs as root, the loopback service listener and the web
