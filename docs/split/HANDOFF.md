@@ -184,8 +184,10 @@
 - **Checked** on the real backend beside the baseline, with current orbits and real map tiles, at desktop and phone widths:
   filter, satellite details, passes, pass alerts, globe, settings groups and EXPORT ALL match, apart from the hidden
   controls. No failed requests, and no requests to other hosts.
-- **Not checked:** CI, which needs the `PLATFORM_READ_TOKEN` secret (`ci.yml` says what it must be). Nor whether a Linux
-  build is identical to a Mac's; CI only warns when `spa-dist/` differs from its own build.
+- **CI** passes, and its Linux build is identical to the committed `spa-dist/` from a Mac. It only warns if they differ.
+- **CI token:** each app needs the `PLATFORM_READ_TOKEN` secret (`ci.yml` says what it must be). Barry's `sentinel-ci-read` token
+  covers the platform and Space: only Barry can add a new repo to it and save the secret there. When it expires, CI fails
+  at checkout.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
