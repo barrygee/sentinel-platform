@@ -326,3 +326,23 @@ class TestDecoders:
 
         with pytest.raises(ServiceControlError, match="Access denied"):
             control.enable_decoder(LAYOUT, "ais", start=True)
+
+
+class TestInstalledProgram:
+    @pytest.mark.parametrize("folder", ["/opt/sentinel", "/srv/my sentinel", "/srv/100%n", '/srv/a "b" \\c %h'])
+    def test_is_the_one_install_wrote_unescaped(self, control: SystemdControl, folder: str) -> None:
+        layout = replace(LAYOUT, checkout=Path(folder))
+        control.install(layout, start=False)
+
+        assert control.installed_program() == Path(folder) / "backend" / ".venv" / "bin" / "sentinel"
+
+    def test_is_none_when_the_app_is_not_installed(self, control: SystemdControl) -> None:
+        assert control.installed_program() is None
+
+    @pytest.mark.parametrize("content", ["", "[Service]\nExecStart=\n", '[Service]\nExecStart="" run app\n'])
+    def test_is_none_for_a_unit_that_names_no_program(
+        self, control: SystemdControl, tmp_path: Path, content: str
+    ) -> None:
+        (tmp_path / "sentinel-app.service").write_text(content)
+
+        assert control.installed_program() is None

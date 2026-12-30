@@ -450,3 +450,35 @@ class TestUnloadWaitsForLaunchd:
 
         assert control.clock is time.monotonic
         assert control.sleep is time.sleep
+
+
+class TestInstalledProgram:
+    def test_is_the_one_install_wrote(self, control: LaunchdControl, layout: ServiceLayout) -> None:
+        control.install(layout, start=False)
+
+        assert control.installed_program() == layout.sentinel_executable
+
+    def test_is_none_when_the_app_is_not_installed(self, control: LaunchdControl, tmp_path: Path) -> None:
+        place_agent(tmp_path, SDR_MANAGER)
+
+        assert control.installed_program() is None
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            b"",
+            b"not a plist",
+            b"<plist><dict>",
+            plistlib.dumps({"Label": APP}),
+            plistlib.dumps({"ProgramArguments": []}),
+            plistlib.dumps({"ProgramArguments": [7]}),
+            plistlib.dumps(["not a dictionary"]),
+        ],
+    )
+    def test_is_none_for_a_file_install_did_not_write(
+        self, control: LaunchdControl, tmp_path: Path, content: bytes
+    ) -> None:
+        agents(tmp_path).mkdir(parents=True)
+        (agents(tmp_path) / f"{APP}.plist").write_bytes(content)
+
+        assert control.installed_program() is None

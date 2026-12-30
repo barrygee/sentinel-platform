@@ -34,9 +34,13 @@ class FakeControl:
         self.decoders: list[str] = []
         self.sdr_manager: str | None = None
         self.apps: list[str] = []
+        self.program: Path | None = None
 
     def is_installed(self) -> bool:
         return self.installed
+
+    def installed_program(self) -> Path | None:
+        return self.program
 
     def installed_apps(self) -> list[str]:
         return self.apps
@@ -113,6 +117,23 @@ def make_context(
 
 
 class TestInstall:
+    def test_refuses_an_install_in_another_folder_before_changing_anything(self, tmp_path: Path) -> None:
+        control = FakeControl()
+        control.program = tmp_path / "first" / "sentinel"
+        control.program.parent.mkdir()
+        control.program.touch()
+        context = make_context(
+            tmp_path, control, make_credentials=lambda paths, checkout: pytest.fail("made credentials")
+        )
+
+        with pytest.raises(CommandFailure, match="already installed from another folder") as failure:
+            service_commands.install(context, "sentinel", "sentinel", start=True)
+
+        assert str(control.program) in str(failure.value)
+        assert control.calls == []
+        assert not context.paths.data_directory.exists()
+        assert not context.paths.env_file.exists()
+
     def test_prepares_the_machine_installs_and_starts_as_the_named_account(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:

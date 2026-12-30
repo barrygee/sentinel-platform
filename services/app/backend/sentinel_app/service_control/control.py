@@ -34,6 +34,11 @@ class ServiceControl(Protocol):
         """Whether the app's unit or LaunchAgent is in place."""
         ...
 
+    def installed_program(self) -> Path | None:
+        """The `sentinel` program the app's installed service runs, which tells which folder it was installed from;
+        None when it isn't installed or its file can't be understood."""
+        ...
+
     def installed_apps(self) -> list[str]:
         """The command of every Sentinel app installed on this machine (macOS: for this user), sorted."""
         ...

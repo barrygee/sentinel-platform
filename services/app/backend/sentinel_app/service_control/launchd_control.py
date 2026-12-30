@@ -28,6 +28,7 @@ from sentinel_app.service_units.launchd import (
     label_prefix,
     launch_agent_label,
     launch_agent_plist,
+    launch_agent_program,
     launch_agents_directory,
     process_name,
 )
@@ -141,6 +142,10 @@ class LaunchdControl:
 
     def is_installed(self) -> bool:
         return self._plist_path(self._label(APP_PROCESS)).is_file()
+
+    def installed_program(self) -> Path | None:
+        plist = self._plist_path(self._label(APP_PROCESS))
+        return launch_agent_program(plist.read_bytes()) if plist.is_file() else None
 
     def _commands_with(self, process: str) -> list[str]:
         """The command of each Sentinel app that has a LaunchAgent for `process`, sorted."""

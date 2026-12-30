@@ -65,7 +65,7 @@ class ServiceLayout:
     @property
     def sentinel_executable(self) -> Path:
         """The `sentinel` script the app's venv installs (services/app's `[project.scripts]`)."""
-        return installation_roots(self.checkout).virtual_environment / "bin" / "sentinel"
+        return installation_roots(self.checkout).sentinel_program
 
     @property
     def native_binaries(self) -> Path:

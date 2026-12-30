@@ -22,6 +22,7 @@ from __future__ import annotations
 import plistlib
 from collections.abc import Iterable
 from pathlib import Path
+from xml.parsers.expat import ExpatError
 
 from sentinel_app.app_identity import STANDALONE_COMMAND
 from sentinel_app.service_units.layout import (
@@ -93,6 +94,15 @@ def launch_agent_plist(layout: ServiceLayout, process: str, decoder_kind: str | 
         },
     }
     return plistlib.dumps(agent)
+
+
+def launch_agent_program(plist: bytes) -> Path | None:
+    """The program a LaunchAgent written by `launch_agent_plist` runs; None when `plist` isn't one."""
+    try:
+        arguments = plistlib.loads(plist)["ProgramArguments"]
+        return Path(arguments[0])
+    except (ValueError, ExpatError, LookupError, TypeError):
+        return None
 
 
 def launch_agents(layout: ServiceLayout, decoder_kinds: Iterable[str] = DECODER_KINDS) -> dict[str, bytes]:

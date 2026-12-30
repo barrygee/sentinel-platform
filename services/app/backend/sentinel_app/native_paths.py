@@ -153,6 +153,11 @@ class InstallationRoots:
         return self.app_root / ".venv" if self.is_mounted else self.platform_root / "backend" / ".venv"
 
     @property
+    def sentinel_program(self) -> Path:
+        """The `sentinel` command the venv installs, which every service runs."""
+        return self.virtual_environment / "bin" / "sentinel"
+
+    @property
     def spa_dist_directory(self) -> Path:
         """The web build served to browsers: the shell plus this app's sections."""
         return self.app_root / "spa-dist" if self.is_mounted else self.platform_root / "frontend" / "spa-dist"

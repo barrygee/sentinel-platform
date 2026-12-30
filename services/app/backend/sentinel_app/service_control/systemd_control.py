@@ -22,6 +22,7 @@ from sentinel_app.service_units.systemd import (
     SYSTEMD_UNIT_DIRECTORY,
     UnitNames,
     systemd_units,
+    unit_program,
 )
 from sentinel_app.service_units.unit_files import write_unit_files
 
@@ -60,6 +61,10 @@ class SystemdControl:
 
     def is_installed(self) -> bool:
         return (self.unit_directory / self.unit_names.app).is_file()
+
+    def installed_program(self) -> Path | None:
+        unit_file = self.unit_directory / self.unit_names.app
+        return unit_program(unit_file.read_text()) if unit_file.is_file() else None
 
     def _commands_with(self, unit_suffix: str) -> list[str]:
         """The command of each Sentinel app that has a `<command><unit_suffix>` unit here, sorted."""
