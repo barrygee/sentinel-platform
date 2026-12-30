@@ -377,7 +377,9 @@
 - **CI:** `native-smoke` runs on `main` and when started by hand, not on PRs.
 - **Checked** on Ubuntu 24.04 (arm64) under systemd in a container: `install.sh` with the APRS, AIS and ADS-B decoders, then all four legs. Every spec passed but
   the `/health` one, which only answers the machine itself and was asked from outside the container. It passes on a Mac against the suite run from source.
-- **Not checked:** the workflow on GitHub, x86_64, a real dongle, and installing the suite on a Mac.
+  All four legs pass on GitHub's x86_64 runners.
+- **Not checked:** a real dongle, and installing the suite on a Mac.
+- **Tests:** 91 browser specs, 196 shell specs and 111 backend tests pass. New: `app_tests/test_native_smoke.py`, for the smoke script and the CI legs.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
