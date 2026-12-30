@@ -4,13 +4,13 @@
 `-space`, `-sea`, `-comms`, `-sdr`) and `sentinel-suite`, which runs them all together. Each app mounts
 this repo as a git submodule at `sentinel/`. It holds no section code.
 
-**Status: being split out of Sentinel**, following `docs/split/PLAN.md`. The backend starts and the
-web shell builds with no section installed. Read `docs/split/HANDOFF.md` first: it says which step is next.
+**Status: the split out of Sentinel is finished.** `docs/split/PLAN.md` and `docs/split/HANDOFF.md` record how it was done
+and what was not checked. After changing anything the apps use, tag this repo, then move each app's pin (`docs/new-app.md`).
 
 ## Rules
 - `~/code/Sentinel` is the original app and is **read-only**. Never edit it or push to its remote. The
   reference clone is `~/code/sentinel-split/baseline`.
-- One plan step per session, under 100k tokens. Send test output to a file and read only the failures.
+- Send test output to a file and read only the failures.
 - Nothing here may import a section (`sentinel_air`, `@sentinel/section-*` and so on).
 - Standalone apps tune a radio only for their decoder. Listening features belong to the SDR section.
 - Feature branches, Conventional Commits, PRs. No tests until the owner confirms at push time.

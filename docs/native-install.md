@@ -6,6 +6,10 @@ supervised by systemd on Linux and launchd on macOS ([ADR 0009](adr/0009-native-
 Supported: Linux (Debian, Ubuntu, Raspberry Pi OS 64-bit) on x86_64 or arm64,
 and macOS on Apple Silicon with [Homebrew](https://brew.sh).
 
+**Installing one of the apps?** Follow its own README, then come back here for the options. This page uses the
+original Sentinel as its example: for an app, read its folder and command, such as `/opt/sentinel-air` and
+`sentinel-air`, and see [what differs](#an-app-that-mounts-this-repo).
+
 ## Install
 
 Clone the repository somewhere the `sentinel` account can reach. On Linux that

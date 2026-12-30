@@ -119,6 +119,16 @@ Add `docs/getting-started.md`, starting from `sentinel-space`'s. The app shows i
 
 **Check:** open `/getting-started/` from **Settings**. It shows the app's title and no tabs.
 
+## Moving to a newer platform
+
+1. Tag the platform once its change is merged: `vX.Y.Z`.
+2. In the app, on a feature branch: `git -C sentinel fetch --tags && git -C sentinel checkout <tag>`.
+3. Refresh `constraint-dependencies` in `pyproject.toml` with the command in its comment, then run `uv lock`.
+4. If the platform's `package-lock.json` or a workspace changed, run `npm install`, and check the lock file as in step 3 of [the web app](#4-the-web-app).
+5. Run `npm run build` and every check, then commit the pin, the lock files and `spa-dist/`.
+
+Move the section apps first, then the suite: its section pins should be on the same platform version as its own.
+
 ## Afterwards
 
-Update the status in the [plan](split/PLAN.md) and the [handoff](split/HANDOFF.md).
+Add the app to the tables in this repo's [README](../README.md), above, and in [Ports and services](reference/ports-and-services.md).
