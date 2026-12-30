@@ -4,8 +4,8 @@
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
   step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI),
   step 10 (the Space repo and its backend), step 11 (the Space web app), step 12 (its native install and README),
-  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete) and step 16 (the Comms repo and its backend).
-- **Next:** step 17 (Comms's web app, install and CI) and steps 18-19 (SDR), which can run in parallel. Follow `docs/new-app.md`, and copy
+  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete), step 16 (the Comms repo and its backend) and step 18 (the SDR repo and its backend).
+- **Next:** step 17 (Comms's web app, install and CI) and step 19 (SDR's web app, install and CI), which can run in parallel. Follow `docs/new-app.md`, and copy
   from `~/code/sentinel-sea`, whose decoder runs through the radio hub, as theirs do.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
@@ -297,6 +297,18 @@
 - **Not checked:** a real dongle, a KISS TNC, a MeshCore radio or broker, Linux, and running `refresh_repeaters.py`, which
   downloads from ukrepeater.net.
 - **Tests:** 1,241 pass: the 1,227 moved from Sentinel, three of them adapted to the retry, and 14 new ones for the retry.
+
+## What step 18 left behind
+- **`sentinel-sdr`**, on `v0.1.2`: `main` is the filtered history (208 commits, only `section/`); the backend is on
+  `feat/sdr-backend`. No platform code changed.
+- **The `isolate_sdr_data_files` fixture** is back, in the app's `conftest.py`. The suite (step 20) needs it too.
+- **`sdr_bandplan.json`** is SDR's but still lives in the platform's `backend/data/`.
+- **Voice** is in the manifest's `decoders`, but `install.sh` only builds it by name.
+- **Checked** on Linux with `sentinel run app` and a pretend `rtl_tcp` radio sending a known byte pattern: spectrum arrives, a
+  recording's WAV comes back identical, and its raw IQ (3 seconds at 2.048 MS/s) has no gap. Both files go when the
+  recording is deleted. Saved frequencies and radios survive a restart.
+- **Not checked:** a real dongle, macOS, voice, APRS and AIS decoding, and `install.sh`, which needs `spa-dist/` (step 19).
+- **Tests:** 188 pass: the 168 moved with the section, 17 set aside in the platform, and 3 for the app's own `conftest.py`.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
