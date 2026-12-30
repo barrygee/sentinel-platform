@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -51,12 +52,14 @@ class FakeProcess:
         self,
         *,
         returncode: int = 0,
+        stdout: bytes = b"",
         stderr: bytes = b"",
         write_part_path=None,
         write_part_bytes: bytes = b"",
     ) -> None:
         self.returncode: int | None = None
         self._final_returncode = returncode
+        self._stdout = stdout
         self._stderr = stderr
         self._release = asyncio.Event()
         self.terminated = False
@@ -75,7 +78,7 @@ class FakeProcess:
             self._write_part_path.write_bytes(self._write_part_bytes)
         await self._release.wait()
         self.returncode = self._final_returncode
-        return b"", self._stderr
+        return self._stdout, self._stderr
 
 
 @pytest.fixture()
@@ -158,21 +161,38 @@ class PathWithStatSideEffect:
         return getattr(self._real_path, name)
 
 
-class PathThatFailsExistsCheck:
-    """A Path whose `.exists()` reports True but `.stat()` raises OSError —
-    simulating the file vanishing in the gap between the two calls."""
+class PathThatFailsStat:
+    """A Path whose `.stat()` raises OSError, as an unreadable file's would."""
 
     def __init__(self, real_path):
         self._real_path = real_path
 
-    def exists(self):
-        return True
-
     def stat(self):
-        raise OSError("vanished")
+        raise OSError("unreadable")
 
     def __getattr__(self, name):
         return getattr(self._real_path, name)
+
+
+class PathWithFixedStat:
+    """A Path whose `.stat()` reports a chosen length and block count. Real
+    sparse files would make these tests depend on the filesystem."""
+
+    def __init__(self, *, length: int, allocated_blocks: int) -> None:
+        self._status = SimpleNamespace(st_size=length, st_blocks=allocated_blocks)
+
+    def stat(self):
+        return self._status
+
+
+async def _wait_for_bytes_done(session_factory, region_id, expected_bytes) -> None:
+    """Wait for the sampler to record `expected_bytes`; gives up after 2 s, so
+    the caller's own assertion reports the wrong value."""
+    for _attempt in range(200):
+        region = await _get_region(session_factory, region_id)
+        if region.bytes_done == expected_bytes:
+            return
+        await asyncio.sleep(0.01)
 
 
 class TestSuccessfulRun:
@@ -241,6 +261,33 @@ class TestSubprocessFailure:
         )
         assert not runner.basemap_part_path(region_id).exists()
         assert not runner.basemap_final_path(region_id).exists()
+
+    async def test_a_failure_message_on_stdout_is_logged_but_not_shown_to_the_client(
+        self, session_factory, monkeypatch, caplog
+    ):
+        """go-pmtiles reports its errors on stdout, leaving stderr empty."""
+        region_id = await _create_region(session_factory)
+
+        async def fake_create_subprocess_exec(*argv, **kwargs):
+            process = FakeProcess(
+                returncode=1,
+                stdout=b"fetching chunks 9% | |\rFailed to extract, connection reset\n",
+            )
+            process.release()
+            return process
+
+        monkeypatch.setattr(
+            asyncio, "create_subprocess_exec", fake_create_subprocess_exec
+        )
+        with caplog.at_level(logging.ERROR):
+            await job_runner_module.runner._run_job(region_id)
+
+        region = await _get_region(session_factory, region_id)
+        assert region.error == "Map extraction failed. Check server logs for details."
+        assert any(
+            record.message.endswith("exit 1: Failed to extract, connection reset")
+            for record in caplog.records
+        )
 
     async def test_pmtiles_binary_missing_is_reported_as_a_generic_failure(
         self, session_factory, monkeypatch
@@ -584,7 +631,7 @@ class TestSampleProgressDirectly:
     fake-subprocess run) for the narrow OSError branches that are awkward to
     land reliably through the full job flow."""
 
-    async def test_a_stat_race_on_the_part_file_is_treated_as_zero_bytes_written(
+    async def test_an_unreadable_part_file_reads_as_no_progress_and_keeps_the_estimate(
         self, session_factory, monkeypatch, tmp_path
     ):
         region_id = await _create_region(session_factory)
@@ -600,11 +647,11 @@ class TestSampleProgressDirectly:
             job_runner_module.shutil, "disk_usage", lambda path: DiskUsage()
         )
 
-        vanished_part = PathThatFailsExistsCheck(tmp_path / "nonexistent.pmtiles.part")
+        unreadable_part = PathThatFailsStat(tmp_path / "nonexistent.pmtiles.part")
         sampler_task = asyncio.create_task(
             runner._sample_progress(
                 region_id,
-                vanished_part,
+                unreadable_part,
                 phase_bytes_estimated=1000,
             )
         )
@@ -618,6 +665,117 @@ class TestSampleProgressDirectly:
         region = await _get_region(session_factory, region_id)
         # Nothing could be measured (the OSError branch), so progress reads 0.
         assert region.bytes_done == 0
+        assert region.bytes_estimated == 1000
+
+    async def test_a_preallocated_part_file_reports_what_arrived_out_of_its_real_size(
+        self, session_factory, monkeypatch
+    ):
+        """go-pmtiles sets the file's full length before fetching any tiles.
+        Reading that length as progress froze the bar at length / estimate."""
+        region_id = await _create_region(session_factory, bytes_estimated=9_000_000)
+        monkeypatch.setattr(
+            job_runner_module.shutil,
+            "disk_usage",
+            lambda path: SimpleNamespace(free=10**12),
+        )
+        part_path = PathWithFixedStat(length=4_096_000, allocated_blocks=2_000)
+
+        sampler_task = asyncio.create_task(
+            job_runner_module.runner._sample_progress(
+                region_id, part_path, phase_bytes_estimated=9_000_000
+            )
+        )
+        await _wait_for_bytes_done(session_factory, region_id, 1_024_000)
+        sampler_task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await sampler_task
+
+        region = await _get_region(session_factory, region_id)
+        assert region.bytes_done == 1_024_000
+        assert region.bytes_estimated == 4_096_000
+
+    async def test_the_disk_check_counts_the_unwritten_part_of_a_preallocated_file(
+        self, session_factory, monkeypatch
+    ):
+        """A preallocated file hasn't used its full length yet. Here 4 GB is
+        still to come, so the 5% margin needs 200 MB and 100 MB isn't enough."""
+        region_id = await _create_region(session_factory)
+        monkeypatch.setattr(
+            job_runner_module.shutil,
+            "disk_usage",
+            lambda path: SimpleNamespace(free=100_000_000),
+        )
+        part_path = PathWithFixedStat(length=4_000_512_000, allocated_blocks=1_000)
+
+        # Returns by itself only when it aborts the job.
+        await asyncio.wait_for(
+            job_runner_module.runner._sample_progress(
+                region_id, part_path, phase_bytes_estimated=1000
+            ),
+            timeout=5,
+        )
+
+        region = await _get_region(session_factory, region_id)
+        assert region.status == "failed"
+        assert region.error == "Ran out of disk space during download."
+        assert region.bytes_done == 512_000
+
+
+class TestMeasurePartFile:
+    def test_a_missing_file_has_no_progress_and_no_known_total(self, tmp_path):
+        assert job_runner_module._measure_part_file(tmp_path / "missing.part") == (0, 0)
+
+    def test_an_empty_file_has_no_progress_and_no_known_total(self, tmp_path):
+        empty_part = tmp_path / "empty.part"
+        empty_part.touch()
+        assert job_runner_module._measure_part_file(empty_part) == (0, 0)
+
+    def test_allocated_blocks_count_as_512_bytes_each(self):
+        part_path = PathWithFixedStat(length=10_000, allocated_blocks=3)
+        assert job_runner_module._measure_part_file(part_path) == (1_536, 10_000)
+
+    def test_progress_never_exceeds_the_file_length(self):
+        """The last block is rounded up, so a finished file occupies more than
+        its length."""
+        part_path = PathWithFixedStat(length=1_000, allocated_blocks=8)
+        assert job_runner_module._measure_part_file(part_path) == (1_000, 1_000)
+
+
+class TestSummariseProcessOutput:
+    def test_the_error_is_kept_and_the_redrawn_progress_bar_dropped(self):
+        stdout = (
+            b"2026/12/30 extract.go:450: fetching 9 tiles\n"
+            b"fetching chunks   0% | | (0 B/1.5 GB)\r        \r"
+            b"fetching chunks  52% | | (821 MB/1.5 GB)\r\n"
+            b"2026/12/30 main.go:185: Failed to extract, connection reset\n"
+        )
+        assert job_runner_module._summarise_process_output(stdout, b"") == (
+            "2026/12/30 extract.go:450: fetching 9 tiles\n"
+            "2026/12/30 main.go:185: Failed to extract, connection reset"
+        )
+
+    def test_both_streams_are_included(self):
+        assert (
+            job_runner_module._summarise_process_output(b"from stdout", b"from stderr")
+            == "from stdout\nfrom stderr"
+        )
+
+    def test_long_output_keeps_its_end_where_the_error_is(self):
+        summary = job_runner_module._summarise_process_output(
+            b"x" * 10_000 + b"\nthe error", b""
+        )
+        assert len(summary) == 4000
+        assert summary.endswith("x\nthe error")
+
+    def test_undecodable_bytes_do_not_raise(self):
+        assert (
+            job_runner_module._summarise_process_output(b"bad \xff byte", b"")
+            == "bad \ufffd byte"
+        )
+
+    @pytest.mark.parametrize("stdout", [b"", b" \r\n ", b"fetching chunks 10% | |\r"])
+    def test_output_with_no_message_says_so(self, stdout):
+        assert job_runner_module._summarise_process_output(stdout, b"") == "(no output)"
 
 
 class TestShutdown:

@@ -79,8 +79,8 @@ class OfflineMapRegion(Base):
     status = Column(Text, nullable=False, default="queued")
     # basemap | NULL — which extract phase is currently running
     phase = Column(Text, nullable=True)
-    bytes_done = Column(Integer, nullable=False, default=0)  # live progress, from .part file size(s)
-    bytes_estimated = Column(Integer, nullable=False, default=0)  # from the estimator, at queue time
+    bytes_done = Column(Integer, nullable=False, default=0)  # live progress: disk space the .part file occupies
+    bytes_estimated = Column(Integer, nullable=False, default=0)  # the archive's real size once known
     tiles_estimated = Column(Integer, nullable=False, default=0)
     size_bytes = Column(Integer, nullable=True)  # final on-disk size once complete
     error = Column(Text, nullable=True)  # generic message only — never raw subprocess stderr
