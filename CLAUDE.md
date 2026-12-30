@@ -34,5 +34,5 @@ runtime code: use `sentinel_app.app_identity.app_identity()`. The web build's eq
 | `services/radio`, `services/sdr-manager-*`, `services/docs` | Radio hub (backend and the `@sentinel/radio` web package), SDR Managers, in-app guide |
 | `decoder/`, `scripts/install/`, `install.sh` | Decoders and installer |
 
-`docs/split/original-sentinel-guide.md` is Sentinel's full guide (about 60 KB). Search it for the part
+`docs/new-app.md` is the recipe for making a section app. `docs/split/original-sentinel-guide.md` is Sentinel's full guide (about 60 KB). Search it for the part
 you need rather than reading it whole.

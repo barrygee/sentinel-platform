@@ -108,6 +108,8 @@ new code. If nothing changed, it does nothing.
 
 ## An app that mounts this repo
 
+To make one, follow [Make a section app](new-app.md).
+
 An app keeps this repo as its `sentinel/` submodule, and a copy of
 `scripts/install/app-install.sh` at its root as `install.sh`. Install and update
 it the same way, from the app's folder:
