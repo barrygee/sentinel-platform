@@ -434,6 +434,10 @@ class SdrManagerClient:
             },
         )
 
+    async def get_reservation(self, device_id: str) -> SdrManagerResponse:
+        """`GET /api/devices/{id}/reservation` — who holds the device, if anyone."""
+        return await self._request("GET", f"/api/devices/{_encode_path_segment(device_id)}/reservation")
+
     async def release_reservation(self, device_id: str, *, holder: str) -> SdrManagerResponse:
         """`DELETE /api/devices/{id}/reservation` — give the device back.
 

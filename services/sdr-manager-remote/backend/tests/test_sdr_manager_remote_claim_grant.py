@@ -28,7 +28,7 @@ from typing import Any
 import pytest
 from backend.platform.bus import bus
 
-from sentinel_sdr_manager_remote.services import reservations
+from sentinel_sdr_manager_remote.services import hub_claims, reservations
 from sentinel_sdr_manager_remote.services.host_poller import HostSnapshot, host_poller
 
 HOST, PORT = "192.168.5.67", 4444
@@ -91,6 +91,7 @@ def proxy(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     def hub(**options: Any) -> HubBus:
         fake = HubBus(state.order, **options)
         monkeypatch.setattr(reservations, "bus", fake)
+        monkeypatch.setattr(hub_claims, "bus", fake)
         return fake
 
     state.hub = hub
@@ -120,7 +121,7 @@ class TestTheGrantRequest:
             (
                 "sdr-manager.claims.granted",
                 {"host": HOST, "port": PORT, "expires_at": EXPIRES_AT_MS},
-                reservations.CLAIM_GRANTED_TIMEOUT_S,
+                hub_claims.CLAIM_GRANTED_TIMEOUT_S,
             )
         ]
         assert proxy.order == ["acquire", "granted", "retune"]

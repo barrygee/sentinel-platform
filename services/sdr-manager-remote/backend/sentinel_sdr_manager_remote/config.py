@@ -38,6 +38,13 @@ class Settings(BaseSettings):
         # re-sites it, not between one status frame and the next.
         description="How often a host's self-reported position (GET /api/v1/sdrs `source.location`) is refreshed",
     )
+    claims_refresh_s: float = Field(
+        default=5.0,
+        gt=0,
+        # One request per dongle each time, from every app sharing the host, so
+        # slower than the status poll.
+        description="How often a host is asked which of its dongles another app has claimed",
+    )
     connect_timeout_s: float = Field(default=3.0, gt=0, description="TCP connect timeout for calls to a host")
     read_timeout_s: float = Field(default=5.0, gt=0, description="Read timeout for calls to a host, once connected")
     local_link_interval_s: float = Field(

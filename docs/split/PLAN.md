@@ -19,7 +19,7 @@ What blocks it today:
 
 ## Status (2026-12-30)
 - **Step 1 done.** Baseline is Sentinel `0464f667`; findings are in `~/code/sentinel-split/parity/README.md`.
-- **Steps 2 to 21 done.** Next is 22. Details are in `docs/split/HANDOFF.md`.
+- **Steps 2 to 21 done.** Step 22's side-by-side run is done; its docs and `v1.0.0` tags are left. Details are in `docs/split/HANDOFF.md`.
 - **Decision (visibility, 2026-12-29):** the new repos are public, not private as first planned: GitHub Actions is free for public repos. Check a filtered history for secrets before publishing it.
 - **Decision (platforms):** the apps must work on macOS as well as Linux, and on Windows later if possible. So nothing may depend on Linux-only setup such as one user account per app. Windows itself is not in this plan.
 - `fix/mesh-solid-ground` has been merged, so nothing is waiting on it.

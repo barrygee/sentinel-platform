@@ -26,6 +26,7 @@ from sqlalchemy import select
 
 from sentinel_sdr_manager_remote.config import get_settings
 from sentinel_sdr_manager_remote.models import RemoteSdrHost
+from sentinel_sdr_manager_remote.services.foreign_claims import pass_on_foreign_claims
 from sentinel_sdr_manager_remote.services.sdr_manager_client import (
     SdrManagerApiError,
     SdrManagerCertificateRejectedError,
@@ -55,6 +56,7 @@ class HostSnapshot:
     # drops off the network stays on the map at its last known position.
     export_payload: dict[str, Any] | None = None
     export_fetched_at: int | None = None  # Unix ms of the last export ATTEMPT, successful or not
+    claims_checked_at: int | None = None  # Unix ms other apps' claims were last looked up
     # The last poll was refused because the host's certificate doesn't chain to
     # its pinned authority: the Settings host shows CERTIFICATE CHANGED.
     certificate_rejected: bool = False
@@ -199,8 +201,18 @@ class HostPoller:
         await self._sync_device_radios(
             host_id, host_address, response.data, auto_add_sdrs=auto_add_sdrs, may_use_private=may_use_private
         )
+        await self._refresh_foreign_claims(snapshot, client, polled_at)
         await self._refresh_export(snapshot, client, polled_at)
         return True
+
+    async def _refresh_foreign_claims(self, snapshot: HostSnapshot, client: SdrManagerClient, polled_at: int) -> None:
+        """Look up which of the host's dongles another app holds, at most once per `claims_refresh_s`."""
+        due_at = (snapshot.claims_checked_at or 0) + int(get_settings().claims_refresh_s * 1000)
+        if polled_at < due_at:
+            return
+        snapshot.claims_checked_at = polled_at
+        async with AsyncSessionLocal() as db:
+            await pass_on_foreign_claims(db, snapshot.host_id, client)
 
     async def _refresh_export(self, snapshot: HostSnapshot, client: SdrManagerClient, polled_at: int) -> None:
         """Top up the host's cached `/api/v1/sdrs` export, at most once per refresh window.
