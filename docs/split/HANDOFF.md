@@ -4,9 +4,9 @@
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
   step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI),
   step 10 (the Space repo and its backend), step 11 (the Space web app), step 12 (its native install and README),
-  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete), step 16 (the Comms repo and its backend) and step 18 (the SDR repo and its backend).
-- **Next:** step 17 (Comms's web app, install and CI) and step 19 (SDR's web app, install and CI), which can run in parallel. Follow `docs/new-app.md`, and copy
-  from `~/code/sentinel-sea`, whose decoder runs through the radio hub, as theirs do.
+  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete), step 16 (the Comms repo and its backend), step 17 (Comms's web app, install, CI, README and guide) and step 18 (the SDR repo and its backend).
+- **Next:** step 19 (SDR's web app, install and CI). Follow `docs/new-app.md`, and copy from `~/code/sentinel-sea`, whose decoder
+  runs through the radio hub, as SDR's do.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -297,6 +297,22 @@
 - **Not checked:** a real dongle, a KISS TNC, a MeshCore radio or broker, Linux, and running `refresh_repeaters.py`, which
   downloads from ukrepeater.net.
 - **Tests:** 1,241 pass: the 1,227 moved from Sentinel, three of them adapted to the retry, and 14 new ones for the retry.
+
+## What step 17 left behind
+- **`~/code/sentinel-comms`**, on `v0.1.2`: the whole app is on `feat/comms-web-app`. No platform code changed.
+- **`receiverError` on the map:** `CommsSourceNotice.vue` says why the APRS SDR could not be started, beside any KISS TNC problem. It
+  clears by itself when the minute retry works.
+- **Listening:** without the SDR section, repeater frequencies are plain text, with no tune or save buttons.
+- **MeshCore:** `meshcore/frontend` is an npm workspace beside `section/frontend`, with its own lint, type check and tests.
+- **For step 20:** the Comms parts of the set-aside MapSidebar and SettingsPanel unit specs were not taken. The browser specs and
+  `commsSidebarFilter.spec.ts` cover most of them.
+- **Checked** on Linux: a clean clone builds the committed `spa-dist/` exactly, and `install.sh --no-system --no-service` builds
+  everything. The app, SDR Manager (simulated dongles) and APRS decoder then run. With a pretend `rtl_tcp`, the notice came and went.
+- **Checked on a Mac:** it installs as a service, the page loads, and uninstall removes the service.
+- **Not checked:** service restart and update; installing as a service on Linux; a real dongle, KISS TNC, MeshCore radio or broker;
+  EXPORT ALL; downloading map tiles; beside the baseline.
+- **Tests:** both web packages are held to 100% coverage. 1,390 Comms and 714 MeshCore web tests, 1,241 backend tests and 51 browser
+  specs pass, and CI is green.
 
 ## What step 18 left behind
 - **`sentinel-sdr`**, on `v0.1.2`: `main` holds the filtered history (208 commits, only `section/`) and the backend, with
