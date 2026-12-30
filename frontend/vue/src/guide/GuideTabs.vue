@@ -1,7 +1,7 @@
 <template>
   <div class="guide-tabs" role="tablist" aria-label="Getting started guides">
     <button
-      v-for="(guide, index) in GUIDES"
+      v-for="(guide, index) in guides"
       :id="guideTabId(guide.key)"
       :key="guide.key"
       type="button"
@@ -26,9 +26,11 @@
  * Home and End move between tabs and show the one they land on.
  */
 import { useTabListKeyboard } from '@sentinel/ui/composables/useTabListKeyboard'
-import { GUIDES, guideTabId, type GuideKey } from './guides'
+import { guideTabId, type Guide, type GuideKey } from './guides'
 
-defineProps<{
+const props = defineProps<{
+  /** The guides to offer, in tab order. */
+  guides: Guide[]
   /** The guide showing. */
   selected: GuideKey
   /** The id of the tab panel every tab controls. */
@@ -37,8 +39,8 @@ defineProps<{
 const emit = defineEmits<{ select: [guide: GuideKey] }>()
 
 const { onTabKeydown } = useTabListKeyboard({
-  tabCount: () => GUIDES.length,
-  select: (index) => emit('select', GUIDES[index]!.key),
+  tabCount: () => props.guides.length,
+  select: (index) => emit('select', props.guides[index]!.key),
 })
 </script>
 

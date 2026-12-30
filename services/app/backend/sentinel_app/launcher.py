@@ -92,6 +92,7 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
     core_url = f"http://127.0.0.1:{port}"
     app_credentials = paths.credentials_directory / APP_CREDENTIALS_FOLDER
     sdr_manager_remote_credentials = paths.credentials_directory / SDR_MANAGER_REMOTE_CREDENTIALS_FOLDER
+    roots = installation_roots(checkout)
     return {
         "PYTHONUNBUFFERED": "1",
         "DB_PATH": str(paths.database),
@@ -103,7 +104,8 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
         # checkout with changed files.
         "SENTINEL_DATA_FILES_DIR": str(paths.data_files_directory),
         "DOCS_SOURCE_DIRECTORY": str(checkout),
-        "SPA_DIST_DIRECTORY": str(installation_roots(checkout).spa_dist_directory),
+        "APP_GUIDE_FILE": str(roots.app_guide_file or ""),
+        "SPA_DIST_DIRECTORY": str(roots.spa_dist_directory),
         # Every section and the hub are in this process: settings are read
         # locally, there is no monolith database to import from, and the hub
         # registers (and tells decoders to dial) the app's own address.

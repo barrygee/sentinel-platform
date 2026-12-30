@@ -48,6 +48,9 @@ APP_MANIFEST_FILE_NAME = "sentinel-app.json"
 DATA_FOLDER_NAME = "data"
 LOG_FOLDER_NAME = "logs"
 
+# An app's own getting-started guide, in its root. Optional: without it the app shows the platform's guides.
+APP_GUIDE_FILE = Path("docs") / "getting-started.md"
+
 # Where Sentinel kept them before they moved into the app root.
 LEGACY_LINUX_CONFIG_DIRECTORY = Path("/etc/sentinel")
 LEGACY_LINUX_DATA_DIRECTORY = Path("/var/lib/sentinel")
@@ -153,6 +156,11 @@ class InstallationRoots:
     def spa_dist_directory(self) -> Path:
         """The web build served to browsers: the shell plus this app's sections."""
         return self.app_root / "spa-dist" if self.is_mounted else self.platform_root / "frontend" / "spa-dist"
+
+    @property
+    def app_guide_file(self) -> Path | None:
+        """Where the app keeps a getting-started guide of its own, if it has one; None for the platform by itself."""
+        return self.app_root / APP_GUIDE_FILE if self.is_mounted else None
 
 
 def installed_checkout(module_file: Path = Path(__file__)) -> Path:

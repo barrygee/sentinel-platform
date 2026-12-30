@@ -1,6 +1,6 @@
 <template>
   <header class="guide-header">
-    <!-- The guide tabs: they name each guide, so the row needs no title. -->
+    <!-- The guide tabs, when there is more than one guide. The guide has its own title. -->
     <slot />
     <div class="guide-header-tools">
       <BaseIconAction

@@ -199,9 +199,18 @@
   to the committed `spa-dist/`.
 - **Not checked:** Space on Linux (step 6 checked the installer there with dummy apps), and the `/usr/local/bin` command,
   which needs sudo.
-- **To fix in the platform: the in-app guide is the full Sentinel's in every app.** `/getting-started/` tells a Space user to
-  clone Sentinel into `/opt/sentinel`, open port 8080, and set up radios. `sentinel_docs/library.py` always reads the
-  platform's `docs/getting-started/`; an app needs a guide of its own. Until then, Space's README warns about it.
+- **The in-app guide was the full Sentinel's in every app.** Fixed in the platform since: see the next section.
+
+## An app's own getting-started guide (after step 12)
+- **What each app must add:** one file, `docs/getting-started.md` in the app's root. Nothing else: no manifest key, setting
+  or build. `docs/new-app.md`, step 7, says what to write in it.
+- **With the file,** `/getting-started/` shows that guide alone, without tabs. **Without it,** the platform's two guides show
+  as before. A file that is there but can't be read gives "Guide unavailable", not the wrong guide.
+- **SDR Manager-only mode** always shows the platform's guides.
+- **How:** the launcher passes the path in `APP_GUIDE_FILE` (`InstallationRoots.app_guide_file`), and
+  `sentinel_docs/library.py` picks. The route answers `{"guides": {"app": …}}` instead of the platform's two keys.
+- **Still to do for Space:** tag the platform `v0.1.2` once this is merged, move Space's pin and run `npm run build` (the
+  guide page changed too), add its `docs/getting-started.md`, and take the warning out of its README.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
