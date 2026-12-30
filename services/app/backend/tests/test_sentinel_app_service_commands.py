@@ -38,6 +38,9 @@ class FakeControl:
     def is_installed(self) -> bool:
         return self.installed
 
+    def installed_program(self) -> Path | None:
+        return None
+
     def installed_apps(self) -> list[str]:
         return self.apps
 

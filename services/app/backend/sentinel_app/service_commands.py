@@ -40,6 +40,7 @@ from sentinel_app.service_control.installation import (
     generate_credentials,
     prepare_installation,
 )
+from sentinel_app.service_control.other_folder import program_in_another_folder, refusal_message
 from sentinel_app.service_control.sdr_manager_sharing import runs_own_sdr_manager, shared_sdr_manager
 from sentinel_app.service_units.layout import ServiceLayout
 
@@ -108,8 +109,14 @@ def _data_folder_owner(paths: NativeAppPaths) -> ServiceOwner:
 
 
 def install(context: CommandContext, user: str, group: str, start: bool) -> int:
-    """Prepare the folders, `sentinel.env` and credentials, write the service files, and start everything."""
+    """Prepare the folders, `sentinel.env` and credentials, write the service files, and start everything.
+
+    Refuses, before changing anything, when the services belong to an install in another folder.
+    """
     require_root(context, "install")
+    own_program = installation_roots(context.checkout).sentinel_program
+    if other_program := program_in_another_folder(context.control, own_program):
+        raise CommandFailure(refusal_message(context.identity.title, other_program))
     owner = context.find_owner(user, group) if context.is_linux else None
     # launchd ignores the account names: macOS runs every agent as the installing user.
     shared_owner = shared_sdr_manager(context.identity, context.control)

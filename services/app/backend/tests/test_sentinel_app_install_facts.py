@@ -21,6 +21,9 @@ class FakeControl:
     def sdr_manager_owner(self) -> str | None:
         return self.owner
 
+    def installed_program(self) -> Path | None:
+        return None
+
 
 @pytest.fixture
 def platform_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -53,6 +56,7 @@ def test_a_mounted_app_is_described_by_its_manifest(
         f"virtual_environment={platform_root.parent / '.venv'}",
         "command=sentinel-air",
         "title=Sentinel = Air",
+        "other_folder_refusal=",
         "decoders=aprs adsb",
         "runs_sdr_manager=1",
         "shared_sdr_manager=",

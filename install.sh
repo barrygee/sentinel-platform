@@ -85,6 +85,7 @@ app_title=""
 app_decoder_kinds=()
 runs_sdr_manager=1
 shared_sdr_manager=""
+other_folder_refusal=""
 sentinel_program=""
 shim_path=""
 typed_command=""
@@ -434,6 +435,7 @@ load_install_facts() {
             decoders=*) read -r -a app_decoder_kinds <<<"${fact#*=}" ;;
             runs_sdr_manager=*) runs_sdr_manager="${fact#*=}" ;;
             shared_sdr_manager=*) shared_sdr_manager="${fact#*=}" ;;
+            other_folder_refusal=*) other_folder_refusal="${fact#*=}" ;;
         esac
     done <"$facts_file"
     sentinel_program="$virtual_environment/bin/sentinel"
@@ -444,6 +446,15 @@ load_install_facts() {
     if [[ -n "$shared_sdr_manager" ]]; then
         report_step "$shared_sdr_manager already runs this machine's SDR Manager; $app_title will share it"
     fi
+}
+
+# Every copy of an app has the same service and command names, so installing a
+# second one would take over the first's. Building only (--no-service --no-shim)
+# touches neither, and is how a developer's checkout sits beside an install.
+refuse_a_second_folder() {
+    [[ -n "$other_folder_refusal" ]] || return 0
+    ((install_service || write_shim)) || return 0
+    fail_build "$other_folder_refusal (To only build the programs here, pass --no-service --no-shim.)"
 }
 
 # The venv, built on that Python: the app's own when one mounts this checkout,
@@ -781,6 +792,7 @@ main() {
     install_uv
     install_python
     load_install_facts
+    refuse_a_second_folder
     resolve_decoders
     save_options
     if ((hotspot)) && ((!runs_sdr_manager)); then

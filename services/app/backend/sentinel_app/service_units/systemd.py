@@ -25,6 +25,7 @@ The text is deterministic: the golden tests compare it byte for byte.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -164,6 +165,19 @@ def render_unit(identity: AppIdentity, sections: Sequence[Section]) -> str:
 def _command_line(layout: ServiceLayout, arguments: Sequence[str]) -> str:
     """`ExecStart`'s value: the escaped `sentinel` path then `arguments`, which are already systemd words."""
     return " ".join([escape_value(str(layout.sentinel_executable)), *arguments])
+
+
+# `escape_value`'s two forms, the quoted one first.
+_EXEC_START_PROGRAM = re.compile(r'^ExecStart=(?:"(?P<quoted>(?:[^"\\]|\\.)*)"|(?P<plain>\S+))', re.MULTILINE)
+
+
+def unit_program(unit_text: str) -> Path | None:
+    """The program a service unit written by `systemd_units` runs, unescaped; None when it names none."""
+    match = _EXEC_START_PROGRAM.search(unit_text)
+    if match is None:
+        return None
+    program = match["plain"] or re.sub(r"\\(.)", r"\1", match["quoted"] or "")
+    return Path(program.replace("%%", "%")) if program else None
 
 
 def _environment(layout: ServiceLayout) -> list[Directive]:

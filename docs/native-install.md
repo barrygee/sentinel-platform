@@ -132,6 +132,19 @@ Settings, at `127.0.0.1` port 8000. After uninstalling the app that ran it, run
 Linux. So one app's processes could read another's data. On Linux, `--user NAME`
 gives an app an account of its own.
 
+**One folder per app.** Two copies of one app would have the same services and
+command, so `install.sh` stops, changing nothing, when the app is already
+installed from another folder. To move an install:
+
+1. In the old folder, run `.venv/bin/sentinel uninstall --keep-data` (with sudo
+   on Linux; without an app it is `backend/.venv/bin/sentinel`).
+2. Move `data/` and `sentinel.env` into the new folder.
+3. Run `./install.sh` there.
+
+A folder you moved or renamed as a whole can be installed again from its new
+place straight away. `./install.sh --no-service --no-shim` only builds the
+programs, so it works beside an install.
+
 `uninstall` leaves the command in `/usr/local/bin`, and on Linux the account, USB
 rules and any polkit rules, as other apps may use them.
 
