@@ -296,7 +296,7 @@
   status answer. A clean clone installs, passes its checks and runs `sentinel dev`.
 - **Not checked:** a real dongle, a KISS TNC, a MeshCore radio or broker, Linux, and running `refresh_repeaters.py`, which
   downloads from ukrepeater.net.
-- **Tests:** 1,227 pass, all moved from Sentinel. Three lifecycle tests were adapted to the retry.
+- **Tests:** 1,241 pass: the 1,227 moved from Sentinel, three of them adapted to the retry, and 14 new ones for the retry.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
