@@ -81,7 +81,7 @@ Skip this step if you have no RTL-SDR dongle.
     1. Go to **Settings › App Settings › ACCESS › SDR Manager Password**, type a password of 8 characters or more twice, and click **SAVE PASSWORD**.
     2. Go to **Settings › SDR**. Under **SENTINEL HOSTS › This machine**, click the pencil beside your dongle.
     3. Type a **NAME**, leave **OUTPUT PORT** as it is, and click **APPLY CHANGES**.
-    4. Click the switch beside the dongle, then **APPLY CHANGES** again. It shows **STREAMING**.
+    4. Check that the switch beside the dongle is on. A new dongle starts switched on; if yours is off, click the switch, then **APPLY CHANGES** again.
 3. Click **ADD** beside the dongle, close Settings and open **SDR**.
 
 **You should see:** **CONNECTED** at the top of the radio panel, and the waterfall moving. If the dongle isn't listed, run `sentinel doctor`.
@@ -95,7 +95,7 @@ Aircraft come from your own radio: you need a dongle set up in step 7, with an a
 1. In **Settings**, go to **AIR › ADS-B SDR**, choose the dongle, then click **APPLY CHANGES**.
 2. Open **AIR**.
 
-**You should see:** aircraft on the map as their signals are heard. If you already run readsb or tar1090 on another computer, point Sentinel at it instead ([`ADSB_OFFGRID_URL`](../configuration.md#data-sources)).
+**You should see:** aircraft on the map as their signals are heard. If you already run readsb or tar1090 on another computer, point Sentinel at it instead ([`ADSB_OFFGRID_URL`](../configuration.md#data-sources)). The map still stays covered until you choose an ADS-B SDR in Settings.
 
 ## 9. See ships (optional)
 

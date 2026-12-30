@@ -106,7 +106,7 @@ Open **http://\<this computer's IP address\>:8080** in a browser, such as `http:
 2. Type a **NAME**, such as `Loft RTL-SDR`. Leave **OUTPUT PORT** as it is.
 3. Under **VISIBILITY**, click **PUBLIC**, so your main Sentinel can use it.
 4. Click **APPLY CHANGES**. It shows **READY**.
-5. Click the switch beside the dongle, then **APPLY CHANGES** again.
+5. Check that the switch beside the dongle is on. A new dongle starts switched on; if yours is off, click the switch, then **APPLY CHANGES** again.
 
 **You should see:** **STREAMING** beside the dongle, with a green dot. Do the same for each dongle.
 
