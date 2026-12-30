@@ -52,7 +52,7 @@ This computer's SDR Manager is not a component: any app with `radio` gets it, un
 
 1. Copy from `sentinel-space`: `package.json`, `.npmrc`, `.nvmrc`, `tsconfig.json`, `eslint.config.ts`, `playwright.config.ts`, `.github/workflows/ci.yml` and `e2e/`. Give Playwright a port of its own.
 2. Keep all the platform workspaces in `package.json`, `sentinel/services/radio/frontend` included: the shell depends on them even in an app with no radio.
-3. Make `package-lock.json` from this repo's, so the versions stay the tested ones: put `sentinel/` before each workspace path and link, replace the root entry, then run `npm install`. On a Mac, copy `@emnapi/core` and `@emnapi/runtime` back in afterwards: Linux needs them.
+3. Make `package-lock.json` from this repo's, so the versions stay the tested ones: put `sentinel/` before each workspace path and link, replace the root entry, then run `npm install`. On a Mac, copy `@emnapi/core` and `@emnapi/runtime` back in afterwards: Linux needs them. An app with the SDR section also needs the `sigplot` override and its lock entries, copied from `sentinel-sdr`: without the entries npm ignores the override.
 4. Replace the old `radio` capability: `useReceivers()` for lists of radios and decoders, `useListening()` for tuning and saved frequencies. Hide what tunes or records while `useListening().available` is false.
 5. Take the section's set-aside browser specs, and list the app's services in `e2e/support/`.
 6. Run `npm run build` and commit `spa-dist/`. An install serves it, and has no Node.

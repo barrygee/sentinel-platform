@@ -4,9 +4,9 @@
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
   step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI),
   step 10 (the Space repo and its backend), step 11 (the Space web app), step 12 (its native install and README),
-  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete), step 16 (the Comms repo and its backend), step 17 (Comms's web app, install, CI, README and guide) and step 18 (the SDR repo and its backend).
-- **Next:** step 19 (SDR's web app, install and CI). Follow `docs/new-app.md`, and copy from `~/code/sentinel-sea`, whose decoder
-  runs through the radio hub, as SDR's do.
+  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete), step 16 (the Comms repo and its backend), step 17 (Comms's web app, install, CI, README and guide), step 18 (the SDR repo and its backend) and step 19 (SDR's web app, install, CI, README and guide).
+- **Next:** step 20 (create `sentinel-suite`). Every section app is now complete. Search this file for "step 20": earlier steps left
+  notes for it.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -317,8 +317,7 @@
 ## What step 18 left behind
 - **`sentinel-sdr`**, on `v0.1.2`: `main` holds the filtered history (208 commits, only `section/`) and the backend, with
   no feature branch. No platform code changed.
-- **The repo is private,** unlike the other apps. Until it is public, CI minutes are metered, and cloning, installing and updating
-  it need a GitHub login. The platform submodule is public either way.
+- **The repo is public,** like the other apps.
 - **The `isolate_sdr_data_files` fixture** is back, in the app's `conftest.py`. The suite (step 20) needs it too.
 - **`sdr_bandplan.json`** is SDR's but still lives in the platform's `backend/data/`.
 - **Voice** is in the manifest's `decoders`, but `install.sh` only builds it by name.
@@ -327,6 +326,24 @@
   recording is deleted. Saved frequencies and radios survive a restart.
 - **Not checked:** a real dongle, macOS, voice, APRS and AIS decoding, and `install.sh`, which needs `spa-dist/` (step 19).
 - **Tests:** 188 pass: the 168 moved with the section, 17 set aside in the platform, and 3 for the app's own `conftest.py`.
+
+## What step 19 left behind
+- **`sentinel-sdr`**, on `v0.1.2`: the whole app is on `feat/sdr-web-app`. No platform code changed.
+- **The old `radio` capability is gone.** SDR provides `listening` (`listeningCapability.ts`) and takes radios, reservations and
+  decoders from `receivers`. Its own copies of the device settings and host code, which step 8b moved here, are deleted.
+- **EXPORT ALL** includes `sdr_frequencies.json` and `sdr_bandplan.json` (`configExports.ts`).
+- **`sigplot` in the lock:** npm ignores the `sigplot` override unless its entries are already in `package-lock.json`, and then adds
+  about 280 packages. Copy those entries from the baseline's lock before running `npm install`. The suite needs this too.
+- **For step 20:** the `parity-sdr-persistence` browser spec now crosses only this app's own pages. The suite needs the original, which crosses sections.
+- **Open question:** the manifest lists `aprs` and `ais`, as planned, so an install builds Direwolf and runs both decoders. This app
+  has no screen that uses them: their pickers are in Comms and Sea.
+- **Checked** on a Mac on the real backend, with a pretend `rtl_tcp` sending a 1 kHz FM tone: spectrum, waterfall, the right tone in the audio, a
+  recording, a saved frequency, EXPORT ALL, audio carrying on while Settings is open, and phone width.
+- **Checked on a Mac** beside the running Sentinel: install, `doctor`, restart, update with a moved pin, and uninstall. Sentinel kept its process
+  ids. A clean clone builds the committed `spa-dist/` exactly.
+- **Not checked:** a real dongle, the voice decoder, installing on Linux, using another app's SDR Manager, the
+  `/usr/local/bin/sentinel-sdr` command, and the live app beside the baseline.
+- **Tests:** The web package is held to 100% coverage. 2,486 web tests, 188 backend tests and 37 browser specs pass.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
