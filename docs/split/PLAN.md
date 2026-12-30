@@ -2,7 +2,7 @@
 
 ## Context
 
-Sentinel (`~/code/Sentinel`, public) holds five main sections: Air, Space, Sea, Comms and SDR. The goal is one private repo per section, each a **complete standalone app** with its own settings, controls, UI, styles and functionality. Shared code lives in one repo they all import, and the sections must still work together as they do now. **The existing Sentinel repo is not changed.**
+Sentinel (`~/code/Sentinel`, public) holds five main sections: Air, Space, Sea, Comms and SDR. The goal is one public repo per section, each a **complete standalone app** with its own settings, controls, UI, styles and functionality. Shared code lives in one repo they all import, and the sections must still work together as they do now. **The existing Sentinel repo is not changed.**
 
 (The session was opened in `contract-scout`; you confirmed the work is for Sentinel. Nothing here touches contract-scout.)
 
@@ -20,6 +20,7 @@ What blocks it today:
 ## Status (2026-12-29)
 - **Step 1 done.** Baseline is Sentinel `0464f667`; findings are in `~/code/sentinel-split/parity/README.md`.
 - **Steps 2 to 11 done.** Next is 12. Details are in `docs/split/HANDOFF.md`.
+- **Decision (visibility, 2026-12-29):** the new repos are public, not private as first planned: GitHub Actions is free for public repos. Check a filtered history for secrets before publishing it.
 - **Decision (platforms):** the apps must work on macOS as well as Linux, and on Windows later if possible. So nothing may depend on Linux-only setup such as one user account per app. Windows itself is not in this plan.
 - `fix/mesh-solid-ground` has been merged, so nothing is waiting on it.
 - **Decision (radio scope):** a standalone app only needs its radio tuned to the right frequency for its decoder. Listening features (tune buttons, satellite auto-tune and recording, saved repeater frequencies) work only where the SDR section is present: `sentinel-sdr` and `sentinel-suite`.
@@ -29,7 +30,7 @@ What blocks it today:
   - Air, Sea and Comms run the hub, SDR Manager and their own decoder. Space runs no radio parts, so it still goes first.
   - New **step 8b** (about 70k tokens): make this split in the platform. Each section's hiding work belongs to its own web step (11, 14, 15, 17); step 19 adapts SDR.
 
-## Target: 7 new private repos
+## Target: 7 new public repos
 
 | Repo | Contents | Parts it runs | Decoders |
 |---|---|---|---|
@@ -95,7 +96,7 @@ Space goes first because it needs no radio. It proves the layout, and its scaffo
 
 | # | Step | Done when | Est. |
 |---|---|---|---|
-| 10 | **Space repo + backend.** Filter history to `services/sections/space` -> `section/`, create the private repo, add the submodule, manifest, `pyproject.toml` and test setup | Backend tests and lint pass | 55k |
+| 10 | **Space repo + backend.** Filter history to `services/sections/space` -> `section/`, create the public repo, add the submodule, manifest, `pyproject.toml` and test setup | Backend tests and lint pass | 55k |
 | 11 | **Space web app.** Workspace, build, `spa-dist`, its e2e and accessibility specs, CI | Runs alone in a browser; checklist passes | 65k |
 | 12 | **Space native install** and README. Record the recipe in the platform's `docs/new-app.md` | Installs, restarts and updates | 40k |
 | 13 | **Air repo + backend**, with hub, SDR Manager and ADS-B decoder | Backend passes; simulated ADS-B reaches the API | 60k |
@@ -109,21 +110,21 @@ Space goes first because it needs no radio. It proves the layout, and its scaffo
 ### Phase C: together
 | # | Step | Done when | Est. |
 |---|---|---|---|
-| 20 | **Create `sentinel-suite`** (private): mount platform + five sections, build, and add the tests set aside in step 9, including the route and settings goldens | Goldens match Sentinel's, apart from intended differences | 75k |
+| 20 | **Create `sentinel-suite`** (public): mount platform + five sections, build, and add the tests set aside in step 9, including the route and settings goldens | Goldens match Sentinel's, apart from intended differences | 75k |
 | 21 | **Suite e2e and native smoke CI**, including cross-section behaviour: SDR audio surviving navigation, notification click-through, one section down | All pass | 75k |
 | 22 | **Side by side**: suite, two section apps and existing Sentinel on one machine sharing one SDR Manager. Finish the docs and tag every repo `v1.0.0` | No port, data or service clashes | 50k |
 
 Steps 13-14, 15, 16-17 and 18-19 are independent once step 12 is done, so they can run in parallel sessions.
 
 ## What you will need to do
-- **Tokens:** create a read-only GitHub token covering the new repos. Add it as a CI secret in each repo, and set up Git access on each machine you install on (including the Pi). I can't create or enter tokens for you.
+- **Tokens:** none needed. The repos are public, so CI and each machine you install on (including the Pi) can fetch them without signing in.
 - **Before step 1:** decide whether to merge `fix/mesh-solid-ground`. Its worktree (`~/code/Sentinel-mesh-area`) has uncommitted Comms theme changes, which would otherwise miss the split.
 
 ## Trade-offs to know about
 - **Two copies of the code.** Later changes to the old Sentinel won't reach the new repos. I suggest freezing feature work there once step 2 starts; anything urgent is ported by hand.
 - **Some section changes need two PRs.** The request guard's rules (`guard-policy.json`) and the service access table stay in the platform, so a new endpoint in Air also needs a platform change.
-- **The code is already public.** Existing Sentinel's history still shows it, so the private repos protect only new work.
-- **CI minutes.** Private repos use your GitHub Actions allowance, so the native install smoke runs on `main` and on demand, not on every PR.
+- **The code is already public.** Existing Sentinel's history still shows it, and the new repos are public too.
+- **CI minutes.** Actions is free for public repos, but to keep pull requests quick the native install smoke runs on `main` and on demand, not on every PR.
 
 ## Verification
 - **Each app alone:** install from a fresh clone, open its port, work through its step 1 checklist, and compare screenshots with Sentinel at desktop and phone widths. Run its backend, web, e2e and accessibility suites.

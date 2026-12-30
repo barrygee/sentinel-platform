@@ -143,7 +143,7 @@
   developer's machine may be a running Sentinel, and connects to its radio.
 
 ## What step 10 left behind
-- **`~/code/sentinel-space`** (`barrygee/sentinel-space`, private): `main` is the filtered history (134 commits, only
+- **`~/code/sentinel-space`** (`barrygee/sentinel-space`, public): `main` is the filtered history (134 commits, only
   `section/`); the app itself came on `feat/space-backend`. It mounts `v0.1.0`.
 - **To make the next repo**, clone `~/code/sentinel-split/baseline` with `--no-local --single-branch`, delete Sentinel's
   `v0.1.0` tag, then run `uvx git-filter-repo --force --path services/sections/<id>/ --path-rename services/sections/<id>/:section/`.
@@ -185,9 +185,8 @@
   filter, satellite details, passes, pass alerts, globe, settings groups and EXPORT ALL match, apart from the hidden
   controls. No failed requests, and no requests to other hosts.
 - **CI** passes, and its Linux build is identical to the committed `spa-dist/` from a Mac. It only warns if they differ.
-- **CI token:** each app needs the `PLATFORM_READ_TOKEN` secret (`ci.yml` says what it must be). Barry's `sentinel-ci-read` token
-  covers the platform and Space: only Barry can add a new repo to it and save the secret there. When it expires, CI fails
-  at checkout.
+- **No CI token:** the repos are public, so a workflow's own token can fetch the platform. Space's CI was first written for
+  a private platform, with a `PLATFORM_READ_TOKEN` secret. Don't copy that to the next app: leave `token:` out of each checkout.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
