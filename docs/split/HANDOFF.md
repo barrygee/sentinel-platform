@@ -397,8 +397,10 @@
 - **Checked with the fix** in the trial installs: Comms stays read-only on a claimed dongle, may tune it about 15 seconds after the release, and gives up tuning it already had.
 - **Restarts:** restarting or stopping one app leaves the others alone. When SDR Manager stops, every app marks its dongles unavailable; they come back by themselves.
 - **The cookie:** `sdr_manager_session` is shared between ports, but harmless: an app without its own SDR Manager doesn't forward `/api/sdr-manager/local/*`.
-- **Two folders, one app:** installing an app from a second folder takes over the first one's services without a word, and the first folder's command then
-  controls the second install. This happened during the check. `install` should refuse, or ask, when the service files name another folder. Not fixed.
+- **Two folders, one app:** installing an app from a second folder took over the first one's services without a word, and the first folder's command then
+  controlled the second install. **Fixed:** `install.sh` and `sentinel install` now refuse, naming the installed copy (`service_control/other_folder.py`).
+  A folder that was moved or deleted doesn't count, and `--no-service --no-shim` still builds beside an install. Checked on a Mac with two copies of Space:
+  refused from the second folder, reinstalled in place, and reinstalled after moving the folder. Not checked on Linux.
 - **Not checked:** a real dongle, Linux, `sentinel logs` on Linux, and Air and Sea as separate installs beside the rest.
 - **A trap for tests:** `test_sdr_manager_local_config_import.py` needs port 21234 free.
 - **Tests:** `test_sdr_manager_remote_foreign_claims.py` covers the fix, with one more in the host poller's tests. Two test doubles were adapted to it.
