@@ -130,12 +130,6 @@ allow_indirect_imports = true
 source_modules = [
     "backend",
 ]
-# A developer script, never imported by the app: it regenerates Comms's bundled
-# repeater list (backend/data/uk_repeaters.json) with Comms's own parser, so it needs
-# Comms installed. It moves to the Comms repo (step 16 of docs/split/PLAN.md).
-ignore_imports = [
-    "backend.scripts.refresh_repeaters -> sentinel_comms",
-]
 forbidden_modules = [
     "sentinel_air",
     "sentinel_space",

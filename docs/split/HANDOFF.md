@@ -4,8 +4,8 @@
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
   step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI),
   step 10 (the Space repo and its backend), step 11 (the Space web app), step 12 (its native install and README),
-  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide) and step 15 (Sea, complete).
-- **Next:** steps 16-17 (Comms) and 18-19 (SDR), which can run in parallel. Follow `docs/new-app.md`, and copy
+  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete) and step 16 (the Comms repo and its backend).
+- **Next:** step 17 (Comms's web app, install and CI) and steps 18-19 (SDR), which can run in parallel. Follow `docs/new-app.md`, and copy
   from `~/code/sentinel-sea`, whose decoder runs through the radio hub, as theirs do.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
@@ -268,8 +268,7 @@
   not kept. `sentinel-sea/CLAUDE.md` says what it must send.
 - **Fixed in Sea, still in the original Sentinel:** if the chosen radio couldn't be reached at start-up or when the setting was saved,
   decoding never started and the map said "No SDR configured" although one was chosen. Sea now reports `receiver-down` with the
-  reason, and tries again every minute. **Step 16:** Comms's `module.py` and `aprs_receiver.py` have the same missing retry; copy
-  `needs_retry` and `_keep_receiver_decoding` from Sea, and check what the Comms map says while its radio is away.
+  reason, and tries again every minute. Comms had the same fault: see step 16.
 - **Checked** on the real backend beside the baseline, with two made-up ships, at desktop and phone widths: map, ship details and
   ports match, apart from the tune buttons. The guide's dongle steps were followed with a simulated dongle. EXPORT ALL works.
 - **Checked on a Mac** beside the running Sentinel: install (Direwolf was built), `doctor`, restart, update and uninstall. Decoding
@@ -277,13 +276,31 @@
 - **Not checked:** a real dongle, Linux, using another app's SDR Manager, the `/usr/local/bin/sentinel-sea` command, and downloading map tiles.
 - **Tests:** Sea's web package is held to 100% coverage. 224 backend tests and 15 browser specs pass.
 
+## What step 16 left behind
+- **`~/code/sentinel-comms`**, on `v0.1.2`: `main` is the filtered history (152 commits); the backend is on `feat/comms-backend`.
+- **MeshCore is in the Comms repo, beside the section:** `meshcore/backend` (`sentinel_meshcore`) and `meshcore/frontend`
+  (`@sentinel/meshcore`), with their own tests. It still imports nothing from Sentinel, and import-linter checks that.
+  Its libraries (`aiomqtt`, `meshcore`, `cryptography`) are now ordinary dependencies of its package.
+- **Step 17 must add `meshcore/frontend` to the npm workspaces,** beside `section/frontend`. The suite (step 20) must take
+  both of its packages from the Comms mount.
+- **The repeater list and `refresh_repeaters.py`** are now `sentinel_comms`'s own, and are gone from here. Pinned apps keep the
+  unused copies until the next tag.
+- **The receiver retry:** Comms tries a chosen APRS SDR again every minute while its last start failed. It differs from Sea's: the
+  radio hub has no `hub.decode.aprs.status`, so Comms retries after a *failed start*, not whenever decoding has stopped.
+- **For step 17: show `receiverError`.** `GET /api/comms/aprs/stations` now gives the reason a start failed, or null. The Comms map
+  ignores it, so while the radio is away it looks empty with no explanation. Add it to `CommsSourceNotice.vue`.
+- **`python -m sentinel_meshcore`** starts a server on `127.0.0.1:8000` whatever arguments it gets (even `--help`), which takes the
+  local requests of a running SDR Manager. Set `MESHCORE_PORT`.
+- **Checked** with `sentinel run app` and a generated APRS signal: with the pretend radio off, the reason was given; after it was
+  switched on, decoding started by itself and two made-up stations arrived with the right positions. Repeaters and the mesh
+  status answer. A clean clone installs, passes its checks and runs `sentinel dev`.
+- **Not checked:** a real dongle, a KISS TNC, a MeshCore radio or broker, Linux, and running `refresh_repeaters.py`, which
+  downloads from ukrepeater.net.
+- **Tests:** 1,227 pass, all moved from Sentinel. Three lifecycle tests were adapted to the retry.
+
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
   other apps' logs. Browsers share the `sdr_manager_session` cookie between ports of one host.
-- **Section repos** must declare the dependencies removed here: `cryptography`,
-  `aiomqtt` and `meshcore` (Comms, for MeshCore). Each also brings its own import-linter contract; the
-  originals are in the baseline's `backend/pyproject.toml`.
-- **Step 16 (Comms):** delete `sentinel_comms/aprs_packet` and import `backend.platform.aprs_packet`.
-  Take `backend/scripts/refresh_repeaters.py`, its test and its import-linter exception.
+- **Section repos** each bring their own import-linter contract; the originals are in the baseline's `backend/pyproject.toml`.
 - **Steps 18 and 20 (SDR, suite):** bring back the `isolate_sdr_data_files` fixture from the baseline's root
   `conftest.py`. Without it, tests can overwrite the SDR seed files.
