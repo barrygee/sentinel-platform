@@ -5,7 +5,8 @@
   step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI),
   step 10 (the Space repo and its backend), step 11 (the Space web app), step 12 (its native install and README),
   step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete), step 16 (the Comms repo and its backend), step 17 (Comms's web app, install, CI, README and guide), step 18 (the SDR repo and its backend), step 19 (SDR's web app, install, CI, README and guide), step 20 (`sentinel-suite`) and step 21 (the suite's browser specs and native smoke CI).
-- **Next:** step 22 (side by side: the suite, two section apps and the existing Sentinel on one machine; then docs and `v1.0.0` tags).
+- **Step 22, part done:** the side-by-side run is finished, and found one fault, fixed on `fix/claims-between-apps`.
+- **Next:** the rest of step 22: merge that fix, tag it, move every app's pin to it, finish the docs, then tag every repo `v1.0.0`.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -380,6 +381,27 @@
   All four legs pass on GitHub's x86_64 runners.
 - **Not checked:** a real dongle, and installing the suite on a Mac.
 - **Tests:** 91 browser specs, 196 shell specs and 111 backend tests pass. New: `app_tests/test_native_smoke.py`, for the smoke script and the CI legs.
+
+## What step 22 found
+- **Run on a Mac** (macOS 27, Apple M2) on `v0.1.2`: the suite, Comms and SDR installed from fresh clones beside the running Sentinel. This is the suite's
+  first install on a Mac. Every `doctor` passed, no port or service clashed, and each app used Sentinel's SDR Manager instead of installing its own.
+- **Sentinel was unchanged:** the same process ids, service files, `sentinel.env`, credentials folders, git state, settings and radios throughout.
+- **Sharing one SDR Manager:** the three apps and a copy of Sentinel (the baseline, on 8180) used one simulated SDR Manager on port 8169, with real relays in
+  front of a pretend `rtl_tcp`. All four added it through its certificate. A second ADS-B claim is refused and names the holder, a forced one takes over, and
+  releasing frees the dongle. Comms and the suite decode APRS from one dongle together, while SDR can watch it but not retune it.
+- **Fault, fixed in `sdr-manager-remote`:** a claim only protected a dongle inside the app that made it. Comms could retune a dongle the suite was using for
+  ADS-B. Each app now asks its SDR hosts every 5 seconds (`SDR_MANAGER_REMOTE_CLAIMS_REFRESH_S`) who holds the dongles it has as radios, and passes other
+  apps' claims to its own hub (`services/foreign_claims.py`). It works with the existing Sentinel's SDR Manager, which already answers that question.
+- **What the fix leaves:** an app can still take the tuning in the 5 seconds after another app's claim. The claim gets it back at its next renewal, within 30
+  seconds. The existing Sentinel doesn't have the fix, so it can still retune a dongle that one of the new apps has claimed.
+- **Checked with the fix** in the trial installs: Comms stays read-only on a claimed dongle, may tune it about 15 seconds after the release, and gives up tuning it already had.
+- **Restarts:** restarting or stopping one app leaves the others alone. When SDR Manager stops, every app marks its dongles unavailable; they come back by themselves.
+- **The cookie:** `sdr_manager_session` is shared between ports, but harmless: an app without its own SDR Manager doesn't forward `/api/sdr-manager/local/*`.
+- **Two folders, one app:** installing an app from a second folder takes over the first one's services without a word, and the first folder's command then
+  controls the second install. This happened during the check. `install` should refuse, or ask, when the service files name another folder. Not fixed.
+- **Not checked:** a real dongle, Linux, `sentinel logs` on Linux, and Air and Sea as separate installs beside the rest.
+- **A trap for tests:** `test_sdr_manager_local_config_import.py` needs port 21234 free.
+- **Tests:** `test_sdr_manager_remote_foreign_claims.py` covers the fix, with one more in the host poller's tests. Two test doubles were adapted to it.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
