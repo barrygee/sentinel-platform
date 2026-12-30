@@ -41,7 +41,7 @@ Then `uv lock --project backend`, `npm install`, and restart `sentinel dev`. The
 
 1. `cd frontend/vue && npm run build`
 2. `npm run test:e2e`
-3. Commit `frontend/spa-dist/` separately: `build(spa): …`
+3. Don't commit `frontend/spa-dist/`: it is git-ignored here. Each app commits its own `spa-dist/` when it moves its pin.
 
 ## Change the getting-started guide
 

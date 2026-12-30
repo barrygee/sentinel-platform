@@ -1,4 +1,4 @@
-# Contributing to Sentinel
+# Contributing to Sentinel Platform
 
 Thanks for working on Sentinel. This page covers how changes get in: branches, commit messages and pull requests. Everything else a developer needs is in the docs:
 
@@ -34,7 +34,7 @@ optional body explaining why
 | `refactor` | Refactoring | Restructuring with no change in behaviour |
 | `docs` | Documentation | Docs only |
 | `test` | Tests | Adding or fixing tests |
-| `build` | Build System | Build, tooling and dependency mechanics, including rebuilding `frontend/spa-dist/` |
+| `build` | Build System | Build, tooling and dependency mechanics |
 | `ci` | Continuous Integration | CI workflows |
 | `style` | Styling | Formatting only |
 | `chore` | Chores | Other maintenance (`chore(deps)` goes under Dependencies) |
@@ -45,7 +45,7 @@ The mapping lives in [`cliff.toml`](cliff.toml).
 - Keep each commit to **one logical change**. Don't fold an unrelated refactor into a feature.
 - Write the subject in the **imperative**: "add", not "added" or "adds".
 - Mark a breaking change with `!` after the type or scope (`feat!:`), or a `BREAKING CHANGE:` footer.
-- A frontend change and its rebuilt `frontend/spa-dist/` go in separate commits: the change first, then `build(spa): …`.
+- `frontend/spa-dist/` is git-ignored here. In an app, commit its rebuilt `spa-dist/` separately: `build(spa): …`.
 
 ## Pull requests
 
@@ -63,4 +63,4 @@ Sign off every commit with `git commit -s`. This adds a `Signed-off-by:` line ce
 
 If you add a third-party library, program, font, image or dataset, add it with its licence to [`NOTICE`](NOTICE) in the same pull request. Never copy code or artwork whose licence doesn't allow it.
 
-The **changelog updates itself.** After each merge to `main`, a GitHub Action (`.github/workflows/changelog.yml`, using git-cliff) rewrites `CHANGELOG.md` from the commits and commits it to `main`. It never touches your branch. Don't edit `CHANGELOG.md` by hand.
+The **changelog is generated.** When a maintainer starts it, a GitHub Action (`.github/workflows/changelog.yml`, using git-cliff) rewrites `CHANGELOG.md` from the commits and commits it to `main`. It never touches your branch. Don't edit `CHANGELOG.md` by hand.

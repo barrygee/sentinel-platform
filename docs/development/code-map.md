@@ -61,4 +61,4 @@ Where things are, and the rules about who may import whom.
 
 ## Top level
 
-`backend/`, `services/`, `frontend/vue/`, `frontend/spa-dist/` (built, **committed**), `frontend/assets/` (tiles, sprites, fonts), `platform/web/`, `decoder/`, `tests/` (backend and full-stack e2e), `scripts/`, `docs/` (only `docs/getting-started/` is shown in the app), `.github/workflows/`, `install.sh`. `CHANGELOG.md` is generated: don't edit it.
+`backend/`, `services/`, `frontend/vue/`, `frontend/spa-dist/` (built, git-ignored: each app commits its own `spa-dist/`), `frontend/assets/` (tiles, sprites, fonts), `platform/web/`, `decoder/`, `tests/` (backend and full-stack e2e), `scripts/`, `docs/` (only `docs/getting-started/` is shown in the app), `.github/workflows/`, `install.sh`. `CHANGELOG.md` is generated: don't edit it.

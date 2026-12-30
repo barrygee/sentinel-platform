@@ -16,6 +16,18 @@ Each is a systemd unit on Linux and a launchd agent on macOS. `sentinel status` 
 
 ## Ports
 
+These are the original Sentinel's. An app has ten of its own, counted from its `portBase`: Air 8110, Space 8120, Sea 8130, Comms 8140, SDR 8150, Suite 8160.
+
+| Port | Process |
+|---|---|
+| `portBase` | app, plain HTTP |
+| +1 | app's service listener (`127.0.0.1`) |
+| +2 | app, HTTPS |
+| +3 | decoder adsb (`127.0.0.1`) |
+| +4 to +8 | the radio hub's decoder audio: voice out, voice back (UDP), APRS, AIS, the stub decoder (`127.0.0.1`) |
+
+SDR Manager keeps port 8000 and the dongles' ports, as one runs on each computer.
+
 | Port | Process | Open to your network |
 |---|---|---|
 | `8080` | app (browsers, plain HTTP) | Yes |

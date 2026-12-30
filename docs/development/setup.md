@@ -11,9 +11,10 @@ From a fresh clone to editing with live reload. Branches and commits: [Contribut
 ## First time
 
 ```bash
-git clone https://github.com/barrygee/Sentinel.git && cd Sentinel
+git clone https://github.com/barrygee/sentinel-platform.git && cd sentinel-platform
 nvm use && npm ci                 # every frontend package, plus the pre-commit hook
 uv sync --project backend --group decoders   # backend packages, for tests, lint, your editor and `sentinel dev`
+npm run build:spa                 # the web build, which the backend tests read
 ```
 
 The wrong Node or npm fails with `EBADENGINE` on purpose.
@@ -22,9 +23,9 @@ After that, a `git pull` or merge that changes `package-lock.json` runs `npm ci`
 
 ## The dev loop
 
-- **Backend:** `uv run --project backend sentinel dev` runs the main app on **http://127.0.0.1:8080**, every section in one process, and restarts it a second or two after you save a `.py` under `backend/` or `services/`. It keeps its data in `.dev-data/` in the checkout (git-ignored), with its own `sentinel.env` there, so it never touches an installed Sentinel. Add `--with-local-sdrs` to run SDR Manager for your dongles beside it (not reloaded), `--port` for another port, `--data-directory` for another data folder. The reloader is `backend.platform.dev_reload`'s: uvicorn's own never notices its worker dying and keeps the port open with nothing answering, so this one exits instead.
+- **Backend:** `uv run --project backend sentinel dev` runs the main app on **http://127.0.0.1:8080**, with whatever sections are installed (none, in this repo) in one process, and restarts it a second or two after you save a `.py` under `backend/` or `services/`. It keeps its data in `.dev-data/` in the checkout (git-ignored), with its own `sentinel.env` there, so it never touches an installed Sentinel. Add `--with-local-sdrs` to run SDR Manager for your dongles beside it (not reloaded), `--port` for another port, `--data-directory` for another data folder. The reloader is `backend.platform.dev_reload`'s: uvicorn's own never notices its worker dying and keeps the port open with nothing answering, so this one exits instead.
 - **Frontend:** `cd frontend/vue && npm run dev`, then open **http://localhost:5173**. Hot reload; API and WebSockets pass through to :8080.
-- **What :8080 serves** is the committed `frontend/spa-dist/`. Rebuild with `cd frontend/vue && npm run build` and reload; commit it. The in-app guide is not in it: it is read from `docs/getting-started/` in the checkout on each load, so an edited guide shows on reload with no rebuild.
+- **What :8080 serves** is `frontend/spa-dist/`. Rebuild with `cd frontend/vue && npm run build` and reload. It is git-ignored here; each app builds and commits its own `spa-dist/`. The in-app guide is not in it: it is read from `docs/getting-started/` in the checkout on each load, so an edited guide shows on reload with no rebuild.
 - **Run less:** put `SENTINEL_COMPONENTS=space,docs` in `.dev-data/sentinel.env` to run core and only those parts ([Configuration](../configuration.md)).
 - **Decoders** aren't started by `sentinel dev`. Install them with `./install.sh` and run one in the foreground with `uv run --project backend sentinel run decoder <kind>`.
 
