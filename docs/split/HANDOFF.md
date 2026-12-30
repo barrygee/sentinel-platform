@@ -299,8 +299,10 @@
 - **Tests:** 1,241 pass: the 1,227 moved from Sentinel, three of them adapted to the retry, and 14 new ones for the retry.
 
 ## What step 18 left behind
-- **`sentinel-sdr`**, on `v0.1.2`: `main` is the filtered history (208 commits, only `section/`); the backend is on
-  `feat/sdr-backend`. No platform code changed.
+- **`sentinel-sdr`**, on `v0.1.2`: `main` holds the filtered history (208 commits, only `section/`) and the backend, with
+  no feature branch. No platform code changed.
+- **The repo is private,** unlike the other apps. Until it is public, CI minutes are metered, and cloning, installing and updating
+  it need a GitHub login. The platform submodule is public either way.
 - **The `isolate_sdr_data_files` fixture** is back, in the app's `conftest.py`. The suite (step 20) needs it too.
 - **`sdr_bandplan.json`** is SDR's but still lives in the platform's `backend/data/`.
 - **Voice** is in the manifest's `decoders`, but `install.sh` only builds it by name.
