@@ -19,7 +19,7 @@ What blocks it today:
 
 ## Status (2026-12-29)
 - **Step 1 done.** Baseline is Sentinel `0464f667`; findings are in `~/code/sentinel-split/parity/README.md`.
-- **Steps 2 to 10 done.** Next is 11. Details are in `docs/split/HANDOFF.md`.
+- **Steps 2 to 11 done.** Next is 12. Details are in `docs/split/HANDOFF.md`.
 - **Decision (visibility, 2026-12-29):** the new repos are public, not private as first planned: GitHub Actions is free for public repos. Check a filtered history for secrets before publishing it.
 - **Decision (platforms):** the apps must work on macOS as well as Linux, and on Windows later if possible. So nothing may depend on Linux-only setup such as one user account per app. Windows itself is not in this plan.
 - `fix/mesh-solid-ground` has been merged, so nothing is waiting on it.
@@ -117,14 +117,14 @@ Space goes first because it needs no radio. It proves the layout, and its scaffo
 Steps 13-14, 15, 16-17 and 18-19 are independent once step 12 is done, so they can run in parallel sessions.
 
 ## What you will need to do
-- **Tokens:** create a read-only GitHub token covering the new repos. Add it as a CI secret in each repo, and set up Git access on each machine you install on (including the Pi). I can't create or enter tokens for you.
+- **Tokens:** none needed. The repos are public, so CI and each machine you install on (including the Pi) can fetch them without signing in.
 - **Before step 1:** decide whether to merge `fix/mesh-solid-ground`. Its worktree (`~/code/Sentinel-mesh-area`) has uncommitted Comms theme changes, which would otherwise miss the split.
 
 ## Trade-offs to know about
 - **Two copies of the code.** Later changes to the old Sentinel won't reach the new repos. I suggest freezing feature work there once step 2 starts; anything urgent is ported by hand.
 - **Some section changes need two PRs.** The request guard's rules (`guard-policy.json`) and the service access table stay in the platform, so a new endpoint in Air also needs a platform change.
-- **The code is already public.** Existing Sentinel's history still shows it, so the private repos protect only new work.
-- **CI minutes.** Private repos use your GitHub Actions allowance, so the native install smoke runs on `main` and on demand, not on every PR.
+- **The code is already public.** Existing Sentinel's history still shows it, and the new repos are public too.
+- **CI minutes.** Actions is free for public repos, but to keep pull requests quick the native install smoke runs on `main` and on demand, not on every PR.
 
 ## Verification
 - **Each app alone:** install from a fresh clone, open its port, work through its step 1 checklist, and compare screenshots with Sentinel at desktop and phone widths. Run its backend, web, e2e and accessibility suites.
