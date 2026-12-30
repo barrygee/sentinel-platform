@@ -3,8 +3,9 @@
 - **Done:** step 1 (parity baseline, `parity/README.md`), step 2 (this repo), step 3 (optional components),
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
   step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI),
-  step 10 (the Space repo and its backend) and step 11 (the Space web app).
-- **Next:** step 12, Space's native install and README, in `~/code/sentinel-space`. Read its `CLAUDE.md` too.
+  step 10 (the Space repo and its backend), step 11 (the Space web app) and step 12 (its native install and README).
+- **Next:** steps 13-14 (Air), 15 (Sea), 16-17 (Comms) and 18-19 (SDR), which can run in parallel. Follow
+  `docs/new-app.md`, and copy from `~/code/sentinel-space`.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -187,6 +188,20 @@
 - **CI** passes, and its Linux build is identical to the committed `spa-dist/` from a Mac. It only warns if they differ.
 - **No CI token:** the repos are public, so a workflow's own token can fetch the platform. Space's CI was first written for
   a private platform, with a `PLATFORM_READ_TOKEN` secret. Don't copy that to the next app: leave `token:` out of each checkout.
+
+## What step 12 left behind
+- **`docs/new-app.md`** is the recipe for the next apps: repo, backend, web app, install and README in one place.
+- **No code changed.** Space's `install.sh` and manifest worked as they were. The step added its README.
+- **Checked on a Mac** (macOS 27, Apple M2), from a fresh clone beside the running Sentinel: install (2 minutes), `doctor`,
+  restart, an update that moved the platform pin, and uninstall. Data and `sentinel.env` survived the update. The page
+  opened with no failed requests and none to other hosts. Sentinel kept its services, files and process ids.
+- **Checked from a clean clone:** the README's developer commands, except hot reload (`npm run dev`). The build is identical
+  to the committed `spa-dist/`.
+- **Not checked:** Space on Linux (step 6 checked the installer there with dummy apps), and the `/usr/local/bin` command,
+  which needs sudo.
+- **To fix in the platform: the in-app guide is the full Sentinel's in every app.** `/getting-started/` tells a Space user to
+  clone Sentinel into `/opt/sentinel`, open port 8080, and set up radios. `sentinel_docs/library.py` always reads the
+  platform's `docs/getting-started/`; an app needs a guide of its own. Until then, Space's README warns about it.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
