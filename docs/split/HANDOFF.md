@@ -4,9 +4,8 @@
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
   step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI),
   step 10 (the Space repo and its backend), step 11 (the Space web app), step 12 (its native install and README),
-  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete), step 16 (the Comms repo and its backend), step 17 (Comms's web app, install, CI, README and guide), step 18 (the SDR repo and its backend), step 19 (SDR's web app, install, CI, README and guide), step 20 (`sentinel-suite`) and step 21 (the suite's browser specs and native smoke CI).
-- **Step 22, part done:** the side-by-side run is finished, and found one fault, fixed on `fix/claims-between-apps`.
-- **Next:** the rest of step 22: merge that fix, tag it, move every app's pin to it, finish the docs, then tag every repo `v1.0.0`.
+  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete), step 16 (the Comms repo and its backend), step 17 (Comms's web app, install, CI, README and guide), step 18 (the SDR repo and its backend), step 19 (SDR's web app, install, CI, README and guide), step 20 (`sentinel-suite`), step 21 (the suite's browser specs and native smoke CI) and step 22 (side by side, docs and tags).
+- **The split is finished.** Nothing is queued. What was never checked is listed in [Not checked by the end](#not-checked-by-the-end).
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -398,16 +397,30 @@
 - **Restarts:** restarting or stopping one app leaves the others alone. When SDR Manager stops, every app marks its dongles unavailable; they come back by themselves.
 - **The cookie:** `sdr_manager_session` is shared between ports, but harmless: an app without its own SDR Manager doesn't forward `/api/sdr-manager/local/*`.
 - **Two folders, one app:** installing an app from a second folder took over the first one's services without a word, and the first folder's command then
-  controlled the second install. **Fixed:** `install.sh` and `sentinel install` now refuse, naming the installed copy (`service_control/other_folder.py`).
+  controlled the second install. **Fixed in `v0.1.3`:** `install.sh` and `sentinel install` now refuse, naming the installed copy (`service_control/other_folder.py`).
   A folder that was moved or deleted doesn't count, and `--no-service --no-shim` still builds beside an install. Checked on a Mac with two copies of Space:
-  refused from the second folder, reinstalled in place, and reinstalled after moving the folder. Not checked on Linux.
+  refused from the second folder, reinstalled in place, and reinstalled after moving the folder. Linux installs pass in CI, but the refusal itself was not tried there.
 - **Not checked:** a real dongle, Linux, `sentinel logs` on Linux, and Air and Sea as separate installs beside the rest.
 - **A trap for tests:** `test_sdr_manager_local_config_import.py` needs port 21234 free.
 - **Tests:** `test_sdr_manager_remote_foreign_claims.py` covers the fix, with one more in the host poller's tests. Two test doubles were adapted to it.
   `test_sentinel_app_other_folder.py` and `tests/backend/test_install_script.py` cover the second-folder refusal.
 
-## For later steps
-- **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
+## What the rest of step 22 did
+- **`v0.1.3`** holds both step 22 fixes. All six apps are pinned to it, and the suite's section pins are on the same version. No lock file or `spa-dist/` changed.
+- **`v1.0.0`** is tagged in every repo. Here it is `v0.1.3` plus documentation, so the apps' `v1.0.0` keep the `v0.1.3` pin.
+- **Docs:** this repo's README, set-up and contributing pages described the original Sentinel. They now describe the platform, and `docs/new-app.md` says how to
+  move an app to a newer platform.
+- **Only installing is refused** from a second folder. `stop`, `uninstall` or `decoders enable` run there still act on the installed services.
+
+## Not checked by the end
+- A real dongle with Air, Sea or Comms. SDR was checked with a Nooelec NESDR SMArt v5: listening, recording and a restart.
+- A KISS TNC, a MeshCore radio or broker, and the voice decoder.
+- Two apps side by side on Linux since step 6's dummy apps, and the second-folder refusal there.
+- `--hotspot`.
+- **The changelog is still started by hand** (`changelog.yml`): it needs a write deploy key and its `CHANGELOG_DEPLOY_KEY` secret, which only Barry can add.
+
+## Worth knowing
+- **Logs:** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
   other apps' logs. Browsers share the `sdr_manager_session` cookie between ports of one host.
 - **Section repos** each bring their own import-linter contract; the originals are in the baseline's `backend/pyproject.toml`.
 - **Steps 18 and 20 (SDR, suite):** bring back the `isolate_sdr_data_files` fixture from the baseline's root
