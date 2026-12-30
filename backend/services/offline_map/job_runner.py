@@ -5,9 +5,10 @@ One `asyncio.Queue` worker, started by the core module's lifecycle (see
 `asyncio.create_subprocess_exec` — an argv list, never a shell, so nothing in
 a region's bbox/label can reach a shell interpreter. Each job runs one basemap
 extract, writing to a `.part` file that is atomically renamed on success.
-Progress is derived purely from the growing `.part` file size against the
-estimate recorded at queue time — never by scraping go-pmtiles' own progress
-output — sampled roughly once a second.
+Progress is the disk space the `.part` file really occupies, never go-pmtiles'
+own progress output, sampled roughly once a second. The file's length can't be
+used: go-pmtiles sets it to the finished size before fetching any tiles, then
+fills it in. That length replaces the queue-time estimate as the job's total.
 
 Three distinct things can interrupt a running extract, and each is tracked and
 reported differently so the region's `error` field is honest:
@@ -31,9 +32,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import shutil
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 from backend.config import resolved_offline_tiles_dir, settings
 from backend.database import AsyncSessionLocal
@@ -52,10 +55,50 @@ _RESTART_INTERRUPTED_MESSAGE = "Interrupted by a server restart."
 # Terrain downloads (removed 2026-12-23) wrote a second archive per region,
 # `<id>.terrain.pmtiles`. Nothing reads them any more, so startup deletes them.
 _REMOVED_TERRAIN_ARCHIVE_SUFFIX = ".terrain.pmtiles"
+# POSIX counts `st_blocks` in 512-byte units, whatever the filesystem's own block size.
+_STAT_BLOCK_BYTES = 512
+_MAX_LOGGED_OUTPUT_CHARACTERS = 4000
+# go-pmtiles redraws this line for the whole download, so it would bury the error.
+_PROGRESS_BAR_PREFIX = "fetching chunks"
+
+
+class PartFileProgress(NamedTuple):
+    """How much of a `.part` file has arrived, and its finished size (0 until known)."""
+
+    bytes_written: int
+    total_bytes: int
 
 
 def _now_ms() -> int:
     return int(time.time() * 1000)
+
+
+def _measure_part_file(part_path: Path) -> PartFileProgress:
+    """Measure a running extract from the space its `.part` file occupies.
+
+    Capped at the file's length, because the last block is rarely full. Both
+    values are 0 when the file doesn't exist yet or can't be read.
+    """
+    try:
+        part_status = part_path.stat()
+    except OSError:
+        return PartFileProgress(bytes_written=0, total_bytes=0)
+    allocated_bytes = part_status.st_blocks * _STAT_BLOCK_BYTES
+    return PartFileProgress(
+        bytes_written=min(allocated_bytes, part_status.st_size),
+        total_bytes=part_status.st_size,
+    )
+
+
+def _summarise_process_output(stdout: bytes, stderr: bytes) -> str:
+    """The end of a failed extract's output, without its progress bar, for the log.
+
+    Both streams are needed: go-pmtiles writes its messages to stdout.
+    """
+    output = "\n".join(stream.decode("utf-8", errors="replace") for stream in (stdout, stderr))
+    lines = [line.strip() for line in re.split(r"[\r\n]+", output)]
+    message = "\n".join(line for line in lines if line and not line.startswith(_PROGRESS_BAR_PREFIX))
+    return message[-_MAX_LOGGED_OUTPUT_CHARACTERS:] or "(no output)"
 
 
 class OfflineMapJobRunner:
@@ -356,7 +399,7 @@ class OfflineMapJobRunner:
 
         sampler_task = asyncio.create_task(self._sample_progress(region_id, out_part, phase_bytes_estimated))
         try:
-            _stdout, stderr = await process.communicate()
+            stdout, stderr = await process.communicate()
         finally:
             sampler_task.cancel()
             try:
@@ -379,14 +422,14 @@ class OfflineMapJobRunner:
             return "failed"
 
         if process.returncode != 0:
-            # Never surface raw stderr to the client — log it for operators,
+            # Never surface raw process output to the client — log it for operators,
             # store only a generic message on the row.
             logger.error(
                 "pmtiles extract (%s phase) failed for region %s, exit %s: %s",
                 phase,
                 region_id,
                 process.returncode,
-                stderr.decode("utf-8", errors="replace")[:4000],
+                _summarise_process_output(stdout, stderr),
             )
             await self._fail(region_id, "Map extraction failed. Check server logs for details.")
             self._remove_all_region_files(region_id)
@@ -410,15 +453,14 @@ class OfflineMapJobRunner:
             await region_repository.update_region(db, region_id, **fields)
 
     async def _sample_progress(self, region_id: str, out_part: Path, phase_bytes_estimated: int) -> None:
-        """Runs alongside the subprocess: updates bytes_done (the growing .part
-        file size) and aborts the job cleanly if free disk space is running
-        out — better than letting go-pmtiles hit ENOSPC mid-write."""
+        """Runs alongside the subprocess: updates bytes_done, replaces
+        bytes_estimated with the archive's real size once that is known, and
+        aborts the job cleanly if free disk space is running out — better than
+        letting go-pmtiles hit ENOSPC mid-write."""
         while True:
             await asyncio.sleep(settings.offline_progress_sample_s)
-            try:
-                phase_bytes_written = out_part.stat().st_size if out_part.exists() else 0
-            except OSError:
-                phase_bytes_written = 0
+            progress = _measure_part_file(out_part)
+            phase_bytes_total = progress.total_bytes or phase_bytes_estimated
 
             try:
                 free_bytes = shutil.disk_usage(self.tiles_dir()).free
@@ -426,7 +468,7 @@ class OfflineMapJobRunner:
                 free_bytes = None
 
             if free_bytes is not None:
-                remaining_estimate = max(0, phase_bytes_estimated - phase_bytes_written)
+                remaining_estimate = max(0, phase_bytes_total - progress.bytes_written)
                 safety_floor = max(_MIN_FREE_BYTES_FLOOR, int(remaining_estimate * _REMAINING_ESTIMATE_MARGIN))
                 if free_bytes < safety_floor:
                     logger.warning("Aborting offline map job %s: only %d bytes free on disk", region_id, free_bytes)
@@ -435,14 +477,16 @@ class OfflineMapJobRunner:
                         region_id,
                         status="failed",
                         phase=None,
-                        bytes_done=phase_bytes_written,
+                        bytes_done=progress.bytes_written,
                         error="Ran out of disk space during download.",
                         completed_at=_now_ms(),
                     )
                     self._terminate_current_process()
                     return
 
-            await self._update_region_best_effort(region_id, bytes_done=phase_bytes_written)
+            await self._update_region_best_effort(
+                region_id, bytes_done=progress.bytes_written, bytes_estimated=phase_bytes_total
+            )
 
 
 # Module-level singleton, started/stopped by the core module's lifecycle (backend/modules/core.py).
