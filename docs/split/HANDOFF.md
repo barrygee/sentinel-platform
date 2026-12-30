@@ -4,9 +4,9 @@
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
   step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI),
   step 10 (the Space repo and its backend), step 11 (the Space web app), step 12 (its native install and README),
-  step 13 (the Air repo and its backend) and step 14 (Air's web app, install, CI, README and guide).
-- **Next:** steps 15 (Sea), 16-17 (Comms) and 18-19 (SDR), which can run in parallel. Follow
-  `docs/new-app.md`, and copy from `~/code/sentinel-air`, which has a radio and a decoder, as those three do.
+  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide) and step 15 (Sea, complete).
+- **Next:** steps 16-17 (Comms) and 18-19 (SDR), which can run in parallel. Follow `docs/new-app.md`, and copy
+  from `~/code/sentinel-sea`, whose decoder runs through the radio hub, as theirs do.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -254,6 +254,28 @@
 - **Not checked:** a real dongle, Linux, the `/usr/local/bin/sentinel-air` command, downloading map tiles, and `npm run dev`.
 - **Tests:** Air's web package is held to 100% coverage. New: `settings.spec.ts` (its settings catalogue) and
   `e2e/standalone.spec.ts`. Its sidebar tabs were already covered by `airSidebarFilter.spec.ts`.
+
+## What step 15 left behind
+- **`~/code/sentinel-sea`**, on `v0.1.2`: `main` is the filtered history (101 commits, only `section/`); the whole app is on
+  `feat/sea-app`. No platform code changed.
+- **Adding a dongle has one more step than in Air.** Sea's picker (`RadioSelect`) lists *radios*, not devices, so the user must press
+  **ADD** beside the dongle in Settings › SDR first. Comms uses the same picker: keep that step in its README and guide.
+- **Listening:** without the SDR section, a port's VHF channels are plain text instead of tune buttons.
+- **Messages naming `sentinel …`** act on the original Sentinel when a user follows them. Sea's stopped-decoder notice now says "this
+  app's `decoders enable ais` command". Look for the same in Comms and SDR.
+- **Lock file:** copying Air's `package-lock.json` and swapping the names is enough. `npm install` only dropped its `peer` markers.
+- **AIS without a dongle:** a script served `rtl_tcp` with AIS modulated on both channels, added as a remote SDR device. The script was
+  not kept. `sentinel-sea/CLAUDE.md` says what it must send.
+- **Fixed in Sea, still in the original Sentinel:** if the chosen radio couldn't be reached at start-up or when the setting was saved,
+  decoding never started and the map said "No SDR configured" although one was chosen. Sea now reports `receiver-down` with the
+  reason, and tries again every minute. **Step 16:** Comms's `module.py` and `aprs_receiver.py` have the same missing retry; copy
+  `needs_retry` and `_keep_receiver_decoding` from Sea, and check what the Comms map says while its radio is away.
+- **Checked** on the real backend beside the baseline, with two made-up ships, at desktop and phone widths: map, ship details and
+  ports match, apart from the tune buttons. The guide's dongle steps were followed with a simulated dongle. EXPORT ALL works.
+- **Checked on a Mac** beside the running Sentinel: install (Direwolf was built), `doctor`, restart, update and uninstall. Decoding
+  resumed by itself after the update. Sentinel kept its process ids. `npm run dev` works.
+- **Not checked:** a real dongle, Linux, using another app's SDR Manager, the `/usr/local/bin/sentinel-sea` command, and downloading map tiles.
+- **Tests:** Sea's web package is held to 100% coverage. 224 backend tests and 15 browser specs pass.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
