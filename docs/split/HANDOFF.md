@@ -3,10 +3,10 @@
 - **Done:** step 1 (parity baseline, `parity/README.md`), step 2 (this repo), step 3 (optional components),
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
   step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI),
-  step 10 (the Space repo and its backend), step 11 (the Space web app), step 12 (its native install and README) and
-  step 13 (the Air repo and its backend).
-- **Next:** steps 14 (Air web app), 15 (Sea), 16-17 (Comms) and 18-19 (SDR), which can run in parallel. Follow
-  `docs/new-app.md`, and copy from `~/code/sentinel-space`, or `~/code/sentinel-air` for a backend with a radio.
+  step 10 (the Space repo and its backend), step 11 (the Space web app), step 12 (its native install and README),
+  step 13 (the Air repo and its backend) and step 14 (Air's web app, install, CI, README and guide).
+- **Next:** steps 15 (Sea), 16-17 (Comms) and 18-19 (SDR), which can run in parallel. Follow
+  `docs/new-app.md`, and copy from `~/code/sentinel-air`, which has a radio and a decoder, as those three do.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -231,7 +231,29 @@
   `/api/air/adsb/point`. The running Sentinel and its dongles were not used.
 - **Not checked:** a real dongle, Linux, and `install.sh`, which needs `spa-dist/` (step 14).
 - **Tests:** 231 pass: the baseline's, Air's lifecycle tests, and `app_tests/`.
-- **For step 14:** Air's web package still uses the old `radio` capability. The README, CI and in-app guide are also to do.
+
+## What step 14 left behind
+- **`~/code/sentinel-air`** has its web app, `spa-dist/`, CI, README and guide, on `feat/air-web-app`, still on `v0.1.2`.
+- **Listening:** without the SDR section, an airport's frequencies are plain text instead of tune buttons. Choosing the
+  ADS-B SDR uses `receivers`.
+- **Browser specs need a chosen radio.** The platform's stubs no longer include a section's chosen SDR, so the "No SDR
+  configured" card covers the map and its controls. `e2e/support/airApp.ts` adds the setting; do the same for Sea and Comms.
+- **`sentinel dev` can't reach SDR Manager:** `/api/sdr-manager/local/*` answers with the page's HTML, because only
+  `sentinel run app` has the proxy. Use that to check anything on Settings › SDR › This machine.
+- **Simulated dongles use ports from 14000,** where a real SDR Manager may already be listening. Set
+  `SDR_MANAGER_LOCAL_INTERNAL_PORT_BASE=15000` for them.
+- **Adding a shared SDR Manager** by its address also asks the user to compare a certificate fingerprint and click
+  **TRUST AND ADD**. The guide and README need that step.
+- **`ADSB_OFFGRID_URL` alone is not enough:** Air's map stays covered until an ADS-B SDR is chosen.
+- **Two platform guides corrected:** a new dongle starts switched on, so clicking its switch turned it off.
+- **Checked** on the real backend beside the baseline, with made-up aircraft and a simulated dongle, at desktop and phone
+  widths: aircraft, airports, military bases and alerts match, apart from the tune buttons. No requests to other hosts.
+  EXPORT ALL was not pressed.
+- **Checked on a Mac** beside the running Sentinel: install (readsb was built), `doctor`, restart, update, uninstall, and
+  using another app's SDR Manager. Sentinel kept its process ids.
+- **Not checked:** a real dongle, Linux, the `/usr/local/bin/sentinel-air` command, downloading map tiles, and `npm run dev`.
+- **Tests:** Air's web package is held to 100% coverage. New: `settings.spec.ts` (its settings catalogue) and
+  `e2e/standalone.spec.ts`. Its sidebar tabs were already covered by `airSidebarFilter.spec.ts`.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
