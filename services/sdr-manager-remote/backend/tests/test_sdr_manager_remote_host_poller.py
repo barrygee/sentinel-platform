@@ -117,6 +117,9 @@ def _fake_client_class(outcomes: list, export_outcomes: list | None = None):
                 raise outcome
             return outcome
 
+        async def get_reservation(self, device_id: str) -> SdrManagerResponse:
+            return SdrManagerResponse(data={"reserved": False, "reservation": None}, api_version="1.0")
+
     return _FakeSdrManagerClient
 
 
@@ -246,6 +249,23 @@ async def test_no_position_read_when_the_status_poll_itself_failed(session_facto
     assert ok is False
     assert client_class.calls["export_count"] == 0
     assert poller.get_snapshot(host_id).export_payload is None
+
+
+async def test_each_poll_of_an_answering_host_looks_for_other_apps_claims(session_factory, monkeypatch):
+    host_id = await _create_host(session_factory)
+    client_class = _fake_client_class([_status_ok(), SdrManagerUnreachableError("down")])
+    monkeypatch.setattr(client_module, "SdrManagerClient", client_class)
+    pass_on = AsyncMock()
+    monkeypatch.setattr(poller_module, "pass_on_foreign_claims", pass_on)
+    poller = poller_module.HostPoller()
+
+    await poller._poll_once(host_id)
+    assert [call.args[1] for call in pass_on.await_args_list] == [host_id]
+
+    # A host that doesn't answer isn't asked, even though a check is due.
+    poller.get_snapshot(host_id).claims_checked_at = None
+    await poller._poll_once(host_id)
+    assert pass_on.await_count == 1
 
 
 # ── _poll_once ─────────────────────────────────────────────────────────────────
