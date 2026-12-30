@@ -209,8 +209,10 @@
 - **SDR Manager-only mode** always shows the platform's guides.
 - **How:** the launcher passes the path in `APP_GUIDE_FILE` (`InstallationRoots.app_guide_file`), and
   `sentinel_docs/library.py` picks. The route answers `{"guides": {"app": …}}` instead of the platform's two keys.
-- **Still to do for Space:** tag the platform `v0.1.2` once this is merged, move Space's pin and run `npm run build` (the
-  guide page changed too), add its `docs/getting-started.md`, and take the warning out of its README.
+- **Released in `v0.1.2`.** Start the next apps from that tag or a newer one.
+- **Space has its guide** and is on `v0.1.2`. Copy its `docs/getting-started.md` as the starting point for the next app's.
+- **Checked** by following Space's guide in the real app from an empty data folder. **Not checked:** downloading orbit data
+  (CelesTrak could not be reached from that machine, so a file was loaded with TLE Import) and downloading map tiles.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
