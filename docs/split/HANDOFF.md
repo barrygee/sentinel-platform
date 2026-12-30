@@ -266,14 +266,16 @@
 - **Lock file:** copying Air's `package-lock.json` and swapping the names is enough. `npm install` only dropped its `peer` markers.
 - **AIS without a dongle:** a script served `rtl_tcp` with AIS modulated on both channels, added as a remote SDR device. The script was
   not kept. `sentinel-sea/CLAUDE.md` says what it must send.
-- **Known problem, also in the original Sentinel:** if the chosen radio can't be reached when the setting is saved, decoding never
-  starts, and the map says "No SDR configured" although one is chosen. `feed_status()` can't tell the two apart.
+- **Fixed in Sea, still in the original Sentinel:** if the chosen radio couldn't be reached at start-up or when the setting was saved,
+  decoding never started and the map said "No SDR configured" although one was chosen. Sea now reports `receiver-down` with the
+  reason, and tries again every minute. **Step 16:** Comms's `module.py` and `aprs_receiver.py` have the same missing retry; copy
+  `needs_retry` and `_keep_receiver_decoding` from Sea, and check what the Comms map says while its radio is away.
 - **Checked** on the real backend beside the baseline, with two made-up ships, at desktop and phone widths: map, ship details and
   ports match, apart from the tune buttons. The guide's dongle steps were followed with a simulated dongle. EXPORT ALL works.
 - **Checked on a Mac** beside the running Sentinel: install (Direwolf was built), `doctor`, restart, update and uninstall. Decoding
   resumed by itself after the update. Sentinel kept its process ids. `npm run dev` works.
 - **Not checked:** a real dongle, Linux, using another app's SDR Manager, the `/usr/local/bin/sentinel-sea` command, and downloading map tiles.
-- **Tests:** Sea's web package is held to 100% coverage. 205 backend tests and 14 browser specs pass.
+- **Tests:** Sea's web package is held to 100% coverage. 224 backend tests and 15 browser specs pass.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
