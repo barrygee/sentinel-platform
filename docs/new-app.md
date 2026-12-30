@@ -111,7 +111,7 @@ Run every command in it from a clean clone before you commit it.
 
 ## 7. The in-app guide
 
-Add `docs/getting-started.md`. The app shows it at `/getting-started/` in place of this repo's guides, which tell the reader to install the full Sentinel. There is nothing to register or build: a reload shows an edit.
+Add `docs/getting-started.md`, starting from `sentinel-space`'s. The app shows it at `/getting-started/` in place of this repo's guides, which tell the reader to install the full Sentinel. There is nothing to register or build: a reload shows an edit.
 
 - Keep the shape of [Sentinel's guide](getting-started/full-sentinel.md): one `#` title, numbered `##` steps that each end with **You should see:**, then an **Everyday use** table.
 - Use the app's own command, folder and port, and leave out other sections.
