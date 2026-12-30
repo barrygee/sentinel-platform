@@ -36,7 +36,7 @@ No migration files. On every start, each component's `prepare`:
 - **Rename / remove:** add a new column; stop using the old.
 - **Test** against a database from the previous version.
 
-Seed data: `backend/default_config.json` (every setting; add new ones here), `backend/data/sdr_frequencies.json`, `sdr_bandplan.json`, `satellite_radio.json`, `uk_repeaters.json`.
+Seed data: `backend/default_config.json` (every setting; add new ones here), `backend/data/sdr_frequencies.json`, `sdr_bandplan.json`, `satellite_radio.json`. The UK repeater list ships with Comms, in its own repo.
 
 ## A settings change
 

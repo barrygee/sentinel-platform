@@ -206,7 +206,7 @@ def test_address_pattern_ignores_credits_and_prose(text):
     [
         ("backend/config.py", True),
         ("services/docs/backend/sentinel_docs/app.py", True),
-        ("backend/scripts/refresh_repeaters.py", False),
+        ("backend/scripts/guard_policy_artifacts.py", False),
         ("services/sections/air/backend/tests/test_routers_air.py", False),
         (
             "services/sections/space/frontend/src/settings/SpaceTleUrlControl.spec.ts",
