@@ -4,10 +4,10 @@ import { GUIDES, type GuideTexts } from './guides'
 export const GUIDES_URL = '/api/documentation/guides'
 
 /**
- * Every guide's markdown, from the optional docs service.
+ * The markdown of each guide to show, from the optional docs service.
  *
- * Throws when the service is absent or down, or answers with anything other
- * than a markdown string for every guide: the page then shows "guide
+ * Throws when the service is absent or down, or answers with no guide the shell
+ * knows or with one that is not a markdown string: the page then shows "guide
  * unavailable" rather than a tab with nothing in it.
  */
 export async function loadGuides(): Promise<GuideTexts> {
@@ -17,11 +17,13 @@ export async function loadGuides(): Promise<GuideTexts> {
   const guides = body.guides
   if (typeof guides !== 'object' || guides === null) throw new Error('no guides in the response')
   const received = guides as Record<string, unknown>
-  const texts: Partial<GuideTexts> = {}
+  const texts: GuideTexts = {}
   for (const { key } of GUIDES) {
     const markdown = received[key]
-    if (typeof markdown !== 'string') throw new Error(`guide "${key}" is missing`)
+    if (markdown === undefined) continue
+    if (typeof markdown !== 'string') throw new Error(`guide "${key}" is not text`)
     texts[key] = markdown
   }
-  return texts as GuideTexts
+  if (Object.keys(texts).length === 0) throw new Error('no known guide in the response')
+  return texts
 }

@@ -112,6 +112,18 @@ class TestEverythingFollowsTheRoots:
         assert environment["SPA_DIST_DIRECTORY"] == str(app_root / "spa-dist")
         assert environment["DOCS_SOURCE_DIRECTORY"] == str(platform_root)
 
+    def test_the_launcher_says_where_the_apps_own_guide_goes(self, app_root: Path, platform_root: Path) -> None:
+        paths = default_paths("darwin", app_root)
+
+        environment = native_environment(paths, {"APP_GUIDE_FILE": "/elsewhere.md"}, platform_root, 8900)
+
+        assert environment["APP_GUIDE_FILE"] == str(app_root / "docs" / "getting-started.md")
+
+    def test_a_standalone_platform_has_no_app_guide(self, tmp_path: Path) -> None:
+        environment = fixed_environment(default_paths("darwin", tmp_path), tmp_path, 8080)
+
+        assert environment["APP_GUIDE_FILE"] == ""
+
     def test_the_launcher_passes_on_the_apps_name_whatever_the_env_file_says(
         self, app_root: Path, platform_root: Path
     ) -> None:

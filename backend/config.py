@@ -239,6 +239,10 @@ class Settings(BaseSettings):
     # The folder holding `docs/getting-started/`, whose guides the docs service
     # (`sentinel_docs`) serves. Empty = the checkout's root.
     docs_source_directory: str = ""
+    # The getting-started guide of the app that mounts this platform, shown in
+    # place of the platform's. The launcher sets it whether or not the app has
+    # one. Empty, or no such file = the platform's guides.
+    app_guide_file: str = ""
 
     # ── Web build ────────────────────────────────────────────────────────────
     # The built shell and section remotes to serve. The launcher sets it: the
