@@ -3,9 +3,10 @@
 - **Done:** step 1 (parity baseline, `parity/README.md`), step 2 (this repo), step 3 (optional components),
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
   step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI),
-  step 10 (the Space repo and its backend), step 11 (the Space web app) and step 12 (its native install and README).
-- **Next:** steps 13-14 (Air), 15 (Sea), 16-17 (Comms) and 18-19 (SDR), which can run in parallel. Follow
-  `docs/new-app.md`, and copy from `~/code/sentinel-space`.
+  step 10 (the Space repo and its backend), step 11 (the Space web app), step 12 (its native install and README) and
+  step 13 (the Air repo and its backend).
+- **Next:** steps 14 (Air web app), 15 (Sea), 16-17 (Comms) and 18-19 (SDR), which can run in parallel. Follow
+  `docs/new-app.md`, and copy from `~/code/sentinel-space`, or `~/code/sentinel-air` for a backend with a radio.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -48,8 +49,8 @@
   and ADS-B decoders. Install, update with a moved submodule, sharing SDR Manager, handing it over and uninstall all worked.
 - **Checked on a Mac** (macOS 27, Apple M2): a dummy app with the same decoders installed, updated and uninstalled beside
   the existing Sentinel, which was unchanged and kept its SDR Manager.
-- **Not checked:** streaming from a dongle through the shared SDR Manager, `--hotspot`, and on the Mac the
-  `/usr/local/bin` command, which needs sudo.
+- **Not checked:** streaming from a dongle through the shared SDR Manager, and `--hotspot`. (The Mac's `/usr/local/bin`
+  command was checked later, with Space: step 12.)
 - `scripts/install/app-install.sh` is the app's `install.sh`, to copy into each app (step 10). It fetches missing
   submodules, then runs the platform's `install.sh`.
 - `install.sh` asks `python -m sentinel_app.install_facts` for the app root, names, decoders and whether to run SDR
@@ -197,8 +198,8 @@
   opened with no failed requests and none to other hosts. Sentinel kept its services, files and process ids.
 - **Checked from a clean clone:** the README's developer commands, except hot reload (`npm run dev`). The build is identical
   to the committed `spa-dist/`.
-- **Not checked:** Space on Linux (step 6 checked the installer there with dummy apps), and the `/usr/local/bin` command,
-  which needs sudo.
+- **Checked on a Mac since:** the `/usr/local/bin/sentinel-space` command, which needs sudo to install.
+- **Not checked:** Space on Linux (step 6 checked the installer there with dummy apps).
 - **The in-app guide was the full Sentinel's in every app.** Fixed in the platform since: see the next section.
 
 ## An app's own getting-started guide (after step 12)
@@ -213,6 +214,24 @@
 - **Space has its guide** and is on `v0.1.2`. Copy its `docs/getting-started.md` as the starting point for the next app's.
 - **Checked** by following Space's guide in the real app from an empty data folder. **Not checked:** downloading orbit data
   (CelesTrak could not be reached from that machine, so a file was loaded with TLE Import) and downloading map tiles.
+
+## What step 13 left behind
+- **`~/code/sentinel-air`**, on `v0.1.2`: `main` is the filtered history (226 commits, only `section/`); the app itself is on
+  `feat/air-backend`. No platform code changed.
+- **An app with a decoder** differs from Space in two places: `components` and `decoders` in the manifest, and a `decoders`
+  dependency group. Copy both from Air. The group is the platform's own, although ADS-B's readsb needs nothing from it.
+- **A moved test** read `default_config.json` by counting parent folders. It now starts from `backend.config`'s own path. Look for
+  `parents[` in the next sections' tests.
+- **Simulated dongles send no signal.** `SDR_MANAGER_LOCAL_HARDWARE=fake` lets an app pick, claim and tune one, but something
+  else must serve `rtl_tcp` on its port. Air's `CLAUDE.md` has the commands.
+- **Changing or claiming the ADS-B source** needs a browser: the request guard answers `curl` with 404.
+- **A decoder run by hand** needs `sentinel/.native/bin` on `PATH`. The installed service sets it.
+- **Checked** on a Mac with `sentinel dev`, a simulated dongle and a generated 1090 MHz signal: the source was picked, claimed and
+  tuned, readsb (built by the platform's script) decoded three aircraft, and the one with a position came back from
+  `/api/air/adsb/point`. The running Sentinel and its dongles were not used.
+- **Not checked:** a real dongle, Linux, and `install.sh`, which needs `spa-dist/` (step 14).
+- **Tests:** 231 pass: the baseline's, Air's lifecycle tests, and `app_tests/`.
+- **For step 14:** Air's web package still uses the old `radio` capability. The README, CI and in-app guide are also to do.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
