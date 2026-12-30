@@ -50,3 +50,5 @@ The app shows two guides, one per tab: [`docs/getting-started/full-sentinel.md`]
 1. Keep the shape: numbered `##` steps, each ending with **You should see:**, then an **Everyday use** table.
 2. `npm run check:doc-links`.
 3. No SPA rebuild: the guides are read from the checkout's `docs/getting-started/` on each load, so a reload shows the edit.
+
+**An app's own guide:** an app that mounts this repo can bring one guide, `docs/getting-started.md` in its own root. The app then shows that one alone, with no tabs; without the file it shows the two above. SDR Manager-only mode always shows the two above. Link to other pages by their full `https://` address: relative links don't work in the app.
