@@ -4,9 +4,8 @@
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
   step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI),
   step 10 (the Space repo and its backend), step 11 (the Space web app), step 12 (its native install and README),
-  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete), step 16 (the Comms repo and its backend), step 17 (Comms's web app, install, CI, README and guide), step 18 (the SDR repo and its backend) and step 19 (SDR's web app, install, CI, README and guide).
-- **Next:** step 20 (create `sentinel-suite`). Every section app is now complete. Search this file for "step 20": earlier steps left
-  notes for it.
+  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete), step 16 (the Comms repo and its backend), step 17 (Comms's web app, install, CI, README and guide), step 18 (the SDR repo and its backend), step 19 (SDR's web app, install, CI, README and guide) and step 20 (`sentinel-suite`).
+- **Next:** step 21 (the suite's browser specs and native smoke CI). Take the specs listed under "Suite: step 21" in `set-aside.md`.
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -344,6 +343,25 @@
 - **Not checked:** a real dongle, the voice decoder, installing on Linux, using another app's SDR Manager, the
   `/usr/local/bin/sentinel-sdr` command, and the live app beside the baseline.
 - **Tests:** The web package is held to 100% coverage. 2,486 web tests, 188 backend tests and 37 browser specs pass.
+
+## What step 20 left behind
+- **`~/code/sentinel-suite`**, on `v0.1.2`: `main` holds only the licence files; the app is on `feat/suite`. No platform or section code changed.
+- **Pins:** Air, Space, Sea and Comms at their `main`. SDR is at `c5c0787`, the tip of `feat/sdr-web-app`: merge that PR with a merge
+  commit, not a squash, or the pin points at a commit no branch holds.
+- **Goldens:** the settings, config export, database, route and WebSocket goldens are Sentinel's, unchanged. The API schema differs in three
+  descriptions, all from earlier steps (listed in the suite's `CLAUDE.md`). The access matrix's rows match Sentinel's.
+- **The access matrix** is written by the suite's own `scripts/api_access_matrix.py`, on top of the platform's `guard_policy_artifacts`.
+- **The sections' own tests can't run in the suite:** pytest loads each section's root `conftest.py`, which looks for its own platform submodule.
+  Run once from a copy, all 1,946 passed against the composed app (6 skipped, as in Space).
+- **`shell_tests/`** holds the shell's unit specs that need real sections, run with the shell's Vite config. Two were adapted to step 8b:
+  Settings › SDR stays when the SDR section is off, and its Radios card is the radio hub's.
+- **Step 21 must add** `playwright.config.ts`, the `test:e2e` script and the CI job. The Playwright packages are already installed.
+- **Versions:** every Python and npm package matches the baseline's. A new `uv.lock` took newer `sgp4`, `meshcore` and `pycryptodome`: check these after
+  relocking.
+- **Checked** on a Mac with `sentinel dev`: all five sections and every Settings page open at desktop and phone widths, with no errors, failed
+  requests or requests to other hosts. A clean clone passes every check and builds the committed `spa-dist/` exactly.
+- **Not checked:** `install.sh`, any radio or decoder, real map tiles, satellites, Linux, and beside the baseline.
+- **Tests:** 73 backend and 196 shell specs pass.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
