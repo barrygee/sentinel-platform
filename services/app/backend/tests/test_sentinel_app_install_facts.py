@@ -15,14 +15,15 @@ from sentinel_app.native_paths import APP_MANIFEST_FILE_NAME, installed_checkout
 
 
 class FakeControl:
-    def __init__(self, owner: str | None) -> None:
+    def __init__(self, owner: str | None, program: Path | None = None) -> None:
         self.owner = owner
+        self.program = program
 
     def sdr_manager_owner(self) -> str | None:
         return self.owner
 
     def installed_program(self) -> Path | None:
-        return None
+        return self.program
 
 
 @pytest.fixture
@@ -39,9 +40,12 @@ def mount_in_air(platform_root: Path, **changes: object) -> None:
 
 
 def printed_facts(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], owner: str | None = None
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    owner: str | None = None,
+    program: Path | None = None,
 ) -> list[str]:
-    monkeypatch.setattr(install_facts, "service_control_for", lambda: FakeControl(owner))
+    monkeypatch.setattr(install_facts, "service_control_for", lambda: FakeControl(owner, program))
     assert install_facts.main() == 0
     return capsys.readouterr().out.splitlines()
 
@@ -61,6 +65,23 @@ def test_a_mounted_app_is_described_by_its_manifest(
         "runs_sdr_manager=1",
         "shared_sdr_manager=",
     ]
+
+
+def test_an_install_in_another_folder_is_refused_in_one_line(
+    platform_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    mount_in_air(platform_root)
+    installed = tmp_path / "first"
+    installed.touch()
+
+    facts = printed_facts(monkeypatch, capsys, program=installed)
+
+    refusals = [fact for fact in facts if fact.startswith("other_folder_refusal=")]
+    assert len(refusals) == 1
+    assert refusals[0].startswith("other_folder_refusal=Sentinel = Air is already installed from another folder")
+    assert str(installed) in refusals[0]
+    # One line per fact, so the refusal can't spill into the next.
+    assert all("=" in fact for fact in facts)
 
 
 def test_another_apps_sdr_manager_is_shared(

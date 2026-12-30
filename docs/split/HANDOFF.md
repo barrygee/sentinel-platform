@@ -404,6 +404,7 @@
 - **Not checked:** a real dongle, Linux, `sentinel logs` on Linux, and Air and Sea as separate installs beside the rest.
 - **A trap for tests:** `test_sdr_manager_local_config_import.py` needs port 21234 free.
 - **Tests:** `test_sdr_manager_remote_foreign_claims.py` covers the fix, with one more in the host poller's tests. Two test doubles were adapted to it.
+  `test_sentinel_app_other_folder.py` and `tests/backend/test_install_script.py` cover the second-folder refusal.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
