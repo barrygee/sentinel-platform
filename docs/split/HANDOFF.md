@@ -4,8 +4,8 @@
   step 4 (app root separate from platform root), step 5 (app identity), step 6 (installer and update),
   step 7 (web build), step 8 (single-section shell), step 8b (radio split), step 9 (platform tests and CI),
   step 10 (the Space repo and its backend), step 11 (the Space web app), step 12 (its native install and README),
-  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete), step 16 (the Comms repo and its backend), step 17 (Comms's web app, install, CI, README and guide), step 18 (the SDR repo and its backend), step 19 (SDR's web app, install, CI, README and guide) and step 20 (`sentinel-suite`).
-- **Next:** step 21 (the suite's browser specs and native smoke CI). Take the specs listed under "Suite: step 21" in `set-aside.md`.
+  step 13 (the Air repo and its backend), step 14 (Air's web app, install, CI, README and guide), step 15 (Sea, complete), step 16 (the Comms repo and its backend), step 17 (Comms's web app, install, CI, README and guide), step 18 (the SDR repo and its backend), step 19 (SDR's web app, install, CI, README and guide), step 20 (`sentinel-suite`) and step 21 (the suite's browser specs and native smoke CI).
+- **Next:** step 22 (side by side: the suite, two section apps and the existing Sentinel on one machine; then docs and `v1.0.0` tags).
 - **Source:** Sentinel `0464f667`, filtered with git-filter-repo. Left out: `services/sections`,
   `services/meshcore`, `frontend/spa-dist` and an old `backend/sentinel.db*`. Commit ids differ from
   Sentinel's. Code the sections had before they moved to `services/` is still in the history.
@@ -362,6 +362,22 @@
   requests or requests to other hosts. A clean clone passes every check and builds the committed `spa-dist/` exactly.
 - **Not checked:** `install.sh`, any radio or decoder, real map tiles, satellites, Linux, and beside the baseline.
 - **Tests:** 73 backend and 196 shell specs pass.
+
+## What step 21 left behind
+- **`~/code/sentinel-suite`**, on `feat/suite-e2e`, still on `v0.1.2`. No platform or section code changed, and no pin moved: SDR's is on its `main` now.
+- **`e2e/`** holds the set-aside browser specs and the original `parity-sdr-persistence`, against `spa-dist/` on port 4160. They cover SDR audio
+  surviving navigation, notification click-through and one section down. Only imports, comments, a type and one page title (`SENTINEL SUITE`) changed.
+- **Copied from SDR:** `e2e/support/demoSdr.ts` and `sdrPlayback.ts`, because SDR's own import its platform submodule, which is empty in the suite.
+- **`e2e-fullstack/`** holds the original `fullstack-smoke`, `section-deployment`, `front-door-smoke` and `sdr-manager-deployment`. The last two were
+  not on the set-aside list, but had lost their section tests here. SDR Manager-only mode was left out: this repo's CI covers it.
+- **Two differences from Sentinel's:** the `sections-absent` leg runs Space and SDR, not SDR alone, because an app with one section has no section nav
+  (step 8). Settings › SDR is expected wherever the radio hub runs (step 8b).
+- **`scripts/ci/native-smoke.sh`** is the suite's own, for Linux only: this repo's has Sentinel's names, ports and folder fixed in it. Making that one read the
+  app's manifest would let every app share it.
+- **CI:** `native-smoke` runs on `main` and when started by hand, not on PRs.
+- **Checked** on Ubuntu 24.04 (arm64) under systemd in a container: `install.sh` with the APRS, AIS and ADS-B decoders, then all four legs. Every spec passed but
+  the `/health` one, which only answers the machine itself and was asked from outside the container. It passes on a Mac against the suite run from source.
+- **Not checked:** the workflow on GitHub, x86_64, a real dongle, and installing the suite on a Mac.
 
 ## For later steps
 - **Step 22 (side by side):** `sentinel logs` in the existing Sentinel on Linux reads `sentinel-*`, so it also shows the
