@@ -101,7 +101,7 @@ The search and the filter button beside it narrow the packets, in the list and o
 
 - **Click a repeater, companion or other node on the map** to open **All Traffic** with only the packets it sent, passed on or received. Each one says which. **Show all traffic** goes back to everything. While the list is for one node, the map draws only its traffic too.
 - **Messages you transmit** show as rings spreading from your radio, if its location is set. A channel message is also listed as **Transmitted**.
-- **The way a channel message went** is drawn each time your radio or an MQTT broker hears a repeater pass it on, usually within a few seconds. Each route stays on the map for about 4 seconds, then fades. If nobody is heard passing the message on, you see only the rings: it may still have gone further, as your radio can't tell. Part of a route is dashed where it passes a repeater that isn't known, or has no location. A direct message usually shows only the rings, because the radio doesn't say which packet it sent.
+- **The way a channel message went** is drawn each time your radio or an MQTT broker hears a repeater pass it on, usually within a few seconds. Each step fades just after it is made, as with any other packet. If nobody is heard passing the message on, you see only the rings: it may still have gone further, as your radio can't tell. Part of a route is dashed where it passes a repeater that isn't known, or has no location. A direct message usually shows only the rings, because the radio doesn't say which packet it sent.
 - **Click a packet** to draw its path on the map and see its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. Each heading opens and closes, and stays that way for the next packet. **Decoded payload** has what the packet says, such as a channel message's whole text or a node's advert, and says so when it is encrypted. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
 - **Replay on map**, in a packet's details, draws its whole way on the map again, step by step. Every step stays on the map until the last is made, then they fade together. It works when at least two places on the packet's path are known.
 
@@ -135,7 +135,7 @@ Every browser shows the same favourites and order.
 
 ### The way a message took
 
-Click a message, sent or received, to see which repeaters passed it on and to draw its way on the map, where their positions are known. Click it again to close it. **Replay on map** draws it once more.
+Click a message, sent or received, to see which repeaters passed it on and to draw its way on the map, where their positions are known. Click it again, or **Hide path**, to close it. **Replay on map** draws it once more.
 
 - **For a message you sent**, it shows only the repeaters your radio, or an MQTT broker, heard passing it on. The message may have gone further.
 - **A direct message has no route** if Sentinel wasn't connected to the radio when it arrived, or can't tell for certain which packet it was in.
