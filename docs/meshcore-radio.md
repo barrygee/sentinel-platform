@@ -91,15 +91,15 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 
 ## The lists beside the map
 
-**Traffic**, under **MESHCORE** in the left menu, opens the packets in the panel beside it, your messages are in the [chat](#the-chat) under it, and **Nodes** is under that. Click the open one again, or **MESHCORE**, to close it. The key button, under **Map layers** in the right-hand menu, opens what the colours and symbols mean, and the mesh's figures, at the top right of the map. It stays open while you use the map, until you click it again or press Escape.
+Choosing **MESHCORE** in the left menu opens **All Traffic**, the packets, in the panel beside it. Under it are your messages, in the [chat](#the-chat), and then **Nodes**. Click the open one again, or **MESHCORE**, to close it. The key button, under **Map layers** in the right-hand menu, opens what the colours and symbols mean, and the mesh's figures, at the top right of the map. It stays open while you use the map, until you click it again or press Escape.
 
-**Traffic** lists every packet heard, newest first: when, what it is, who sent it, how many hops it made and how many heard it. At the end of the list, **Show older packets** goes further back, as far as **Mesh History** keeps them.
+**All Traffic** lists every packet heard, newest first: when, what it is, who sent it, how many hops it made and how many heard it. At the end of the list, **Show older packets** goes further back, as far as **Mesh History** keeps them.
 
 **Nodes** lists every node heard, by name, with its role and when it was last active, also those that are no longer on the map. Open one for its position, its key, and buttons that list its packets or show it on the map.
 
 The search and the filter button beside it narrow the packets, in the list and on the map, by name, channel, message, node or type.
 
-- **Click a repeater, companion or other node on the map** to open **Traffic** with only the packets it sent, passed on or received. Each one says which. **Show all traffic** goes back to everything. While the list is for one node, the map draws only its traffic too.
+- **Click a repeater, companion or other node on the map** to open **All Traffic** with only the packets it sent, passed on or received. Each one says which. **Show all traffic** goes back to everything. While the list is for one node, the map draws only its traffic too.
 - **Messages you transmit** show as rings spreading from your radio, if its location is set. A channel message is also listed as **Transmitted**, and drawn along its path each time your radio or an MQTT broker hears a repeater pass it on.
 - **The dashed lines out from your radio** are the way a message you transmit is expected to go, by which nodes have heard each other lately: from repeater to repeater for a channel message, and the shortest way to the person for a direct one. They stay on the map for a few seconds, then fade. Your radio can't tell how far a message really went, so they are a best guess. A solid line is a step that was heard. **Mesh Uncertain Hops** turns the dashed ones off.
 - **Click a packet** to draw its path on the map and see its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. Each heading opens and closes, and stays that way for the next packet. **Decoded payload** has what the packet says, such as a channel message's whole text or a node's advert, and says so when it is encrypted. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
@@ -112,17 +112,34 @@ Draw an area of the MESHCORE map to see it closer up in a window of its own, wit
 1. Click **Zoom in on area** under **Map layers** in the right-hand menu, or right-click the map and choose **ZOOM IN ON AREA**.
 2. Drag across the area, or click two opposite corners. Enter takes the middle of the map, and Escape gives up.
 
-- **Move the window** anywhere over the map by dragging its black frame, and **resize it** by dragging any side or corner. From the keyboard, the arrow keys move it once its frame is selected, and Shift with an arrow key resizes it. While the key is open, it moves aside.
+- **Move the window** from the map's top right, where it opens, to anywhere over it by dragging its black frame, and **resize it** by dragging any side or corner. From the keyboard, the arrow keys move it once its frame is selected, and Shift with an arrow key resizes it. While the key is open, it moves aside.
 - **Pan and zoom the map in it** as you like. The dashed square button outlines what it covers on the main map, or hides the outline.
 - Drawing another area replaces the first. The area is remembered in this browser until you close the window.
 
 ## The chat
 
-**Channels** and **Direct**, under **MESHCORE** in the left menu, open your messages in the panel beside it. Click the open one again, or **MESHCORE**, to close it. In the lists, the number on a conversation is how many of its messages this browser hasn't shown you yet.
+**Channels** and **Direct Messages**, under **MESHCORE** in the left menu, open your messages in the panel beside it. Click the open one again, or **MESHCORE**, to close it. In the lists, the number on a conversation is how many of its messages this browser hasn't shown you yet.
 
 - Choose a channel or a person to read their messages, and use the arrow beside the name to go back to the list. A line marked **New** shows where you left off.
 - **Jump to latest** appears while you are reading further up.
+- **Click a message** to see [the way it took](#the-way-a-message-took).
 - On a phone, or in a narrow window, the chat takes the map's place until you close it. Open the left menu with the button in the footer.
+
+### Favourites and order
+
+- **Click the star** beside a channel or person to keep it at the top of its list. Click it again to take it out of your favourites.
+- **Click Arrange**, above the list, to change the order: drag a row by its handle, or use its up and down arrows. Click **Done** when you have finished. Favourites stay above the rest.
+- People who aren't favourites can't be moved. They stay in order of their latest message, so you don't miss a new one.
+
+Every browser shows the same favourites and order.
+
+### The way a message took
+
+Click a message, sent or received, to see which repeaters passed it on and to draw its way on the map, where their positions are known. Click it again to close it. **Replay on map** draws it once more.
+
+- **For a message you sent**, it shows only the repeaters your radio, or an MQTT broker, heard passing it on. The message may have gone further.
+- **A direct message has no route** if Sentinel wasn't connected to the radio when it arrived, or can't tell for certain which packet it was in.
+- Routes are kept as long as **Mesh History** keeps packets.
 
 ## In the config file
 
@@ -138,7 +155,7 @@ Edits to the config don't ask for the transmit login. Passwords, the radio's PIN
 Transmit is off until you set a username and password.
 
 1. Open **Settings › COMMS › MESHCORE › Transmit**, type a **Username** and a **Password** of at least 8 characters, and click **TURN ON TRANSMIT**. There are no default ones. The browser you set them from can now transmit.
-2. In **COMMS › MESHCORE**, click **Channels** or **Direct** in the left menu and choose a channel or contact. Channels are the ones set up on your radio; add more in the MeshCore app. To write to someone new, click **New message** in **Direct**. To answer someone on a channel, click the arrow on their message.
+2. In **COMMS › MESHCORE**, click **Channels** or **Direct Messages** in the left menu and choose a channel or contact. Channels are the ones set up on your radio; add more in the MeshCore app. To write to someone new, click **New message** in **Direct Messages**. To answer someone on a channel, click the arrow on their message.
 3. Write the message and click **Send**.
 
 Any other browser asks you to sign in once, then can transmit from then on. Changing the password signs out every browser but the one you change it from: do that if you lose a device. The login is only for transmitting. Without it, anyone on your network could transmit from your radio.
@@ -148,7 +165,7 @@ Any other browser asks you to sign in once, then can transmit from then on. Chan
 A MeshCore radio can only write to, and read messages from, the people in its contacts, and the same goes for theirs. So both of you need the other:
 
 - **Them in yours:** sending someone a message adds them to your radio's contacts. **New message** lists everyone Sentinel has heard announce themselves.
-- **You in theirs:** click **Announce** in **Direct**. Your radio tells everyone in reach who it is, once. You can do this every 10 minutes at most, as every repeater passes it on. Some people's radios only add new contacts by hand.
+- **You in theirs:** click **Announce** in **Direct Messages**. Your radio tells everyone in reach who it is, once. You can do this every 10 minutes at most, as every repeater passes it on. Some people's radios only add new contacts by hand.
 
 A message from someone who isn't in your contacts can't be read by your radio, so it doesn't appear.
 
