@@ -99,7 +99,7 @@ Choosing **MESHCORE** in the left menu opens **All Traffic**, the packets, in th
 
 The search and the filter button beside it narrow the packets, in the list and on the map, by name, channel, message, node or type.
 
-- **Click a repeater, companion or other node on the map** to open **All Traffic** with only the packets it sent, passed on or received. Each one says which. **Show all traffic** goes back to everything. While the list is for one node, the map draws only its traffic too.
+- **Click a repeater, companion or other node on the map** to open **All Traffic** with only the packets it sent, passed on or received. Each one says which. While the list is for one node, the map draws only its traffic too. To go back to the list you were on, click the arrow beside the node's name, or the node on the map again.
 - **Messages you transmit** show as rings spreading from your radio, if its location is set. A channel message is also listed as **Transmitted**.
 - **The way a channel message went** is drawn each time your radio or an MQTT broker hears a repeater pass it on, usually within a few seconds. Each step fades just after it is made, as with any other packet. If nobody is heard passing the message on, you see only the rings: it may still have gone further, as your radio can't tell. Part of a route is dashed where it passes a repeater that isn't known, or has no location. A direct message usually shows only the rings, because the radio doesn't say which packet it sent.
 - **Click a packet** to draw its path on the map and see its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. Each heading opens and closes, and stays that way for the next packet. **Decoded payload** has what the packet says, such as a channel message's whole text or a node's advert, and says so when it is encrypted. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
@@ -128,14 +128,14 @@ Draw an area of the MESHCORE map to see it closer up in a window of its own, wit
 ### Favourites and order
 
 - **Click the star** beside a channel or person to keep it at the top of its list. Click it again to take it out of your favourites.
-- **Click Arrange**, above the list, to change the order: drag a row by its handle, or use its up and down arrows. Click **Done** when you have finished. Favourites stay above the rest.
+- **Click the two arrows** at the end of the search bar to change the order: drag a row by its handle, or use its up and down arrows. Click them again when you have finished. Favourites stay above the rest.
 - People who aren't favourites can't be moved. They stay in order of their latest message, so you don't miss a new one.
 
 Every browser shows the same favourites and order.
 
 ### The way a message took
 
-Click a message, sent or received, to see which repeaters passed it on and to draw its way on the map, where their positions are known. Click it again, or **Hide path**, to close it. **Replay on map** draws it once more.
+Click a message, sent or received, to see which repeaters passed it on and to draw its way on the map, where their positions are known. The map zooms in if the way is too short to make out. **Replay on map** draws it once more. Click the message again, or **Hide path**, to close it. On a phone the chat covers the map, so you see only the list of repeaters until you tap **Replay on map**, which shows you the map.
 
 - **For a message you sent**, it shows only the repeaters your radio, or an MQTT broker, heard passing it on. The message may have gone further.
 - **A direct message has no route** if Sentinel wasn't connected to the radio when it arrived, or can't tell for certain which packet it was in.
