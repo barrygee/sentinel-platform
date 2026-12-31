@@ -40,8 +40,8 @@ export function registerStandInSettings(): void {
     setting('air', 'air-alerts', 'Overhead', { groupLabel: 'ALERTS' }),
     setting('space', 'space-tle', 'Uncategorised satellites'),
     setting('sea', 'sea-source', 'AIS SDR source', { groupLabel: 'DATA SOURCES' }),
-    setting('comms', 'mesh-radio', 'Companion', { page: 'MESH', groupLabel: 'RADIO' }),
-    setting('comms', 'mesh-map', 'Links', { page: 'MESH', groupLabel: 'MAP' }),
+    setting('comms', 'mesh-radio', 'Companion', { page: 'MESHCORE', groupLabel: 'RADIO' }),
+    setting('comms', 'mesh-map', 'Links', { page: 'MESHCORE', groupLabel: 'MAP' }),
     setting('comms', 'aprs-channel', 'Channel', { page: 'APRS', groupLabel: 'APRS' }),
     setting('sdr', 'sdr-options', 'SDR options'),
   ])

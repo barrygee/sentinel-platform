@@ -80,7 +80,9 @@ def _describe(error: ValidationError) -> str:
     issue = error.errors(include_input=False, include_url=False)[0]
     location = ".".join(str(part) for part in issue["loc"])
     if location.endswith(".password"):
-        return f"meshBrokers {location}: a password is not kept in the settings; enter it in Settings › COMMS › MESH"
+        return (
+            f"meshBrokers {location}: a password is not kept in the settings; enter it in Settings › COMMS › MESHCORE"
+        )
     message = issue["msg"].removeprefix("Value error, ")
     return f"meshBrokers {location}: {message}" if location else f"meshBrokers: {message}"
 

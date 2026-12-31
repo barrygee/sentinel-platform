@@ -72,7 +72,7 @@ def _describe(error: ValidationError) -> str:
     issue = error.errors(include_input=False, include_url=False)[0]
     field = ".".join(str(part) for part in issue["loc"])
     if field == "pin":
-        return "meshCompanion pin: a PIN is not kept in the settings; enter it in Settings › COMMS › MESH"
+        return "meshCompanion pin: a PIN is not kept in the settings; enter it in Settings › COMMS › MESHCORE"
     message = issue["msg"].removeprefix("Value error, ")
     return f"meshCompanion {field}: {message}" if field else f"meshCompanion: {message}"
 

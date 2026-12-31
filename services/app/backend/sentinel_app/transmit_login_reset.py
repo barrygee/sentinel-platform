@@ -65,7 +65,7 @@ def reset_transmit_login(
     if is_root() and database.stat().st_uid != 0:
         switch_user(database)
     if _remove_login(database):
-        print("Login removed. Set a new one in Settings › COMMS › MESH › Transmit.")
+        print("Login removed. Set a new one in Settings › COMMS › MESHCORE › Transmit.")
     else:
         print("No transmit login was set.")
     return 0

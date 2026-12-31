@@ -1,4 +1,4 @@
-# 0012. MeshCore live map: MESH in COMMS, built to run on its own too
+# 0012. MeshCore live map in COMMS, built to run on its own too
 
 Date: 2026-12-24
 Status: accepted, in progress. Built in sessions, one PR each: the skeleton (this record), the packet decoder and store, the MQTT source, the topology resolver with its API and live stream, the map layers, the live log, the companion radio, and the standalone app.
@@ -11,7 +11,7 @@ The owner wants that live map in Sentinel: packets animated across the map as th
 
 ## Decision
 
-- **MESH is the first layer of COMMS.** It is the first FILTER sub-tab (MESH, then APRS, then REPEATERS), one layer at a time like the others.
+- **MESHCORE is the first layer of COMMS.** It is the first FILTER sub-tab (MESHCORE, then APRS, then REPEATERS), one layer at a time like the others.
 - **One self-contained package, two hosts.** The MeshCore code lives in `services/meshcore/`:
     - `backend/sentinel_meshcore/`: the decoder, sources, topology, store, live stream and API. It imports nothing from Sentinel (an import-linter contract enforces this). Its configuration is a `MeshcoreConfig` its host supplies.
     - `frontend/` (`@sentinel/meshcore`): the map layers, log and panels. It depends on Vue, Pinia, MapLibre and `@sentinel/ui` only, and is given its API's base URL.
@@ -39,6 +39,6 @@ The owner wants that live map in Sentinel: packets animated across the map as th
 
 ## Consequences
 
-- MESH shows nothing until the operator sets a source. Until then, choosing it shows the no-source card.
+- MESHCORE shows nothing until the operator sets a source. Until then, choosing it shows the no-source card.
 - The package boundary costs some duplication. The standalone frontend needs its own small map shell, and Sentinel's theme tokens reach the package only as CSS custom properties.
 - New Python dependencies arrive with the sessions that need them: `meshcore` (companion radio), `aiomqtt` (MQTT) and `cryptography` (channel decryption, advert signatures).

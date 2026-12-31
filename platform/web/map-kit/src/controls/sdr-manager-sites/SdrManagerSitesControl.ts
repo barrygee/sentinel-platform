@@ -35,7 +35,7 @@ type SettingsStore = ReturnType<typeof useSettingsStore>
  * from — so where it sits is context for every map, not a Comms or SDR concern:
  * this control is added to Air, Space, Sea and Comms alike, which is why it
  * lives under `shared/controls/` rather than in one domain's folder. The one
- * exception is Comms' MESH map, which is of the mesh alone.
+ * exception is Comms' MESHCORE map, which is of the mesh alone.
  *
  * Each site is drawn with the SENTINEL ⊙ mark — the same marker the operator's
  * own location uses, its dot in the settings panel's off-white so that on a map
