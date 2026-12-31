@@ -100,8 +100,8 @@ Choosing **MESHCORE** in the left menu opens **All Traffic**, the packets, in th
 The search and the filter button beside it narrow the packets, in the list and on the map, by name, channel, message, node or type.
 
 - **Click a repeater, companion or other node on the map** to open **All Traffic** with only the packets it sent, passed on or received. Each one says which. While the list is for one node, the map draws only its traffic too. To go back to the list you were on, click the arrow beside the node's name, or the node on the map again.
-- **Messages you transmit** show as rings spreading from your radio, if its location is set. A channel message is also listed as **Transmitted**, and drawn along its path each time your radio or an MQTT broker hears a repeater pass it on.
-- **The dashed lines out from your radio** are the way a message you transmit is expected to go, by which nodes have heard each other lately: from repeater to repeater for a channel message, and the shortest way to the person for a direct one. They stay on the map for a few seconds, then fade. Your radio can't tell how far a message really went, so they are a best guess. A solid line is a step that was heard. **Mesh Uncertain Hops** turns the dashed ones off.
+- **Messages you transmit** show as rings spreading from your radio, if its location is set. A channel message is also listed as **Transmitted**.
+- **The way a channel message went** is drawn each time your radio or an MQTT broker hears a repeater pass it on, usually within a few seconds. Each step fades just after it is made, as with any other packet. If nobody is heard passing the message on, you see only the rings: it may still have gone further, as your radio can't tell. Part of a route is dashed where it passes a repeater that isn't known, or has no location. A direct message usually shows only the rings, because the radio doesn't say which packet it sent.
 - **Click a packet** to draw its path on the map and see its details: each step it took, with the node's name, role, key and position, and how well it was heard at the end. Each heading opens and closes, and stays that way for the next packet. **Decoded payload** has what the packet says, such as a channel message's whole text or a node's advert, and says so when it is encrypted. A packet often gives only the first part of a node's key, so a step marked ⚠ is a best guess or isn't known.
 - **Replay on map**, in a packet's details, draws its whole way on the map again, step by step. Every step stays on the map until the last is made, then they fade together. It works when at least two places on the packet's path are known.
 
@@ -135,7 +135,7 @@ Every browser shows the same favourites and order.
 
 ### The way a message took
 
-Click a message, sent or received, to see which repeaters passed it on and to draw its way on the map, where their positions are known. The map zooms in if the way is too short to make out. Click the message again to close it. On a phone the chat covers the map, so you see only the list of repeaters.
+Click a message, sent or received, to see which repeaters passed it on and to draw its way on the map, where their positions are known. The map zooms in if the way is too short to make out. **Replay on map** draws it once more. Click the message again, or **Hide path**, to close it. On a phone the chat covers the map, so you see only the list of repeaters until you tap **Replay on map**, which shows you the map.
 
 - **For a message you sent**, it shows only the repeaters your radio, or an MQTT broker, heard passing it on. The message may have gone further.
 - **A direct message has no route** if Sentinel wasn't connected to the radio when it arrived, or can't tell for certain which packet it was in.
