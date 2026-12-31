@@ -10,20 +10,20 @@ COMMS can show the MeshCore mesh your own companion radio hears: nodes on the ma
 
 ## Add the radio
 
-1. Open **Settings › COMMS › MESH › Companion Radio** and click **+ ADD A COMPANION RADIO**.
+1. Open **Settings › COMMS › MESHCORE › Companion Radio** and click **+ ADD A COMPANION RADIO**.
 2. Leave **Connection** on **BLUETOOTH**, click **SCAN** and choose your radio.
 3. On Linux, type the radio's **PIN**: six digits, on its screen. A radio without a screen often uses 123456.
 4. Click **APPLY CHANGES**. The line under the radio's name says when it is connected.
 
 ## Check the radio's battery
 
-Once the radio is connected, the line under its name in **Settings › COMMS › MESH › Companion Radio** gives its battery. Click the pencil beside it for its storage, model, firmware, how long it has been running and the radio noise around it. Sentinel asks the radio for these every five minutes, and nothing is transmitted. The percentage is worked out from the voltage, so it is only a guide, and reads high while the radio is charging. What a radio doesn't report is left out.
+Once the radio is connected, the line under its name in **Settings › COMMS › MESHCORE › Companion Radio** gives its battery. Click the pencil beside it for its storage, model, firmware, how long it has been running and the radio noise around it. Sentinel asks the radio for these every five minutes, and nothing is transmitted. The percentage is worked out from the voltage, so it is only a guide, and reads high while the radio is charging. What a radio doesn't report is left out.
 
 ## Rename the radio
 
 With [transmit on](#transmit-messages) and the radio connected:
 
-1. Open **Settings › COMMS › MESH › Companion Radio** and click the pencil beside the radio.
+1. Open **Settings › COMMS › MESHCORE › Companion Radio** and click the pencil beside the radio.
 2. Change its **Name**, up to 31 characters (accents and emoji count as more than one), and click **SAVE NAME TO RADIO**.
 
 The radio keeps the name, and saving it transmits nothing. Others see it when the radio next announces itself, and on the channel messages you transmit from then on. A Bluetooth scan may show the old name until the radio restarts.
@@ -32,7 +32,7 @@ The radio keeps the name, and saving it transmits nothing. Others see it when th
 
 The map shows a radio where the radio itself says it is; Sentinel's own location isn't used. Set it in the MeshCore app, or in Sentinel once [transmit is on](#transmit-messages):
 
-1. Open **Settings › COMMS › MESH › Companion Radio** and click the pencil beside the radio.
+1. Open **Settings › COMMS › MESHCORE › Companion Radio** and click the pencil beside the radio.
 2. Type its **Latitude** and **Longitude** in degrees, with south and west negative, and click **SAVE LOCATION TO RADIO**. **CLEAR LOCATION** clears them.
 
 These fields work only while that radio is connected, over Bluetooth, USB or your network. Sentinel connects to one radio at a time. The ones you used before are listed below it with their last known locations: connect one again to change its location, or remove it from the list with its ✕.
@@ -78,7 +78,7 @@ SupplementaryGroups=dialout
 
 ## History
 
-Sentinel keeps the packets, links and messages it hears for 24 hours. Change that in **Settings › COMMS › MESH**:
+Sentinel keeps the packets, links and messages it hears for 24 hours. Change that in **Settings › COMMS › MESHCORE**:
 
 - **Mesh History** is how long to keep them, and so how far back the packet list goes: from 1 minute to 14 days. Nodes are always kept for at least 14 days. A message you transmit is kept for at least an hour, because the [limit on transmitting time](#transmit-messages) is worked out from it.
 - **Mesh Nodes On The Map** is how long a repeater, companion or other node stays on the map after it was last heard, from 1 minute to 14 days. It starts at an hour. Your own radios always stay, and so does a node you have clicked, while the packet list is for it. The node list still has the others, and one is back on the map as soon as it is heard again.
@@ -91,7 +91,7 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 
 ## The lists beside the map
 
-**Traffic**, under **MESH** in the left menu, opens the packets in the panel beside it, your messages are in the [chat](#the-chat) under it, and **Nodes** is under that. Click the open one again, or **MESH**, to close it. The key button, under **Map layers** in the right-hand menu, opens what the colours and symbols mean, and the mesh's figures, at the top right of the map. It stays open while you use the map, until you click it again or press Escape.
+**Traffic**, under **MESHCORE** in the left menu, opens the packets in the panel beside it, your messages are in the [chat](#the-chat) under it, and **Nodes** is under that. Click the open one again, or **MESHCORE**, to close it. The key button, under **Map layers** in the right-hand menu, opens what the colours and symbols mean, and the mesh's figures, at the top right of the map. It stays open while you use the map, until you click it again or press Escape.
 
 **Traffic** lists every packet heard, newest first: when, what it is, who sent it, how many hops it made and how many heard it. At the end of the list, **Show older packets** goes further back, as far as **Mesh History** keeps them.
 
@@ -107,7 +107,7 @@ The search and the filter button beside it narrow the packets, in the list and o
 
 ## Zoom in on an area
 
-Draw an area of the MESH map to see it closer up in a window of its own, with the same live traffic. A packet that only crosses the area shows too. A phone's screen has no room for it.
+Draw an area of the MESHCORE map to see it closer up in a window of its own, with the same live traffic. A packet that only crosses the area shows too. A phone's screen has no room for it.
 
 1. Click **Zoom in on area** under **Map layers** in the right-hand menu, or right-click the map and choose **ZOOM IN ON AREA**.
 2. Drag across the area, or click two opposite corners. Enter takes the middle of the map, and Escape gives up.
@@ -118,7 +118,7 @@ Draw an area of the MESH map to see it closer up in a window of its own, with th
 
 ## The chat
 
-**Channels** and **Direct**, under **MESH** in the left menu, open your messages in the panel beside it. Click the open one again, or **MESH**, to close it. In the lists, the number on a conversation is how many of its messages this browser hasn't shown you yet.
+**Channels** and **Direct**, under **MESHCORE** in the left menu, open your messages in the panel beside it. Click the open one again, or **MESHCORE**, to close it. In the lists, the number on a conversation is how many of its messages this browser hasn't shown you yet.
 
 - Choose a channel or a person to read their messages, and use the arrow beside the name to go back to the list. A line marked **New** shows where you left off.
 - **Jump to latest** appears while you are reading further up.
@@ -137,8 +137,8 @@ Edits to the config don't ask for the transmit login. Passwords, the radio's PIN
 
 Transmit is off until you set a username and password.
 
-1. Open **Settings › COMMS › MESH › Transmit**, type a **Username** and a **Password** of at least 8 characters, and click **TURN ON TRANSMIT**. There are no default ones. The browser you set them from can now transmit.
-2. In **COMMS › MESH**, click **Channels** or **Direct** in the left menu and choose a channel or contact. Channels are the ones set up on your radio; add more in the MeshCore app. To write to someone new, click **New message** in **Direct**. To answer someone on a channel, click the arrow on their message.
+1. Open **Settings › COMMS › MESHCORE › Transmit**, type a **Username** and a **Password** of at least 8 characters, and click **TURN ON TRANSMIT**. There are no default ones. The browser you set them from can now transmit.
+2. In **COMMS › MESHCORE**, click **Channels** or **Direct** in the left menu and choose a channel or contact. Channels are the ones set up on your radio; add more in the MeshCore app. To write to someone new, click **New message** in **Direct**. To answer someone on a channel, click the arrow on their message.
 3. Write the message and click **Send**.
 
 Any other browser asks you to sign in once, then can transmit from then on. Changing the password signs out every browser but the one you change it from: do that if you lose a device. The login is only for transmitting. Without it, anyone on your network could transmit from your radio.
@@ -170,8 +170,8 @@ What it says under your message:
 
 A repeater can be set to pass on only the messages of certain MeshCore regions. A **scope** is the name of one, so a channel's messages may need the right scope to travel further than the first repeater. Ask whoever runs your local repeaters which they use.
 
-1. Open **Settings › COMMS › MESH › Channels & Scopes**. Sign in if it asks, then type the scope's name, with or without its `#`, and click **Add**. Scopes are always saved in lower case.
-2. Choose one for each channel, under **Channels** in the same place or at the top of the channel in **COMMS › MESH › Channels**, where **Add a scope…** adds one and chooses it. It is saved at once, for every browser.
+1. Open **Settings › COMMS › MESHCORE › Channels & Scopes**. Sign in if it asks, then type the scope's name, with or without its `#`, and click **Add**. Scopes are always saved in lower case.
+2. Choose one for each channel, under **Channels** in the same place or at the top of the channel in **COMMS › MESHCORE › Channels**, where **Add a scope…** adds one and chooses it. It is saved at once, for every browser.
 3. Under **Radio's own setting**, choose the scope the radio falls back on, or **None**. The radio keeps this one itself, so the MeshCore app shows it too.
 
 **The radio's own setting** leaves a channel to that default. Direct messages always use it. If the radio's firmware is too old for scopes, a message that needs one isn't transmitted, and Sentinel says so. A scope that a channel uses can't be removed until the channel has another. Private regions, whose names start with `$`, aren't supported.

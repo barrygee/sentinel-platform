@@ -74,7 +74,7 @@ export interface SettingItem {
    */
   searchTerms?: string
   /**
-   * The page of its section the setting is on, e.g. COMMS's 'MESH'. The nav lists
+   * The page of its section the setting is on, e.g. COMMS's 'MESHCORE'. The nav lists
    * a section's pages under it, and only one shows at a time. Give every item of a
    * section one, or none: without pages a section's groups all show together.
    */

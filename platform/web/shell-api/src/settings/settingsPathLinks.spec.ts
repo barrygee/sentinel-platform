@@ -68,8 +68,8 @@ describe('splitSettingsPaths', () => {
   })
 
   it('gives the second step as the page, however many follow it', () => {
-    const [part] = splitSettingsPaths('Settings › COMMS › MESH › Transmit', SECTIONS)
-    expect(part).toMatchObject({ sectionKey: 'comms', page: 'MESH' })
+    const [part] = splitSettingsPaths('Settings › COMMS › MESHCORE › Transmit', SECTIONS)
+    expect(part).toMatchObject({ sectionKey: 'comms', page: 'MESHCORE' })
   })
 
   it('stops before a dash that carries the sentence on', () => {
