@@ -87,13 +87,21 @@ const INLINE_ICON_KEYS: readonly string[] = ['app', 'air', 'space', 'sea', 'comm
         stroke-linejoin="round"
       />
     </template>
-    <!-- COMMS: mountain icon -->
+    <!-- COMMS: a transmitter mast sending both ways (SDR's radio is a receiver) -->
     <template v-else-if="sectionKey === 'comms'">
+      <circle cx="12" cy="8" r="1.9" fill="currentColor" />
       <path
-        d="M2 20L8 7l4 6.5L16 5l6 15H2z"
+        d="M12 10L7.5 21M12 10l4.5 11M9.2 17h5.6"
         stroke="currentColor"
         stroke-width="1.8"
+        stroke-linecap="round"
         stroke-linejoin="round"
+      />
+      <path
+        d="M8.2 11.8a5.4 5.4 0 0 1 0-7.6M15.8 4.2a5.4 5.4 0 0 1 0 7.6M5.2 14.8a9.6 9.6 0 0 1 0-13.6M18.8 1.2a9.6 9.6 0 0 1 0 13.6"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
       />
     </template>
     <!-- Getting started (docs): an open book -->
