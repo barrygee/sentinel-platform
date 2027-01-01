@@ -9,7 +9,7 @@ sentinel status                   # every process running
 
 `sentinel update` runs `git pull --ff-only` in the checkout. If that brought anything new, it runs `./install.sh --reuse-options`, which rebuilds only what moved, rewrites the services and restarts everything on the new code; otherwise it does nothing. Then hard-reload the browser (Ctrl+Shift+R, Cmd+Shift+R on macOS). Data is kept; the database updates itself.
 
-- **What changed:** the [changelog](https://github.com/barrygee/Sentinel/blob/main/CHANGELOG.md), or `CHANGELOG.md` in your copy.
+- **What changed:** the [changelog](https://github.com/barrygee/sentinel-platform/blob/main/CHANGELOG.md), or `CHANGELOG.md` in your copy.
 - **Want a way back?** [Back up](operations.md#back-up-or-restore-the-data-folder) first.
 - **Go back:** `git checkout <commit>`, then `./install.sh --reuse-options`. Return with `git checkout main`, then `sentinel update`.
 

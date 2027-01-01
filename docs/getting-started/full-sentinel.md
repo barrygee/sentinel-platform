@@ -28,7 +28,7 @@ brew install git
 
 ```bash
 sudo mkdir -p /opt/sentinel && sudo chown "$USER" /opt/sentinel
-git clone https://github.com/barrygee/Sentinel.git /opt/sentinel
+git clone https://github.com/barrygee/sentinel-archived.git /opt/sentinel
 cd /opt/sentinel
 ```
 

@@ -95,7 +95,7 @@ describe('HttpsControl', () => {
 
   describe('the install guide link', () => {
     const INSTALL_GUIDE_URL =
-      'https://github.com/barrygee/Sentinel/blob/main/docs/https.md#trust-it-on-each-device'
+      'https://github.com/barrygee/sentinel-platform/blob/main/docs/https.md#trust-it-on-each-device'
 
     function findInstallGuideLink(wrapper: Awaited<ReturnType<typeof mountControl>>) {
       return wrapper.findAll('a').find((link) => link.text() === 'HOW TO INSTALL IT')

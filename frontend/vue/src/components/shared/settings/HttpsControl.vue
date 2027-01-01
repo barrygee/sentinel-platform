@@ -95,7 +95,7 @@ interface CertificateAuthority {
  * walkthrough, where most installs went wrong (Keychain Access's -25294).
  */
 const INSTALL_GUIDE_URL =
-  'https://github.com/barrygee/Sentinel/blob/main/docs/https.md#trust-it-on-each-device'
+  'https://github.com/barrygee/sentinel-platform/blob/main/docs/https.md#trust-it-on-each-device'
 
 const authority = ref<CertificateAuthority | null>(null)
 const errorMessage = ref<string | null>(null)
