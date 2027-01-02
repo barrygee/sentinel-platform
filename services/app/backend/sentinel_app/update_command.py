@@ -1,7 +1,7 @@
 """`sentinel update`: pull the checkout, then run `install.sh` again with the options it was last given.
 
 For an app that mounts the platform the checkout is the app's, and its
-submodules (the platform, and the suite's sections) move to the commits it
+submodules (the platform, and the main app's sections) move to the commits it
 pins. Only its own submodules, never theirs, so one platform copy is used.
 
 `install.sh` does the rest: it syncs the venv, rebuilds any decoder program

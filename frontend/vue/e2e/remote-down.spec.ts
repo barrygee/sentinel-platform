@@ -8,7 +8,7 @@ import { waitForShellHydration } from './support/hydrationGate'
  * or its files are missing) must not take the app down — plan §3.5. The shell
  * registers a stand-in in its place: the nav link stays, marked unavailable,
  * and its route explains what happened. That the other sections keep working
- * is for the suite to test, which has some.
+ * is for the sentinel repo to test, which has some.
  */
 
 /** The desktop domain nav (the mobile overlay repeats the same links). */

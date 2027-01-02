@@ -53,7 +53,7 @@ DEV_ASGI_APP = "sentinel_app.dev_asgi:app"
 # `services/` cost a directory walk, never a restart.
 RELOAD_FOLDERS = ("backend", "services")
 # The same for the app that mounts the checkout: its own section, or the
-# suite's section repos.
+# main app's section repos.
 APP_RELOAD_FOLDERS = ("section", "sections")
 
 # Read by `sentinel_sdr_manager_local.native`, where an exported value beats its fixed one.

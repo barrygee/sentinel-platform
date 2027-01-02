@@ -16,7 +16,7 @@ Each is a systemd unit on Linux and a launchd agent on macOS. `sentinel status` 
 
 ## Ports
 
-These are the original Sentinel's. An app has ten of its own, counted from its `portBase`: Air 8110, Space 8120, Sea 8130, Comms 8140, SDR 8150, Suite 8160.
+These are the original Sentinel's. An app has ten of its own, counted from its `portBase`: Air 8110, Space 8120, Sea 8130, Comms 8140, SDR 8150, and Sentinel, with every section, 8160.
 
 | Port | Process |
 |---|---|

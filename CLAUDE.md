@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 `sentinel-platform` is the shared code behind the standalone Sentinel section apps (`sentinel-air`,
-`-space`, `-sea`, `-comms`, `-sdr`) and `sentinel-suite`, which runs them all together. Each app mounts
+`-space`, `-sea`, `-comms`, `-sdr`) and `sentinel`, which runs them all together. Each app mounts
 this repo as a git submodule at `sentinel/`. It holds no section code.
 
 **Status: the split out of Sentinel is finished.** `docs/split/PLAN.md` and `docs/split/HANDOFF.md` record how it was done
