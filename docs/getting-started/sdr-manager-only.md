@@ -29,7 +29,7 @@ brew install git
 
 ```bash
 sudo mkdir -p /opt/sentinel && sudo chown "$USER" /opt/sentinel
-git clone https://github.com/barrygee/sentinel-archived.git /opt/sentinel
+git clone https://github.com/barrygee/sentinel.git /opt/sentinel
 cd /opt/sentinel
 ```
 
@@ -79,7 +79,7 @@ sentinel doctor
 
 ## 6. Open SDR Manager
 
-Open **http://\<this computer's IP address\>:8080** in a browser, such as `http://192.168.1.30:8080`. On the computer itself, `http://localhost:8080` works too.
+Open **http://\<this computer's IP address\>:8160** in a browser, such as `http://192.168.1.30:8160`. On the computer itself, `http://localhost:8160` works too.
 
 **You should see:** **Settings › SDR Manager**, with your dongle listed under **SDRs on This Machine** and a notice asking for a password.
 
