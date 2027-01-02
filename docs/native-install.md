@@ -121,7 +121,10 @@ it the same way, from the app's folder:
 - `install.sh` fetches any missing submodule. `sentinel.env`, `data/`, `logs/`
   and `.venv/` go in the app's folder; the builds stay in `sentinel/.native/`.
 - The command and services take the app's name: `sentinel-air`,
-  `/usr/local/bin/sentinel-air`, `sentinel-air update`.
+  `/usr/local/bin/sentinel-air`, `sentinel-air update`. The app with every section
+  is plain `sentinel`, as the original was, so a computer can hold only one of the two.
+- An app that was renamed replaces its old services and command the next time it is
+  updated or installed. Its folder, data, settings and decoders stay as they are.
 - Only the decoders listed in `sentinel-app.json` are offered, and `all` means
   those (never `voice`, which you must name). An app that lists any needs a
   `decoders` group in its `pyproject.toml`.

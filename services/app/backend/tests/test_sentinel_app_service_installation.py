@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from sentinel_app.app_identity import AppIdentity
 from sentinel_app.launcher import find_checkout
 from sentinel_app.native_paths import NativeAppPaths, UnsupportedPlatformError
 from sentinel_app.service_control import commands, installation
@@ -355,6 +356,16 @@ class TestServiceControlFor:
         control = service_control_for("darwin")
 
         assert isinstance(control, LaunchdControl) and control.home == Path.home()
+
+    def test_drives_the_named_apps_services(self, tmp_path: Path) -> None:
+        former = AppIdentity(command="sentinel-suite")
+        on_linux, on_macos = (
+            service_control_for("linux", identity=former),
+            service_control_for("darwin", tmp_path, former),
+        )
+
+        assert isinstance(on_linux, SystemdControl) and on_linux.unit_names.app == "sentinel-suite-app.service"
+        assert isinstance(on_macos, LaunchdControl) and on_macos.label_prefix == "uk.sentinel-suite."
 
     def test_anything_else_is_refused(self) -> None:
         with pytest.raises(UnsupportedPlatformError, match="not 'win32'"):

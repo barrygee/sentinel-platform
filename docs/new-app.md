@@ -25,7 +25,9 @@ git -C sentinel checkout <tag>
 
 ## 2. The manifest
 
-`sentinel-app.json` names the app and says what it runs. `services/app/backend/sentinel_app/app_identity.py` describes every key.
+`sentinel-app.json` names the app and says what it runs. `services/app/backend/sentinel_app/app_identity.py` describes every key. The id `sentinel` is taken: it gives the app with every section the plain `sentinel` command.
+
+To rename an app later, change its `id` and list the old one in `formerIds`. The next `update` or `install.sh` then replaces the services and command it had under the old name, and keeps its data, settings and decoders.
 
 | App | `portBase` | `components` | `decoders` |
 |---|---|---|---|
@@ -127,7 +129,7 @@ Add `docs/getting-started.md`, starting from `sentinel-space`'s. The app shows i
 4. If the platform's `package-lock.json` or a workspace changed, run `npm install`, and check the lock file as in step 3 of [the web app](#4-the-web-app).
 5. Run `npm run build` and every check, then commit the pin, the lock files and `spa-dist/`.
 
-Move the section apps first, then the suite: its section pins should be on the same platform version as its own.
+Move the section apps first, then `sentinel`: its section pins should be on the same platform version as its own.
 
 ## Afterwards
 

@@ -31,6 +31,11 @@ from sentinel_app.service_control.data_migration import (
     move_legacy_data,
 )
 from sentinel_app.service_control.data_removal import removable_paths, remove_data
+from sentinel_app.service_control.former_install import (
+    other_folder_program,
+    remove_former_services,
+    stop_former_services,
+)
 from sentinel_app.service_control.installation import (
     CredentialsGenerator,
     InstallationError,
@@ -40,7 +45,7 @@ from sentinel_app.service_control.installation import (
     generate_credentials,
     prepare_installation,
 )
-from sentinel_app.service_control.other_folder import program_in_another_folder, refusal_message
+from sentinel_app.service_control.other_folder import refusal_message
 from sentinel_app.service_control.sdr_manager_sharing import runs_own_sdr_manager, shared_sdr_manager
 from sentinel_app.service_units.layout import ServiceLayout
 
@@ -75,6 +80,8 @@ class CommandContext:
     """Looks a decoder's program up where the services do (`build_context` gives it their search path)."""
     legacy: LegacyPaths | None = None
     """Where an older install kept its data, for `install` to move it into the checkout; None looks nowhere."""
+    former_controls: tuple[ServiceControl, ...] = ()
+    """What drives the services the app had under its former names, for `install` to replace them."""
 
     @property
     def identity(self) -> AppIdentity:
@@ -115,7 +122,7 @@ def install(context: CommandContext, user: str, group: str, start: bool) -> int:
     """
     require_root(context, "install")
     own_program = installation_roots(context.checkout).sentinel_program
-    if other_program := program_in_another_folder(context.control, own_program):
+    if other_program := other_folder_program(context.control, context.former_controls, own_program):
         raise CommandFailure(refusal_message(context.identity.title, other_program))
     owner = context.find_owner(user, group) if context.is_linux else None
     # launchd ignores the account names: macOS runs every agent as the installing user.
@@ -135,9 +142,15 @@ def install(context: CommandContext, user: str, group: str, start: bool) -> int:
         )
     bring_in_legacy_data(context)
     env_file_created = prepare_installation(context.paths, context.checkout, owner, context.make_credentials)
+    # Before the new ones start: both use the same ports and database.
+    former_decoder_kinds = stop_former_services(context.former_controls)
     written = context.control.install(layout, start)
+    for decoder_kind in former_decoder_kinds:
+        written += context.control.enable_decoder(layout, decoder_kind, start)
     for written_file in written:
         print(f"wrote {written_file}")
+    for removed_file in remove_former_services(context.former_controls):
+        print(f"removed {removed_file}, from before this app was renamed")
     if env_file_created:
         print(f"created {context.paths.env_file}: put this machine's settings there")
     title, command = context.identity.title, context.identity.command

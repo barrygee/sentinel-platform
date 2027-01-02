@@ -66,6 +66,7 @@ from sentinel_app.launcher import (
 from sentinel_app.native_paths import UnsupportedPlatformError, installation_roots, legacy_paths, native_app_paths
 from sentinel_app.service_commands import CommandContext, run_service_command
 from sentinel_app.service_control.control import service_control_for
+from sentinel_app.service_control.former_install import former_controls
 from sentinel_app.service_control.installation import (
     sdr_manager_local_directory,
 )
@@ -282,6 +283,7 @@ def build_context() -> CommandContext:
         find_program=program_finder(ServiceLayout(checkout, paths)),
         # What an older install left behind is Sentinel's own, never another app's to move in.
         legacy=None if installation_roots(checkout).is_mounted else legacy_paths(sys.platform, Path.home()),
+        former_controls=former_controls(app_identity(checkout)),
     )
 
 

@@ -156,3 +156,72 @@ def test_goes_on_when_nothing_would_be_taken_over(
 
     assert result.returncode == SYNC_EXIT_CODE, result.stderr
     assert "already installed" not in result.stderr
+
+
+def run_remove_former_commands(
+    folder: Path, platform_os: str = "linux"
+) -> subprocess.CompletedProcess[str]:
+    """Run the script's own `remove_former_commands`, with `sudo` replaced by an echo plus the `rm` itself."""
+    script = INSTALL_SCRIPT.read_text()
+    start = script.index("remove_former_commands() {")
+    function = script[start : script.index("\n}\n", start) + 3]
+    return subprocess.run(
+        ["bash", "-euo", "pipefail", "-s"],
+        input=f"""
+former_command_names=(sentinel-suite)
+command_name=sentinel
+platform_os={platform_os}
+sentinel_program='{folder}/app/sentinel'
+shim_path='{folder}/sentinel'
+run_as_root() {{ echo "root: $*"; case "$3" in '{folder}'/*) "$@" ;; esac; }}
+report_step() {{ echo "==> $*"; }}
+{function}
+remove_former_commands
+echo finished
+""",
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+
+
+def write_shim(folder: Path, program: str) -> Path:
+    shim = folder / "sentinel-suite"
+    shim.write_text(
+        f'#!/bin/sh\n# Written by Sentinel\'s install.sh\nexec {program} "$@"\n'
+    )
+    return shim
+
+
+@pytest.mark.parametrize("platform_os", ["linux", "darwin"])
+def test_a_renamed_apps_old_command_is_removed(
+    tmp_path: Path, platform_os: str
+) -> None:
+    shim = write_shim(tmp_path, f"{tmp_path}/app/sentinel")
+
+    result = run_remove_former_commands(tmp_path, platform_os)
+
+    assert result.returncode == 0, result.stderr
+    assert not shim.exists()
+    assert "the command is now sentinel" in result.stdout
+    removes_polkit_rule = (
+        "root: rm -f /etc/polkit-1/rules.d/50-sentinel-suite.rules" in result.stdout
+    )
+    assert removes_polkit_rule is (platform_os == "linux")
+
+
+def test_another_installs_old_command_is_left_alone(tmp_path: Path) -> None:
+    shim = write_shim(tmp_path, "/elsewhere/sentinel")
+
+    result = run_remove_former_commands(tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert shim.exists()
+    assert "root:" not in result.stdout
+
+
+def test_no_old_command_is_no_error(tmp_path: Path) -> None:
+    result = run_remove_former_commands(tmp_path)
+
+    assert (result.returncode, result.stdout) == (0, "finished\n"), result.stderr

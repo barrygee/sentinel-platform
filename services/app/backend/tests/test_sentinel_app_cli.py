@@ -417,6 +417,21 @@ class TestBuildContext:
         # It looks for an older install's data where that platform kept it.
         assert context.legacy == legacy_paths(platform_name, Path.home())
 
+    def test_install_gets_the_services_of_a_renamed_apps_former_names(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from sentinel_app.app_identity import AppIdentity
+        from sentinel_app.service_control.systemd_control import SystemdControl
+
+        monkeypatch.setattr(cli, "native_app_paths", lambda: FAKE_PATHS)
+        monkeypatch.setattr(
+            "sentinel_app.service_control.former_install.service_control_for",
+            lambda identity: SystemdControl(identity=identity),
+        )
+        monkeypatch.setattr(cli, "app_identity", lambda checkout=None: AppIdentity(former_commands=("sentinel-suite",)))
+
+        (former,) = cli.build_context().former_controls
+
+        assert former.unit_names.app == "sentinel-suite-app.service"
+
     def test_finds_programs_in_the_checkouts_own_builds_first(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from sentinel_app.launcher import find_checkout
 
