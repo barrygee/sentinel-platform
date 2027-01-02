@@ -296,7 +296,7 @@ jobs:
   #   platform-full     every platform service, no section, SDR Manager on
   #                     simulated dongles, the APRS, AIS and ADS-B decoders built.
   #   local-only-mock   SDR Manager-only mode: no map app.
-  # The legs with sections are for the suite (docs/split/PLAN.md, step 21).
+  # The legs with sections are for the sentinel repo (docs/split/PLAN.md, step 21).
   native-smoke:
     name: native-smoke (${{ matrix.deployment }})
     if: github.event_name != 'pull_request'

@@ -111,7 +111,7 @@ function readAppManifest(manifestFile: string): AppManifest {
 
 /**
  * The folders that may hold a section's web package: `section/frontend` in a
- * section app, and `sections/<id>/section/frontend` in the suite, which mounts
+ * section app, and `sections/<id>/section/frontend` in the main app, which mounts
  * the section repos.
  */
 function sectionPackageDirectories(appRoot: string): string[] {

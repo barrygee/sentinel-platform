@@ -81,6 +81,7 @@ saved_options_file="$native_prefix/install-options"
 app_root=""
 virtual_environment=""
 command_name=""
+former_command_names=()
 app_title=""
 app_decoder_kinds=()
 runs_sdr_manager=1
@@ -431,6 +432,7 @@ load_install_facts() {
             app_root=*) app_root="${fact#*=}" ;;
             virtual_environment=*) virtual_environment="${fact#*=}" ;;
             command=*) command_name="${fact#*=}" ;;
+            former_commands=*) read -r -a former_command_names <<<"${fact#*=}" ;;
             title=*) app_title="${fact#*=}" ;;
             decoders=*) read -r -a app_decoder_kinds <<<"${fact#*=}" ;;
             runs_sdr_manager=*) runs_sdr_manager="${fact#*=}" ;;
@@ -712,6 +714,23 @@ EOF
     report_step "wrote $shim_path"
 }
 
+# A renamed app's old command, when it runs this install, and the polkit rule
+# that named its old services. Another install's are left alone.
+remove_former_commands() {
+    local former_command former_shim former_rules quoted_program
+    printf -v quoted_program '%q' "$sentinel_program"
+    for former_command in ${former_command_names[@]+"${former_command_names[@]}"}; do
+        former_shim="$(dirname "$shim_path")/$former_command"
+        # No such file reads the same as another install's: nothing to remove.
+        grep -qF "exec $quoted_program " "$former_shim" 2>/dev/null || continue
+        run_as_root rm -f "$former_shim"
+        report_step "removed $former_shim: the command is now $command_name"
+        former_rules="/etc/polkit-1/rules.d/50-$former_command.rules"
+        [[ "$platform_os" == linux ]] && run_as_root rm -f "$former_rules"
+    done
+    return 0
+}
+
 # `sentinel install` writes the units and (re)starts everything, so on an
 # update this is also the restart that loads the new code.
 install_services() {
@@ -807,6 +826,7 @@ main() {
     ((write_shim)) && install_shim
     if ((install_service)); then
         install_services
+        ((write_shim)) && remove_former_commands
         ((hotspot)) && enable_hotspot_setting
         ((reusing_options)) || enable_chosen_decoders
         echo

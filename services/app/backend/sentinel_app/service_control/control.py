@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from sentinel_app.app_identity import AppIdentity
 from sentinel_app.native_paths import UnsupportedPlatformError
 from sentinel_app.service_units.layout import ServiceLayout
 
@@ -85,8 +86,11 @@ class ServiceControl(Protocol):
         ...
 
 
-def service_control_for(platform_name: str = sys.platform, home: Path | None = None) -> ServiceControl:
-    """systemd on Linux, launchd (for the user whose home is `home`) on macOS.
+def service_control_for(
+    platform_name: str = sys.platform, home: Path | None = None, identity: AppIdentity | None = None
+) -> ServiceControl:
+    """systemd on Linux, launchd (for the user whose home is `home`) on macOS, driving the services of
+    `identity`'s app (default: this app's).
 
     Raises:
         UnsupportedPlatformError: neither.
@@ -94,9 +98,9 @@ def service_control_for(platform_name: str = sys.platform, home: Path | None = N
     if platform_name.startswith("linux"):
         from sentinel_app.service_control.systemd_control import SystemdControl
 
-        return SystemdControl()
+        return SystemdControl(identity=identity)
     if platform_name == "darwin":
         from sentinel_app.service_control.launchd_control import LaunchdControl
 
-        return LaunchdControl(home or Path.home())
+        return LaunchdControl(home or Path.home(), identity=identity)
     raise UnsupportedPlatformError(f"native Sentinel runs on Linux and macOS, not {platform_name!r}")

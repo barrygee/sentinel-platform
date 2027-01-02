@@ -116,7 +116,7 @@ describe('the remotes', () => {
     ])
   })
 
-  it("finds the suite's mounted sections, skipping folders without a web package", () => {
+  it("finds the main app's mounted sections, skipping folders without a web package", () => {
     writeManifest({ portBase: 8160 })
     writePackage('sections/sea/section/frontend', { name: '@sentinel/section-sea' })
     writePackage('sections/air/section/frontend', { name: '@sentinel/section-air' })

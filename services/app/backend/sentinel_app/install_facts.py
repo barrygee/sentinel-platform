@@ -13,7 +13,8 @@ import sys
 from sentinel_app.app_identity import AppManifestError, app_identity
 from sentinel_app.native_paths import UnsupportedPlatformError, installation_roots
 from sentinel_app.service_control.control import service_control_for
-from sentinel_app.service_control.other_folder import program_in_another_folder, refusal_message
+from sentinel_app.service_control.former_install import former_controls, other_folder_program
+from sentinel_app.service_control.other_folder import refusal_message
 from sentinel_app.service_control.sdr_manager_sharing import runs_own_sdr_manager, shared_sdr_manager
 
 
@@ -27,11 +28,12 @@ def install_facts() -> dict[str, str]:
     roots = installation_roots()
     identity = app_identity()
     control = service_control_for()
-    other_program = program_in_another_folder(control, roots.sentinel_program)
+    other_program = other_folder_program(control, former_controls(identity), roots.sentinel_program)
     return {
         "app_root": str(roots.app_root),
         "virtual_environment": str(roots.virtual_environment),
         "command": identity.command,
+        "former_commands": " ".join(identity.former_commands),
         "title": identity.title,
         "other_folder_refusal": refusal_message(identity.title, other_program) if other_program else "",
         "decoders": " ".join(identity.decoders),

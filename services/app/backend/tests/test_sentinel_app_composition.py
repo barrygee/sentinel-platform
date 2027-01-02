@@ -2,7 +2,7 @@
 
 No section is installed in this repo, so the tests that need one put stand-in
 packages in its place (`every_section_installed`). The real sections, together,
-are the suite's to test.
+are the main app's to test.
 """
 
 from __future__ import annotations

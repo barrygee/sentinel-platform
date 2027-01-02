@@ -13,7 +13,10 @@ them follow from its manifest:
     }
 
 - `id` names the command and the services: `sentinel-air`,
-  `sentinel-air.target`, `uk.sentinel-air.app`.
+  `sentinel-air.target`, `uk.sentinel-air.app`. The id `sentinel` is the one
+  exception: that app's command and services are plain `sentinel`.
+- `formerIds` (optional) is what the app's `id` used to be. Installing it
+  replaces the services it had under those names (`former_install.py`).
 - `portBase` starts the block of ten ports the app listens on (`AppPorts`).
 - `components` (optional) is what the app runs when `SENTINEL_COMPONENTS` is
   not set; without it, everything installed.
@@ -35,13 +38,16 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 from sentinel_app.native_paths import APP_MANIFEST_FILE_NAME, installation_roots
 
 STANDALONE_COMMAND = "sentinel"
+
+MAIN_APP_ID = "sentinel"
+"""The id of the app that takes the plain `sentinel` name: the one with every section."""
 
 # Short enough that `sentinel-<id>` is also a valid Linux account name. Letters, digits and
 # single dashes only: it goes into unit names, LaunchAgent labels and file names.
@@ -111,11 +117,17 @@ class AppIdentity:
     """The default for `SENTINEL_COMPONENTS`; empty means everything installed."""
     decoders: tuple[str, ...] = BUILDABLE_DECODERS
     """The decoders `install.sh` may build for it, in `BUILDABLE_DECODERS`' order."""
+    former_commands: tuple[str, ...] = ()
+    """The commands this app had before it was renamed."""
 
     @property
     def uses_radio(self) -> bool:
         """Whether the app runs the radio hub, going by its manifest."""
         return not self.components or RADIO_COMPONENT in self.components.split(",")
+
+    def under_former_names(self) -> tuple[AppIdentity, ...]:
+        """This app as it was under each of its former names."""
+        return tuple(replace(self, command=command, former_commands=()) for command in self.former_commands)
 
     def name_commands(self, text: str) -> str:
         """`text` with each quoted `` `sentinel …` `` command under this app's own name."""
@@ -125,13 +137,23 @@ class AppIdentity:
 STANDALONE_IDENTITY = AppIdentity()
 
 
-def _app_id(manifest: dict[str, Any]) -> str:
-    app_id = manifest.get("id")
+def _command_for(app_id: object, key: str) -> str:
+    """The command of the app with this id; `key` is where the manifest gives it, for the message."""
     if not isinstance(app_id, str) or len(app_id) > APP_ID_MAX_LENGTH or not _APP_ID.fullmatch(app_id):
         raise AppManifestError(
-            f'"id" must be lower-case letters, digits and single dashes, at most {APP_ID_MAX_LENGTH} characters'
+            f'"{key}" must be lower-case letters, digits and single dashes, at most {APP_ID_MAX_LENGTH} characters'
         )
-    return app_id
+    return STANDALONE_COMMAND if app_id == MAIN_APP_ID else f"{STANDALONE_COMMAND}-{app_id}"
+
+
+def _former_commands(manifest: dict[str, Any], command: str) -> tuple[str, ...]:
+    former_ids = manifest.get("formerIds", [])
+    if not isinstance(former_ids, list):
+        raise AppManifestError('"formerIds" must be a list of ids this app used to have')
+    former_commands = tuple(_command_for(former_id, "formerIds") for former_id in former_ids)
+    if command in former_commands:
+        raise AppManifestError('"formerIds" must not hold the app\'s current "id"')
+    return former_commands
 
 
 def _title(manifest: dict[str, Any]) -> str:
@@ -184,12 +206,14 @@ def read_app_identity(manifest_file: Path) -> AppIdentity:
         manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
         if not isinstance(manifest, dict):
             raise AppManifestError("it must hold one JSON object")
+        command = _command_for(manifest.get("id"), "id")
         return AppIdentity(
             title=_title(manifest),
-            command=f"{STANDALONE_COMMAND}-{_app_id(manifest)}",
+            command=command,
             ports=AppPorts.in_block(_port_base(manifest)),
             components=_components(manifest),
             decoders=_decoders(manifest),
+            former_commands=_former_commands(manifest, command),
         )
     except (OSError, ValueError) as error:
         raise AppManifestError(f"{manifest_file}: {error}") from error

@@ -132,6 +132,40 @@ class TestReadAppIdentity:
         with pytest.raises(AppManifestError, match='"id" must be'):
             read_app_identity(write_manifest(manifest_file, id=app_id))
 
+    def test_the_main_apps_command_is_plain_sentinel(self, manifest_file: Path) -> None:
+        assert read_app_identity(write_manifest(manifest_file, id="sentinel")).command == "sentinel"
+
+    def test_an_app_that_was_never_renamed_has_no_former_names(self, manifest_file: Path) -> None:
+        identity = read_app_identity(write_manifest(manifest_file))
+
+        assert identity.former_commands == ()
+        assert identity.under_former_names() == ()
+
+    def test_former_ids_become_the_commands_the_app_had(self, manifest_file: Path) -> None:
+        manifest = write_manifest(manifest_file, id="sentinel", formerIds=["suite", "all"])
+
+        assert read_app_identity(manifest).former_commands == ("sentinel-suite", "sentinel-all")
+
+    def test_under_a_former_name_only_the_command_differs(self, manifest_file: Path) -> None:
+        identity = read_app_identity(write_manifest(manifest_file, id="sky", formerIds=["air"]))
+
+        assert identity.under_former_names() == (AIR,)
+
+    @pytest.mark.parametrize("former_ids", [None, "suite", {"suite": 1}])
+    def test_refuses_former_ids_that_are_no_list(self, manifest_file: Path, former_ids: object) -> None:
+        with pytest.raises(AppManifestError, match='"formerIds" must be a list'):
+            read_app_identity(write_manifest(manifest_file, formerIds=former_ids))
+
+    @pytest.mark.parametrize("former_id", [None, 7, "", "../air", "Suite"])
+    def test_refuses_an_unsafe_former_id(self, manifest_file: Path, former_id: object) -> None:
+        with pytest.raises(AppManifestError, match='"formerIds" must be lower-case'):
+            read_app_identity(write_manifest(manifest_file, formerIds=["suite", former_id]))
+
+    def test_refuses_the_current_id_as_a_former_one(self, manifest_file: Path) -> None:
+        # Installing would otherwise remove the services it had just written.
+        with pytest.raises(AppManifestError, match="must not hold the app's current"):
+            read_app_identity(write_manifest(manifest_file, formerIds=["air"]))
+
     @pytest.mark.parametrize("title", [None, 7, "", "   ", "Air\nExecStart=/bin/sh", "Air\\", "Air\x00"])
     def test_refuses_titles_unsafe_in_a_unit_file(self, manifest_file: Path, title: object) -> None:
         with pytest.raises(AppManifestError, match='"title" must be'):

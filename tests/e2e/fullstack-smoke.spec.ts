@@ -22,7 +22,7 @@ import { isSdrManagerLocalOnly } from './support/appMode';
  *   4. SDR radio CRUD round-trip — POST /api/sdr/radios, still there,
  *      DELETE /api/sdr/radios/{id}, gone.
  *
- * What a section adds is tested in its own app; several together, in the suite.
+ * What a section adds is tested in its own app; several together, in the sentinel repo.
  */
 
 // Radios belong to the radio hub (P6.5); a stack without one has no radio API.

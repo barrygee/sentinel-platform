@@ -11,7 +11,7 @@ The shared code behind the Sentinel apps: the backend core, the app shell and it
 | [Sentinel Sea](https://github.com/barrygee/sentinel-sea) | Ships heard by your own AIS receiver | port 8130 |
 | [Sentinel Comms](https://github.com/barrygee/sentinel-comms) | APRS stations, UK repeaters and the MeshCore mesh | port 8140 |
 | [Sentinel SDR](https://github.com/barrygee/sentinel-sdr) | Listen, scan and record with an RTL-SDR dongle | port 8150 |
-| [Sentinel Suite](https://github.com/barrygee/sentinel) | All five in one app, working together | port 8160 |
+| [Sentinel](https://github.com/barrygee/sentinel) | All five in one app, working together | port 8160 |
 
 They all work off grid, and can run side by side on one computer. The original Sentinel, which they were split from, ran on port 8080 and is now archived as [sentinel-archived](https://github.com/barrygee/sentinel-archived).
 

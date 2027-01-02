@@ -11,7 +11,9 @@ from pathlib import Path
 import pytest
 
 from sentinel_app import install_facts, native_paths
+from sentinel_app.app_identity import AppIdentity
 from sentinel_app.native_paths import APP_MANIFEST_FILE_NAME, installed_checkout
+from sentinel_app.service_control import former_install
 
 
 class FakeControl:
@@ -59,6 +61,7 @@ def test_a_mounted_app_is_described_by_its_manifest(
         f"app_root={platform_root.parent}",
         f"virtual_environment={platform_root.parent / '.venv'}",
         "command=sentinel-air",
+        "former_commands=",
         "title=Sentinel = Air",
         "other_folder_refusal=",
         "decoders=aprs adsb",
@@ -82,6 +85,35 @@ def test_an_install_in_another_folder_is_refused_in_one_line(
     assert str(installed) in refusals[0]
     # One line per fact, so the refusal can't spill into the next.
     assert all("=" in fact for fact in facts)
+
+
+def test_a_renamed_app_still_owns_the_sdr_manager_it_ran_before(
+    platform_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mount_in_air(platform_root, id="sentinel", formerIds=["suite", "all"])
+
+    facts = printed_facts(monkeypatch, capsys, "sentinel-suite")
+
+    assert "command=sentinel" in facts
+    assert "former_commands=sentinel-suite sentinel-all" in facts
+    assert facts[-2:] == ["runs_sdr_manager=1", "shared_sdr_manager="]
+
+
+def test_an_install_under_a_former_name_in_another_folder_is_refused(
+    platform_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    mount_in_air(platform_root, id="sentinel", formerIds=["suite"])
+    installed = tmp_path / "first"
+    installed.touch()
+
+    def former_control(identity: AppIdentity) -> FakeControl:
+        assert identity.command == "sentinel-suite"
+        return FakeControl(None, installed)
+
+    monkeypatch.setattr(former_install, "service_control_for", former_control)
+
+    refusals = [fact for fact in printed_facts(monkeypatch, capsys) if fact.startswith("other_folder_refusal=")]
+    assert str(installed) in refusals[0]
 
 
 def test_another_apps_sdr_manager_is_shared(
